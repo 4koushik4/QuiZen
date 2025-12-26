@@ -1,0 +1,322 @@
+/** @import must precede all other statements */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* =========================
+   BASE THEME VARIABLES
+========================= */
+@layer base {
+  :root {
+    /* Light Theme (Default) */
+    --background: 210 40% 98%;
+    --foreground: 222.2 84% 4.9%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 84% 4.9%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 84% 4.9%;
+
+    --primary: 0 0% 100%;
+    --primary-foreground: 0 0% 0%;
+
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 0 0% 0%;
+
+    --radius: 0.75rem;
+
+    /* Neon Colors */
+    --neon-cyan: #00FFFF;
+    --neon-magenta: #FF00FF;
+    --neon-green: #00FF41;
+    --neon-blue: #0066FF;
+    --neon-pink: #FF1493;
+    --neon-purple: #7D00FF;
+  }
+
+  .dark {
+    /* Dark Theme */
+    --background: 0 0% 5%;
+    --foreground: 0 0% 95%;
+
+    --card: 0 0% 12%;
+    --card-foreground: 0 0% 95%;
+
+    --popover: 0 0% 10%;
+    --popover-foreground: 0 0% 95%;
+
+    --primary: 0 0% 100%;
+    --primary-foreground: 0 0% 0%;
+
+    --secondary: 0 0% 25%;
+    --secondary-foreground: 0 0% 95%;
+
+    --muted: 0 0% 20%;
+    --muted-foreground: 0 0% 70%;
+
+    --accent: 0 0% 20%;
+    --accent-foreground: 0 0% 95%;
+
+    --border: 0 0% 20%;
+    --input: 0 0% 15%;
+    --ring: 0 0% 100%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: "Inter", system-ui, sans-serif;
+    @apply bg-background text-foreground transition-colors duration-300;
+  }
+}
+
+/* =========================
+   NEON GLOW EFFECTS
+========================= */
+@layer utilities {
+  .glow-effect {
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* PRIMARY NEON GLOW - Cyan/Blue based */
+  .glow-effect::before {
+    content: "";
+    position: fixed;
+    inset: -25%;
+    background: radial-gradient(
+      circle 800px at var(--mouse-x, 50%) var(--mouse-y, 50%),
+      rgba(0, 255, 255, 0.4) 0%,
+      rgba(0, 102, 255, 0.2) 25%,
+      rgba(125, 0, 255, 0.15) 45%,
+      transparent 75%
+    );
+    opacity: 0;
+    pointer-events: none;
+    z-index: 0;
+    filter: blur(80px);
+    transform: scale(0.9);
+    transition: opacity 0.3s ease-out;
+    animation: glow-breathe 5s ease-in-out infinite;
+  }
+
+  /* SECONDARY NEON SHIMMER - Magenta accent */
+  .glow-effect::after {
+    content: "";
+    position: fixed;
+    inset: -35%;
+    background: conic-gradient(
+      from 0deg,
+      transparent,
+      rgba(255, 0, 255, 0.2),
+      transparent,
+      rgba(255, 20, 147, 0.1),
+      transparent
+    );
+    opacity: 0;
+    pointer-events: none;
+    filter: blur(100px);
+    animation: aura-spin 12s linear infinite;
+  }
+
+  /* TOUCH/DRAG ACTIVATION */
+  .glow-effect:hover::before,
+  .glow-effect:hover::after,
+  .glow-effect.active::before,
+  .glow-effect.active::after {
+    opacity: 0.8;
+  }
+
+  /* ENHANCED ACTIVE STATE */
+  .glow-effect.active::before {
+    background: radial-gradient(
+      circle 1000px at var(--mouse-x, 50%) var(--mouse-y, 50%),
+      rgba(0, 255, 255, 0.6) 0%,
+      rgba(0, 102, 255, 0.35) 30%,
+      rgba(125, 0, 255, 0.2) 55%,
+      transparent 85%
+    );
+    filter: blur(120px);
+    animation: glow-pulse 0.4s ease-out;
+  }
+
+  .glow-effect > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* NEON EDGE HIGHLIGHT */
+  .neon-edge {
+    box-shadow:
+      0 0 10px rgba(0, 255, 255, 0.3),
+      0 0 20px rgba(0, 102, 255, 0.2),
+      0 0 40px rgba(125, 0, 255, 0.1),
+      inset 0 0 10px rgba(0, 255, 255, 0.05);
+  }
+
+  /* NEON TEXT GLOW */
+  .neon-text {
+    color: hsl(var(--primary));
+    text-shadow:
+      0 0 5px rgba(0, 255, 255, 0.5),
+      0 0 10px rgba(0, 102, 255, 0.3),
+      0 0 20px rgba(125, 0, 255, 0.2);
+  }
+
+  .dark .neon-text {
+    text-shadow:
+      0 0 5px rgba(0, 255, 255, 0.7),
+      0 0 10px rgba(0, 102, 255, 0.5),
+      0 0 20px rgba(125, 0, 255, 0.3);
+  }
+
+  /* NEON BUTTON GLOW */
+  .neon-button {
+    position: relative;
+    overflow: hidden;
+    border: 2px solid rgba(0, 255, 255, 0.3);
+    transition: all 0.3s ease;
+  }
+
+  .neon-button::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(0, 255, 255, 0.3),
+      transparent
+    );
+    transition: left 0.5s;
+  }
+
+  .neon-button:hover::before {
+    left: 100%;
+  }
+
+  .neon-button:hover {
+    border-color: rgba(0, 255, 255, 0.8);
+    box-shadow:
+      0 0 10px rgba(0, 255, 255, 0.5),
+      0 0 20px rgba(0, 102, 255, 0.3),
+      inset 0 0 10px rgba(0, 255, 255, 0.1);
+  }
+
+  /* NEON INPUT FOCUS */
+  .neon-input:focus {
+    border-color: rgba(0, 255, 255, 0.6);
+    box-shadow:
+      0 0 5px rgba(0, 255, 255, 0.4),
+      0 0 10px rgba(0, 102, 255, 0.2),
+      inset 0 0 5px rgba(0, 255, 255, 0.05);
+    outline: none;
+  }
+}
+
+/* =========================
+   ANIMATIONS
+========================= */
+@keyframes glow-breathe {
+  0% {
+    transform: scale(0.9);
+    filter: blur(80px);
+  }
+  50% {
+    transform: scale(1.05);
+    filter: blur(100px);
+  }
+  100% {
+    transform: scale(0.9);
+    filter: blur(80px);
+  }
+}
+
+@keyframes glow-pulse {
+  0% {
+    opacity: 1;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.02);
+  }
+  100% {
+    opacity: 0.8;
+    transform: scale(0.95);
+  }
+}
+
+@keyframes aura-spin {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.1);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+@keyframes neon-flicker {
+  0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% {
+    opacity: 1;
+  }
+  20%, 24%, 55% {
+    opacity: 0.8;
+  }
+}
+
+/* =========================
+   TOUCH & DRAG SUPPORT
+========================= */
+@media (hover: none) and (pointer: coarse) {
+  .glow-effect::before,
+  .glow-effect::after {
+    opacity: 0.6;
+  }
+
+  .glow-effect:active::before,
+  .glow-effect:active::after {
+    opacity: 1;
+  }
+}
+
+/* =========================
+   TRANSITIONS
+========================= */
+@layer components {
+  .transition-neon {
+    @apply transition-all duration-300 ease-out;
+  }
+
+  .hover-glow {
+    @apply hover:text-primary hover:neon-text transition-neon;
+  }
+}

@@ -1,0 +1,120 @@
+// ==============================
+// USER
+// ==============================
+
+export type UserRole = "student" | "teacher" | "official" | "admin";
+
+export interface User {
+  id: string;
+  email?: string;
+  name: string;
+  role: UserRole;
+  isGuest: boolean;
+}
+
+// ==============================
+// QUESTION & OPTIONS
+// ==============================
+
+export type QuestionType = "mcq" | "true_false" | "fill_in_blanks";
+
+/**
+ * Each option has a stable identity.
+ * NEVER store option text directly as correctAnswer.
+ */
+export interface Option {
+  id: string;
+  text: string;
+}
+
+export interface Question {
+  id: string;
+  type: QuestionType;
+  text: string;
+
+  /**
+   * MCQ only.
+   * Empty array for true/false & fill-in-the-blanks
+   */
+  options: Option[];
+
+  /**
+   * MCQ:
+   *  - single correct → string (option.id)
+   *  - multiple correct → string[] (option.id[])
+   *
+   * True/False → "True" | "False"
+   * Fill in blanks → exact answer string
+   */
+  correctAnswer: string | string[];
+
+  points: number;
+  negativeMarking: number;
+  timer?: number; // seconds
+  difficulty: "easy" | "medium" | "hard";
+}
+
+// ==============================
+// QUIZ
+// ==============================
+
+export type QuizType = "practice" | "test" | "interview";
+export type QuizMode = "live" | "assignment";
+
+export type PowerUpType = "2x" | "50:50" | "time_freeze" | "second_chance" | "accuracy_shield" | "streak_multiplier";
+
+export interface PowerUpConfig {
+  type: PowerUpType;
+  enabled: boolean;
+  maxUses?: number; // null = unlimited
+  description: string;
+}
+
+export interface Quiz {
+  id: string;
+  title: string;
+  description: string;
+  type: QuizType;
+  mode: QuizMode;
+  creatorId: string;
+  questions: Question[];
+  createdAt: string;
+  isPublished: boolean;
+  code?: string; // live quiz join code
+  powerUps?: PowerUpConfig[]; // Available power-ups for this quiz
+}
+
+// ==============================
+// ATTEMPTS & RESPONSES
+// ==============================
+
+export interface Attempt {
+  id: string;
+  quizId: string;
+  userId: string;
+  userName: string;
+
+  score: number;
+  totalPoints: number;
+  timeTaken: number; // seconds
+  completedAt: string;
+
+  /**
+   * questionId -> answer
+   * MCQ single → option.id
+   * MCQ multiple → option.id[]
+   * True/False → "True" | "False"
+   * Fill blanks → string
+   */
+  responses: Record<string, string | string[]>;
+}
+
+// ==============================
+// ANALYTICS
+// ==============================
+
+export interface QuizStats {
+  accuracy: number;
+  timePerQuestion: number;
+  difficultyAnalysis: Record<"easy" | "medium" | "hard", number>;
+}

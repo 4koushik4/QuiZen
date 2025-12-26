@@ -1,0 +1,314 @@
+import { useEffect, useState } from "react";
+import { useParams, useNavigate, Link } from "react-router-dom";
+import { useAuth } from "@/hooks/use-auth";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { useEffect, useState } from "react";
+import { useParams, useNavigate, Link } from "react-router-dom";
+import { useAuth } from "@/hooks/use-auth";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Quiz, Attempt } from "@shared/api";
+import {
+  ArrowLeft,
+  Search,
+  BarChart3,
+  Users,
+  CheckCircle2,
+  Clock,
+  Eye,
+  Loader2,
+} from "lucide-react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { toast } from "sonner";
+
+import { supabase } from "@/lib/supabase";
+
+export default function QuizSubmissions() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const [quiz, setQuiz] = useState<Quiz | null>(null);
+  const [submissions, setSubmissions] = useState<Attempt[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState("");
+
+  useEffect(() => {
+    const fetchData = async () => {
+      setIsLoading(true);
+      try {
+        // Fetch quiz details
+        const { data: quizData, error: quizError } = await supabase
+          .from("quizzes")
+          .select("*")
+          .eq("id", id)
+          .single();
+
+        if (quizError) throw quizError;
+
+        let mappedQuiz: Quiz | null = null;
+        if (quizData) {
+          mappedQuiz = {
+            ...quizData,
+            creatorId: quizData.creator_id,
+            isPublished: quizData.is_published,
+            createdAt: quizData.created_at,
+            powerUps: quizData.power_ups || [],
+          };
+          setQuiz(mappedQuiz);
+        }
+
+        // Fetch all submissions for this quiz
+        const { data: submissionData, error: submissionError } = await supabase
+          .from("attempts")
+          .select("*")
+          .eq("quiz_id", id)
+          .order("completed_at", { ascending: false });
+
+        if (submissionError) throw submissionError;
+
+        const mappedSubmissions = submissionData
+          ? submissionData.map((a: any) => ({
+              ...a,
+              quizId: a.quiz_id,
+              userId: a.user_id,
+              userName: a.user_name || a.user_id || "Unknown",
+              totalPoints: a.total_points,
+              timeTaken: a.time_taken,
+              completedAt: a.completed_at,
+            }))
+          : [];
+
+        // Access rules: creators, elevated roles, or users who submitted can view
+        const elevatedRoles = ["teacher", "official", "admin"];
+        const isCreator = mappedQuiz?.creatorId === user?.id;
+        const hasOwnSubmission = mappedSubmissions.some((s: any) => s.user_id === user?.id);
+        const canView = isCreator || elevatedRoles.includes(user?.role || "") || hasOwnSubmission;
+
+        if (!canView) {
+          toast.error("You don't have access to view submissions for this quiz");
+          navigate("/dashboard");
+          return;
+        }
+
+        setSubmissions(mappedSubmissions as Attempt[]);
+      } catch (error) {
+        console.error("Error fetching submissions:", error);
+        toast.error("Failed to load submissions");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    if (id && user) fetchData();
+  }, [id, user, navigate]);
+
+  if (isLoading) {
+    return (
+      <div className="flex h-[calc(100vh-4rem)] items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!quiz) {
+    return (
+      <div className="container py-20 text-center">
+        <h1 className="text-2xl font-bold">Quiz not found</h1>
+        <Button asChild className="mt-4">
+          <Link to="/dashboard">Back to Dashboard</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  const filteredSubmissions = submissions.filter((submission) =>
+    (submission.userName || "").toLowerCase().includes(searchTerm.toLowerCase()),
+  );
+
+  const avgScore =
+    submissions.length > 0
+      ? Math.round(
+          (submissions.reduce((acc, s) => acc + (s.score / s.total_points || 0), 0) / submissions.length) * 100,
+        )
+      : 0;
+
+  const avgTime =
+    submissions.length > 0
+      ? Math.round(submissions.reduce((acc, s) => acc + (s.time_taken || 0), 0) / submissions.length / 60)
+      : 0;
+
+  return (
+    <div className="container py-12">
+      <div className="mb-8 flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" asChild>
+            <Link to="/dashboard">
+              <ArrowLeft className="h-4 w-4" />
+            </Link>
+          </Button>
+          <div>
+            <h1 className="text-3xl font-bold">{quiz.title}</h1>
+            <p className="text-muted-foreground mt-1">View and analyze student submissions</p>
+          </div>
+        </div>
+        <Button variant="outline" asChild>
+          <Link to={`/edit/${quiz.id}`}>Edit Quiz</Link>
+        </Button>
+      </div>
+
+      {/* Stats Overview */}
+      <div className="grid gap-4 md:grid-cols-4 mb-8">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Submissions</CardTitle>
+            <Users className="h-4 w-4 text-blue-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{submissions.length}</div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Average Score</CardTitle>
+            <BarChart3 className="h-4 w-4 text-green-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{avgScore}%</div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Avg Time</CardTitle>
+            <Clock className="h-4 w-4 text-orange-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{avgTime} min</div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Pass Rate</CardTitle>
+            <CheckCircle2 className="h-4 w-4 text-purple-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {submissions.length > 0
+                ? Math.round(
+                    (submissions.filter((s) => ((s.score || 0) / (s.total_points || 1)) * 100 >= 70).length /
+                      submissions.length) *
+                      100,
+                  )
+                : 0}
+              %
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Submissions Table */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Submissions</CardTitle>
+          <CardDescription>
+            {submissions.length} student{submissions.length !== 1 ? "s have" : " has"} submitted this quiz
+          </CardDescription>
+          <div className="mt-4 flex items-center gap-2">
+            <Search className="h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search by student name..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="max-w-xs"
+            />
+          </div>
+        </CardHeader>
+        <CardContent>
+          {filteredSubmissions.length > 0 ? (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Student Name</TableHead>
+                    <TableHead>Score</TableHead>
+                    <TableHead>Percentage</TableHead>
+                    <TableHead>Time Taken</TableHead>
+                    <TableHead>Submitted On</TableHead>
+                    <TableHead className="text-right">Action</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredSubmissions.map((submission: any) => {
+                    const percentage = Math.round(((submission.score || 0) / (submission.total_points || 1)) * 100);
+                    const isPassed = percentage >= 70;
+
+                    return (
+                      <TableRow key={submission.id}>
+                        <TableCell className="font-medium">{submission.userName}</TableCell>
+                        <TableCell>
+                          {submission.score} / {submission.total_points}
+                        </TableCell>
+                        <TableCell>
+                          <span
+                            className={`font-bold ${
+                              isPassed ? "text-green-500" : "text-red-500"
+                            }`}
+                          >
+                            {percentage}%
+                          </span>
+                        </TableCell>
+                        <TableCell>
+                          {Math.floor((submission.time_taken || 0) / 60)}m {submission.time_taken % 60}s
+                        </TableCell>
+                        <TableCell>
+                          {new Date(submission.completed_at).toLocaleDateString(undefined, {
+                            year: "numeric",
+                            month: "short",
+                            day: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            asChild
+                            className="text-primary"
+                          >
+                            <Link to={`/results/${submission.id}`}>
+                              <Eye className="h-4 w-4 mr-1" /> View
+                            </Link>
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          ) : (
+            <div className="text-center py-12">
+              <p className="text-muted-foreground">
+                {submissions.length === 0
+                  ? "No submissions yet. Share the quiz code with students to get started!"
+                  : "No submissions match your search."}
+              </p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
