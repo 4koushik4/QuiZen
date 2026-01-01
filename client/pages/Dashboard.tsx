@@ -53,24 +53,33 @@ export default function Dashboard() {
     const fetchData = async () => {
       setIsLoading(true);
       try {
+        if (!supabase) {
+          console.warn("Supabase client not initialized in Dashboard");
+          return;
+        }
+
         // Limit selected fields to what's needed to speed responses
-        const { data: quizData } = await fetchWithTimeout(
+        const { data: quizData, error: quizError } = await fetchWithTimeout(
           supabase
             .from("quizzes")
-            .select(
-              "id,title,description,questions,type,code,is_published,creator_id,created_at",
-            )
+            // avoid selecting related rows here to prevent RLS recursion
+            .select("id,title,description,type,code,is_published,creator_id,created_at")
             .eq("creator_id", user.id),
         );
 
-        const { data: attemptData } = await fetchWithTimeout(
+        if (quizError) console.error("Error fetching quizzes:", quizError);
+        console.debug("Fetched quizzes:", quizData);
+
+        const { data: attemptData, error: attemptError } = await fetchWithTimeout(
           supabase
             .from("attempts")
-            .select(
-              "id,quiz_id,user_id,user_name,score,total_points,time_taken,completed_at,quizzes(title)",
-            )
+            // don't request the related `quizzes` row here to avoid RLS recursion
+            .select("id,quiz_id,user_id,user_name,score,total_points,time_taken,completed_at")
             .eq("user_id", user.id),
         );
+
+        if (attemptError) console.error("Error fetching attempts:", attemptError);
+        console.debug("Fetched attempts:", attemptData);
 
         if (!mounted) return;
 
@@ -78,6 +87,7 @@ export default function Dashboard() {
           setQuizzes(
             quizData.map((q: any) => ({
               ...q,
+              questions: q.questions || [],
               creatorId: q.creator_id,
               isPublished: q.is_published,
               createdAt: q.created_at,
