@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>XAI-Powered APT Detector — Single File (Client-side)</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; margin: 18px; max-width: 1100px; }
+    h1 { margin-bottom: 0.2rem; }
+    textarea { width: 100%; font-family: monospace; }
+    .panel { border: 1px solid #ddd; padding: 12px; margin: 12px 0; border-radius: 6px; background: #fafafa; }
+    label { font-weight: 600; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #ddd; padding: 6px; text-align: left; }
+    th { background: #f2f2f2; }
+    .small { font-size: 0.9rem; color: #555; }
+    button { padding: 8px 12px; margin-right: 8px; }
+    .flex { display:flex; gap:12px; align-items:center; }
+    .right { margin-left:auto; }
+    .bar { height: 10px; background: linear-gradient(90deg,#4CAF50,#2196F3); border-radius:6px; }
+    .danger { color: #b71c1c; font-weight:700; }
+    .success { color: #0b6623; font-weight:700; }
+  </style>
+</head>
+<body>
+  <h1>XAI-Powered APT Detector — Single-file Demo</h1>
+  <div class="small">This page runs detection and explanation in your browser. No server required.</div>
+
+  <div class="panel">
+    <label for="logs">Paste logs or telemetry (plain text) or JSON features:</label>
+    <textarea id="logs" rows="8" placeholder='Paste logs here (try words: suspicious, malware, failed, admin, known-bad, off-hours)'></textarea>
+    <div style="margin-top:8px;">
+      <button id="detectBtn">Detect</button>
+      <button id="detectJsonBtn">Detect (JSON features)</button>
+      <button id="refreshReportBtn">Refresh Report</button>
+      <div class="right">
+        <button id="trainBtn">Train model (synthetic)</button>
+        <button id="resetBtn">Reset model weights</button>
+      </div>
+    </div>
+    <div style="margin-top:8px;" class="small">
+      Model type: logistic regression (weights & bias). You can train on synthetic data to adjust weights.
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Latest detection</h2>
+    <div id="latest">No detection yet.</div>
+  </div>
+
+  <div class="panel">
+    <h2>Report</h2>
+    <div id="reportContainer">No records yet. Click "Detect" to create a record.</div>
+  </div>
+
+  <div class="panel">
+    <h2>Explanation</h2>
+    <div id="explainContainer">Select a record to view explanation.</div>
+  </div>
+
+  <div class="panel">
+    <h2>Model weights & global importances</h2>
+    <div id="weightsContainer"></div>
+  </div>
+
+  <script>
+    // Feature names used by the detector
+    const FEATURE_NAMES = [
+      "suspicious_count",
+      "failed_count",
+      "admin_count",
+      "ip_match_count",
+      "time_anomaly_score"
+    ];
+
+    // Default model parameters (weights and bias). You can reset to these defaults anytime.
+    const DEFAULT_WEIGHTS = [1.5, 1.0, 1.8, 1.2, 0.9]; // positive means increases APT probability
+    const DEFAULT_BIAS = -2.5; // controls base probability
+
+    // Load model from localStorage when available; otherwise use defaults
+    function loadModel() {
+      const saved = localStorage.getItem("xai_model");
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (parsed.weights && parsed.bias !== undefined && parsed.weights.length === FEATURE_NAMES.length) {
+            return parsed;
+          }
+        } catch (e) { /* ignore */ }
+      }
+      return { weights: DEFAULT_WEIGHTS.slice(), bias: DEFAULT_BIAS };
+    }
+
+    function saveModel(model) {
+      localStorage.setItem("xai_model", JSON.stringify(model));
+      renderWeights(model);
+    }
+
+    // Simple featurizer: keyword counts and heuristics (same as the earlier scaffold)
+    function featurizeFromLogs(logText) {
+      const text = (logText || "").toLowerCase();
+      const suspicious = (text.match(/suspicious|malware|exploit/g) || []).length;
+      const failed = (text.match(/failed|failure|denied/g) || []).length;
+      const admin = (text.match(/admin|root|sudo/g) || []).length;
+      const ip_match = (text.match(/reused-ip|known-bad|known bad|blacklist/g) || []).length;
+      const time_anomaly = (/off-hours|00:|23:|late-night|midnight/).test(text) ? 1.0 : 0.0;
+      return {
+        suspicious_count: suspicious,
+        failed_count: failed,
+        admin_count: admin,
+        ip_match_count: ip_match,
+        time_anomaly_score: time_anomaly
+      };
+    }
+
+    // Turn feature dict into vector (array)
+    function featuresToVector(fdict) {
+      return FEATURE_NAMES.map(k => Number(fdict[k] || 0));
+    }
+
+    // Sigmoid function
+    function sigmoid(z) {
+      return 1 / (1 + Math.exp(-z));
+    }
+
+    // Predict probability given features and model
+    function predictProb(xVector, model) {
+      let z = model.bias;
+      for (let i = 0; i < xVector.length; ++i) z += model.weights[i] * xVector[i];
+      return sigmoid(z);
+    }
+
+    // Compute per-feature contributions = value * weight
+    function computeContributions(xVector, model) {
+      const contributions = FEATURE_NAMES.map((name, i) => ({
+        feature: name,
+        value: xVector[i],
+        weight: model.weights[i],
+        contribution: xVector[i] * model.weights[i]
+      }));
+      // sort by absolute contribution desc
+      contributions.sort((a,b) => Math.abs(b.contribution) - Math.abs(a.contribution));
+      return contributions;
+    }
+
+    // Global importances derived from absolute weights (normalized)
+    function globalImportances(model) {
+      const absWeights = model.weights.map(w => Math.abs(w));
+      const sum = absWeights.reduce((s,v) => s+v, 0) || 1;
+      return FEATURE_NAMES.map((f, i) => ({ feature: f, importance: absWeights[i] / sum, weight: model.weights[i] }));
+    }
+
+    // Storage for detection records (persist in localStorage)
+    function loadRecords() {
+      try {
+        const raw = localStorage.getItem("xai_records");
+        if (!raw) return [];
+        return JSON.parse(raw);
+      } catch (e) { return []; }
+    }
+    function saveRecords(records) {
+      localStorage.setItem("xai_records", JSON.stringify(records));
+    }
+
+    function addRecord(record) {
+      const records = loadRecords();
+      records.unshift(record); // newest first
+      saveRecords(records);
+      renderReport();
+      renderLatest(record);
+    }
+
+    // Render functions
+    function renderLatest(record) {
+      const c = document.getElementById("latest");
+      if (!record) { c.innerHTML = "No detection yet."; return; }
+      const labelClass = record.label === "APT" ? "danger" : "success";
+      c.innerHTML = `
+        <div><strong>ID:</strong> ${record.id}</div>
+        <div><strong>Label:</strong> <span class="${labelClass}">${record.label}</span></div>
+        <div><strong>Probability:</strong> ${record.probability.toFixed(3)}</div>
+        <pre>${JSON.stringify(record.features, null, 2)}</pre>
+        <div><button onclick="showExplain('${record.id}')">Explain</button> <button onclick="deleteRecord('${record.id}')">Delete</button></div>
+      `;
+    }
+
+    function renderReport() {
+      const records = loadRecords();
+      const con = document.getElementById("reportContainer");
+      if (!records || records.length === 0) {
+        con.innerHTML = "<div>No records. Click Detect to add one.</div>";
+        return;
+      }
+      let rows = "";
+      for (const r of records) {
+        rows += `<tr>
+          <td style="font-family:monospace">${r.id}</td>
+          <td>${r.label}</td>
+          <td>${r.probability.toFixed(3)}</td>
+          <td>${new Date(r.timestamp).toLocaleString()}</td>
+          <td><button onclick="showExplain('${r.id}')">Explain</button> <button onclick="deleteRecord('${r.id}')">Delete</button></td>
+        </tr>`;
+      }
+      con.innerHTML = `<table>
+        <thead><tr><th>ID</th><th>Label</th><th>Probability</th><th>Timestamp</th><th>Actions</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+    }
+
+    function renderExplainByData(explain) {
+      const c = document.getElementById("explainContainer");
+      const gi = explain.global_importances;
+      const contr = explain.contributions;
+      let giHtml = "<ul>";
+      for (const g of gi) giHtml += `<li>${g.feature}: ${ (g.importance*100).toFixed(2) }% (weight ${g.weight.toFixed(3)})</li>`;
+      giHtml += "</ul>";
+
+      let contrRows = "";
+      for (const citem of contr) {
+        contrRows += `<tr>
+          <td>${citem.feature}</td>
+          <td>${citem.value}</td>
+          <td>${citem.weight.toFixed(4)}</td>
+          <td>${citem.contribution.toFixed(4)}</td>
+        </tr>`;
+      }
+
+      c.innerHTML = `
+        <div><strong>ID:</strong> ${explain.id}</div>
+        <div><strong>Label:</strong> ${explain.label}</div>
+        <div><strong>Probability:</strong> ${explain.probability.toFixed(3)}</div>
+        <h4>Per-sample contributions</h4>
+        <table><thead><tr><th>Feature</th><th>Value</th><th>Weight</th><th>Contribution</th></tr></thead>
+        <tbody>${contrRows}</tbody></table>
+        <h4>Global importances</h4>${giHtml}
+        <div style="margin-top:8px;"><button onclick="downloadExplain('${explain.id}')">Download explanation (JSON)</button></div>
+      `;
+    }
+
+    function renderWeights(model) {
+      const c = document.getElementById("weightsContainer");
+      const gis = globalImportances(model);
+      let rows = "";
+      for (const g of gis) {
+        const pct = (g.importance*100).toFixed(1);
+        rows += `<tr>
+          <td>${g.feature}</td>
+          <td style="width:120px">${g.weight.toFixed(3)}</td>
+          <td style="width:60%"><div class="bar" style="width:${pct}%;"></div></td>
+          <td>${pct}%</td>
+        </tr>`;
+      }
+      c.innerHTML = `<div class="small">Bias: ${model.bias.toFixed(3)} (lower bias => higher base probability)</div>
+        <table><thead><tr><th>Feature</th><th>Weight</th><th>Visual</th><th>Importance</th></tr></thead><tbody>${rows}</tbody></table>`;
+    }
+
+    // Helpers for UI actions accessible from inline onclicks
+    window.showExplain = function(id) {
+      const records = loadRecords();
+      const rec = records.find(r => r.id === id);
+      if (!rec) {
+        document.getElementById("explainContainer").innerText = "Record not found.";
+        return;
+      }
+      const model = loadModel();
+      const x = featuresToVector(rec.features);
+      const prob = predictProb(x, model);
+      const contributions = computeContributions(x, model);
+      const gi = globalImportances(model);
+      const explain = {
+        id: rec.id,
+        label: rec.label,
+        probability: prob,
+        global_importances: gi,
+        contributions: contributions
+      };
+      renderExplainByData(explain);
+    };
+
+    window.deleteRecord = function(id) {
+      let records = loadRecords();
+      records = records.filter(r => r.id !== id);
+      saveRecords(records);
+      renderReport();
+      document.getElementById("explainContainer").innerText = "Deleted record (if it was visible).";
+      const latest = records[0];
+      renderLatest(latest || null);
+    };
+
+    window.downloadExplain = function(id) {
+      const records = loadRecords();
+      const rec = records.find(r => r.id === id);
+      if (!rec) { alert("Record not found."); return; }
+      const model = loadModel();
+      const x = featuresToVector(rec.features);
+      const contributions = computeContributions(x, model);
+      const gi = globalImportances(model);
+      const explain = { id: rec.id, label: rec.label, probability: rec.probability, record: rec, global_importances: gi, contributions };
+      const blob = new Blob([JSON.stringify(explain, null, 2)], {type: "application/json"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = `explain-${id}.json`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    };
+
+    // Main detect flow: read logs, featurize, predict, store record
+    function detectFromLogs() {
+      const text = document.getElementById("logs").value.trim();
+      if (!text) { alert("Please paste logs or features first."); return; }
+      // If the user pasted JSON starting with "{" treat as JSON features
+      let features;
+      if (/^\s*\{/.test(text)) {
+        try {
+          const parsed = JSON.parse(text);
+          // If user provided top-level "features" key, use that
+          if (parsed.features) features = parsed.features;
+          else features = parsed;
+        } catch (e) {
+          alert("Failed to parse JSON. If you intended to paste logs, use the Detect button instead.");
+          return;
+        }
+      } else {
+        features = featurizeFromLogs(text);
+      }
+      runDetectionWithFeatures(features);
+    }
+
+    function detectWithJsonFeatures() {
+      const text = document.getElementById("logs").value.trim();
+      if (!text) { alert("Please paste JSON features in the textarea before using this button."); return; }
+      try {
+        const parsed = JSON.parse(text);
+        const feats = parsed.features || parsed;
+        if (typeof feats !== "object") { alert("Parsed JSON must be an object of features."); return; }
+        runDetectionWithFeatures(feats);
+      } catch (e) {
+        alert("Failed to parse JSON. Ensure you pasted valid JSON features.");
+      }
+    }
+
+    function runDetectionWithFeatures(features) {
+      // Ensure feature keys exist and numeric
+      const fdict = {};
+      for (const k of FEATURE_NAMES) fdict[k] = Number(features[k] || 0);
+      const x = featuresToVector(fdict);
+      const model = loadModel();
+      const prob = predictProb(x, model);
+      const label = prob >= 0.5 ? "APT" : "benign";
+      const rec = {
+        id: "rec-" + Date.now() + "-" + Math.random().toString(36).slice(2,8),
+        timestamp: Date.now(),
+        features: fdict,
+        label: label,
+        probability: prob
+      };
+      addRecord(rec);
+      document.getElementById("explainContainer").innerText = "Click Explain on the record to view details.";
+    }
+
+    // Simple logistic regression training on synthetic data inside browser
+    // Generates random samples and labels using a hidden synthetic rule, then fits weights using gradient descent
+    async function trainOnSynthetic(nSamples=2000, epochs=300, lr=0.05, batchSize=64, progressCallback=null) {
+      // Synthetic ground-truth rule (used to build labels).
+      // This is only used to create a training dataset; the final model learns from the data.
+      function syntheticLabel(xVec) {
+        // rule: APT if suspicious_count >= 2 OR (admin_count>=1 AND failed_count>=1) OR ip_match_count >=1
+        const [suspicious, failed, admin, ip_match, time_anom] = xVec;
+        const rule = (suspicious >= 2) || (admin >= 1 && failed >= 1) || (ip_match >= 1);
+        return rule ? 1 : 0;
+      }
+
+      // generate dataset
+      const X = []; const y = [];
+      for (let i = 0; i < nSamples; ++i) {
+        // sample each feature from distributions similar to logs
+        const suspicious = Math.max(0, Math.round(Math.random() * 3 * (Math.random() < 0.1 ? 2 : 1)));
+        const failed = Math.max(0, Math.round(Math.random() * 3 * (Math.random() < 0.05 ? 2 : 1)));
+        const admin = Math.random() < 0.07 ? 1 : 0;
+        const ip_match = Math.random() < 0.05 ? 1 : 0;
+        const time_anom = Math.random() < 0.12 ? 1 : 0;
+        const xVec = [suspicious, failed, admin, ip_match, time_anom];
+        X.push(xVec);
+        y.push(syntheticLabel(xVec));
+      }
+
+      // initialize model params
+      let model = loadModel();
+      let weights = model.weights.slice();
+      let bias = model.bias;
+
+      // training loop (mini-batch SGD)
+      for (let epoch = 0; epoch < epochs; ++epoch) {
+        // shuffle indices
+        for (let i = X.length - 1; i > 0; --i) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [X[i], X[j]] = [X[j], X[i]];
+          [y[i], y[j]] = [y[j], y[i]];
+        }
+        for (let start = 0; start < X.length; start += batchSize) {
+          const end = Math.min(start + batchSize, X.length);
+          // compute gradients
+          const gradW = new Array(weights.length).fill(0);
+          let gradB = 0;
+          for (let i = start; i < end; ++i) {
+            const xVec = X[i];
+            let z = bias;
+            for (let k = 0; k < weights.length; ++k) z += weights[k] * xVec[k];
+            const pred = sigmoid(z);
+            const err = pred - y[i]; // derivative of log-loss wrt z
+            for (let k = 0; k < weights.length; ++k) gradW[k] += err * xVec[k];
+            gradB += err;
+          }
+          const scale = 1 / (end - start);
+          for (let k = 0; k < weights.length; ++k) {
+            // L2 regularization small factor
+            weights[k] -= lr * (gradW[k] * scale + 1e-3 * weights[k]);
+          }
+          bias -= lr * (gradB * scale);
+        }
+        if (progressCallback && epoch % Math.max(1, Math.floor(epochs/10)) === 0) {
+          progressCallback(epoch, epochs);
+          // yield to UI
+          await new Promise(r => setTimeout(r, 1));
+        }
+      }
+      // save learned model
+      const newModel = { weights, bias };
+      saveModel(newModel);
+      return newModel;
+    }
+
+    // Wire up UI elements
+    document.getElementById("detectBtn").addEventListener("click", () => detectFromLogs());
+    document.getElementById("detectJsonBtn").addEventListener("click", () => detectWithJsonFeatures());
+    document.getElementById("refreshReportBtn").addEventListener("click", () => renderReport());
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      const model = { weights: DEFAULT_WEIGHTS.slice(), bias: DEFAULT_BIAS };
+      saveModel(model);
+      alert("Model reset to defaults.");
+    });
+
+    document.getElementById("trainBtn").addEventListener("click", async () => {
+      const btn = document.getElementById("trainBtn");
+      btn.disabled = true;
+      const original = btn.innerText;
+      btn.innerText = "Training (this may take a few seconds)...";
+      try {
+        const model = await trainOnSynthetic(2000, 300, 0.05, 64, (epoch, epochs) => {
+          btn.innerText = `Training: epoch ${epoch}/${epochs}`;
+        });
+        alert("Training finished. Model weights updated.");
+        renderWeights(model);
+      } catch (e) {
+        console.error(e);
+        alert("Training failed: " + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = original;
+      }
+    });
+
+    // Initialization
+    (function init() {
+      const model = loadModel();
+      renderWeights(model);
+      renderReport();
+      const records = loadRecords();
+      renderLatest(records[0] || null);
+      // Expose a small helper for users to insert example logs
+      const logs = document.getElementById("logs");
+      logs.value = `2026-01-01 23:02 connection from 10.1.1.1 known-bad reused-ip suspicious activity detected\nfailed login attempt by root SSH\nmultiple suspicious connections, possible exploit\noff-hours activity detected`;
+    })();
+
+  </script>
+</body>
+</html>

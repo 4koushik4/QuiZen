@@ -2,13 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from "@/components/ui/card";
+
 import { Input } from "@/components/ui/input";
 import { Quiz, Attempt } from "@shared/api";
 import {
@@ -121,7 +115,12 @@ export default function QuizSubmissions() {
       }
     };
 
-    if (id && user) fetchData();
+    if (id && user) {
+      fetchData();
+    } else {
+      // If we don't have an id or user yet, stop the loading spinner
+      setIsLoading(false);
+    }
   }, [id, user, navigate]);
 
   if (isLoading) {
