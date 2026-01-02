@@ -130,6 +130,59 @@ export default function QuizSubmissions() {
     );
   }
 
+  const copyQuizCode = async () => {
+    try {
+      await navigator.clipboard.writeText(quiz.code || "");
+      toast.success("Quiz code copied to clipboard!");
+    } catch {
+      toast.error("Failed to copy quiz code");
+    }
+  };
+
+  const handleStopQuiz = async () => {
+    if (!window.confirm("Are you sure you want to stop this quiz? Students won't be able to submit answers.")) {
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from("quizzes")
+        .update({ is_published: false })
+        .eq("id", id);
+
+      if (error) throw error;
+
+      setIsStopped(true);
+      toast.success("Quiz stopped successfully");
+    } catch (error) {
+      console.error("Error stopping quiz:", error);
+      toast.error("Failed to stop quiz");
+    }
+  };
+
+  const handleDeleteQuiz = async () => {
+    if (!window.confirm("Are you sure you want to delete this quiz? This action cannot be undone.")) {
+      return;
+    }
+
+    setIsDeleting(true);
+    try {
+      const { error } = await supabase
+        .from("quizzes")
+        .delete()
+        .eq("id", id);
+
+      if (error) throw error;
+
+      toast.success("Quiz deleted successfully");
+      navigate("/dashboard");
+    } catch (error) {
+      console.error("Error deleting quiz:", error);
+      toast.error("Failed to delete quiz");
+      setIsDeleting(false);
+    }
+  };
+
   const filteredSubmissions = submissions.filter((submission) =>
     (submission.userName || "").toLowerCase().includes(searchTerm.toLowerCase()),
   );
