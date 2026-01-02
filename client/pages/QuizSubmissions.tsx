@@ -131,11 +131,33 @@ export default function QuizSubmissions() {
   }
 
   const copyQuizCode = async () => {
+    const code = quiz.code || "";
+
+    if (!code) {
+      toast.error("Quiz code not available");
+      return;
+    }
+
     try {
-      await navigator.clipboard.writeText(quiz.code || "");
-      toast.success("Quiz code copied to clipboard!");
-    } catch {
-      toast.error("Failed to copy quiz code");
+      // Try modern clipboard API first
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(code);
+        toast.success("Quiz code copied to clipboard!");
+      } else {
+        // Fallback for older browsers or non-HTTPS
+        const textArea = document.createElement("textarea");
+        textArea.value = code;
+        textArea.style.position = "fixed";
+        textArea.style.opacity = "0";
+        document.body.appendChild(textArea);
+        textArea.select();
+        document.execCommand("copy");
+        document.body.removeChild(textArea);
+        toast.success("Quiz code copied to clipboard!");
+      }
+    } catch (error) {
+      console.error("Copy error:", error);
+      toast.error("Failed to copy quiz code. Please copy manually: " + code);
     }
   };
 
