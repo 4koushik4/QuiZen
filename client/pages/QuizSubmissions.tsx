@@ -2,7 +2,13 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Quiz, Attempt } from "@shared/api";
 import {
@@ -90,11 +96,18 @@ export default function QuizSubmissions() {
         // Access rules: creators, elevated roles, or users who submitted can view
         const elevatedRoles = ["teacher", "official", "admin"];
         const isCreator = mappedQuiz?.creatorId === user?.id;
-        const hasOwnSubmission = mappedSubmissions.some((s: any) => s.user_id === user?.id);
-        const canView = isCreator || elevatedRoles.includes(user?.role || "") || hasOwnSubmission;
+        const hasOwnSubmission = mappedSubmissions.some(
+          (s: any) => s.user_id === user?.id,
+        );
+        const canView =
+          isCreator ||
+          elevatedRoles.includes(user?.role || "") ||
+          hasOwnSubmission;
 
         if (!canView) {
-          toast.error("You don't have access to view submissions for this quiz");
+          toast.error(
+            "You don't have access to view submissions for this quiz",
+          );
           navigate("/dashboard");
           return;
         }
@@ -146,7 +159,10 @@ export default function QuizSubmissions() {
           toast.success("Quiz code copied to clipboard!");
           return;
         } catch (clipboardError) {
-          console.warn("Clipboard API blocked, trying fallback:", clipboardError);
+          console.warn(
+            "Clipboard API blocked, trying fallback:",
+            clipboardError,
+          );
           // Continue to fallback
         }
       }
@@ -176,12 +192,18 @@ export default function QuizSubmissions() {
       console.error("Copy error:", error);
       // Last resort: show the code and let user copy manually
       toast.success(`Quiz code: ${code}`);
-      toast.message("Long press to copy the code from the clipboard notification above");
+      toast.message(
+        "Long press to copy the code from the clipboard notification above",
+      );
     }
   };
 
   const handleStopQuiz = async () => {
-    if (!window.confirm("Are you sure you want to stop this quiz? Students won't be able to submit answers.")) {
+    if (
+      !window.confirm(
+        "Are you sure you want to stop this quiz? Students won't be able to submit answers.",
+      )
+    ) {
       return;
     }
 
@@ -213,15 +235,23 @@ export default function QuizSubmissions() {
 
       console.log("✅ Quiz stopped in database");
       setIsStopped(true);
-      toast.success("✅ Quiz stopped successfully! Students can no longer submit answers.");
+      toast.success(
+        "✅ Quiz stopped successfully! Students can no longer submit answers.",
+      );
     } catch (error: any) {
       console.error("❌ Error stopping quiz:", error);
-      toast.error("Failed to stop quiz: " + (error?.message || "Unknown error"));
+      toast.error(
+        "Failed to stop quiz: " + (error?.message || "Unknown error"),
+      );
     }
   };
 
   const handleDeleteQuiz = async () => {
-    if (!window.confirm("Are you sure you want to delete this quiz? This action cannot be undone.")) {
+    if (
+      !window.confirm(
+        "Are you sure you want to delete this quiz? This action cannot be undone.",
+      )
+    ) {
       return;
     }
 
@@ -250,29 +280,43 @@ export default function QuizSubmissions() {
       toast.success("Quiz deleted successfully");
 
       // Give the database a moment to sync before redirecting
-      await new Promise(resolve => setTimeout(resolve, 500));
+      await new Promise((resolve) => setTimeout(resolve, 500));
       navigate("/dashboard");
     } catch (error: any) {
       console.error("Error deleting quiz:", error);
-      toast.error(error?.message || "Failed to delete quiz. Check permissions in Supabase.");
+      toast.error(
+        error?.message ||
+          "Failed to delete quiz. Check permissions in Supabase.",
+      );
       setIsDeleting(false);
     }
   };
 
   const filteredSubmissions = submissions.filter((submission) =>
-    (submission.userName || "").toLowerCase().includes(searchTerm.toLowerCase()),
+    (submission.userName || "")
+      .toLowerCase()
+      .includes(searchTerm.toLowerCase()),
   );
 
   const avgScore =
     submissions.length > 0
       ? Math.round(
-          (submissions.reduce((acc, s) => acc + (s.score / s.total_points || 0), 0) / submissions.length) * 100,
+          (submissions.reduce(
+            (acc, s) => acc + (s.score / s.total_points || 0),
+            0,
+          ) /
+            submissions.length) *
+            100,
         )
       : 0;
 
   const avgTime =
     submissions.length > 0
-      ? Math.round(submissions.reduce((acc, s) => acc + (s.time_taken || 0), 0) / submissions.length / 60)
+      ? Math.round(
+          submissions.reduce((acc, s) => acc + (s.time_taken || 0), 0) /
+            submissions.length /
+            60,
+        )
       : 0;
 
   return (
@@ -287,7 +331,9 @@ export default function QuizSubmissions() {
             </Button>
             <div>
               <h1 className="text-3xl font-bold">{quiz.title}</h1>
-              <p className="text-muted-foreground mt-1">View and analyze student submissions</p>
+              <p className="text-muted-foreground mt-1">
+                View and analyze student submissions
+              </p>
             </div>
           </div>
           <div className="flex gap-2">
@@ -317,14 +363,12 @@ export default function QuizSubmissions() {
         {/* Quiz Code Display */}
         <div className="rounded-lg border bg-muted/50 p-4 flex items-center justify-between">
           <div>
-            <p className="text-sm font-medium text-muted-foreground">Quiz Code</p>
+            <p className="text-sm font-medium text-muted-foreground">
+              Quiz Code
+            </p>
             <p className="text-2xl font-bold font-mono">{quiz.code || "N/A"}</p>
           </div>
-          <Button
-            variant="outline"
-            onClick={copyQuizCode}
-            className="gap-2"
-          >
+          <Button variant="outline" onClick={copyQuizCode} className="gap-2">
             <Copy className="h-4 w-4" />
             Copy Code
           </Button>
@@ -332,7 +376,9 @@ export default function QuizSubmissions() {
 
         {isStopped && (
           <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4">
-            <p className="text-sm font-medium text-yellow-800">This quiz has been stopped. Students can no longer submit answers.</p>
+            <p className="text-sm font-medium text-yellow-800">
+              This quiz has been stopped. Students can no longer submit answers.
+            </p>
           </div>
         )}
       </div>
@@ -341,7 +387,9 @@ export default function QuizSubmissions() {
       <div className="grid gap-4 md:grid-cols-4 mb-8">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Submissions</CardTitle>
+            <CardTitle className="text-sm font-medium">
+              Total Submissions
+            </CardTitle>
             <Users className="h-4 w-4 text-blue-500" />
           </CardHeader>
           <CardContent>
@@ -378,7 +426,10 @@ export default function QuizSubmissions() {
             <div className="text-2xl font-bold">
               {submissions.length > 0
                 ? Math.round(
-                    (submissions.filter((s) => ((s.score || 0) / (s.total_points || 1)) * 100 >= 70).length /
+                    (submissions.filter(
+                      (s) =>
+                        ((s.score || 0) / (s.total_points || 1)) * 100 >= 70,
+                    ).length /
                       submissions.length) *
                       100,
                   )
@@ -394,7 +445,8 @@ export default function QuizSubmissions() {
         <CardHeader>
           <CardTitle>Submissions</CardTitle>
           <CardDescription>
-            {submissions.length} student{submissions.length !== 1 ? "s have" : " has"} submitted this quiz
+            {submissions.length} student
+            {submissions.length !== 1 ? "s have" : " has"} submitted this quiz
           </CardDescription>
           <div className="mt-4 flex items-center gap-2">
             <Search className="h-4 w-4 text-muted-foreground" />
@@ -422,12 +474,18 @@ export default function QuizSubmissions() {
                 </TableHeader>
                 <TableBody>
                   {filteredSubmissions.map((submission: any) => {
-                    const percentage = Math.round(((submission.score || 0) / (submission.total_points || 1)) * 100);
+                    const percentage = Math.round(
+                      ((submission.score || 0) /
+                        (submission.total_points || 1)) *
+                        100,
+                    );
                     const isPassed = percentage >= 70;
 
                     return (
                       <TableRow key={submission.id}>
-                        <TableCell className="font-medium">{submission.userName}</TableCell>
+                        <TableCell className="font-medium">
+                          {submission.userName}
+                        </TableCell>
                         <TableCell>
                           {submission.score} / {submission.total_points}
                         </TableCell>
@@ -441,16 +499,20 @@ export default function QuizSubmissions() {
                           </span>
                         </TableCell>
                         <TableCell>
-                          {Math.floor((submission.time_taken || 0) / 60)}m {submission.time_taken % 60}s
+                          {Math.floor((submission.time_taken || 0) / 60)}m{" "}
+                          {submission.time_taken % 60}s
                         </TableCell>
                         <TableCell>
-                          {new Date(submission.completed_at).toLocaleDateString(undefined, {
-                            year: "numeric",
-                            month: "short",
-                            day: "numeric",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
+                          {new Date(submission.completed_at).toLocaleDateString(
+                            undefined,
+                            {
+                              year: "numeric",
+                              month: "short",
+                              day: "numeric",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            },
+                          )}
                         </TableCell>
                         <TableCell className="text-right">
                           <Button
