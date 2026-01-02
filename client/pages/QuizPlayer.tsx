@@ -168,27 +168,39 @@ export default function QuizPlayer() {
   const handleFinish = useCallback(async () => {
     if (!quiz) return;
 
-    // ✅ Check if quiz is still active
-    if (!quizActive) {
-      toast.error("This quiz has been stopped. Submissions are no longer accepted.");
-      return;
-    }
+    // 🔴 CRITICAL: Check quiz status FIRST before anything else
+    console.log("🔍 Checking quiz status before submission...");
 
-    // 🔁 Do one final check before submitting
-    const { data: latestQuiz, error } = await supabase
-      .from("quizzes")
-      .select("is_published")
-      .eq("id", quiz.id)
-      .maybeSingle();
+    try {
+      const { data: latestQuiz, error } = await supabase
+        .from("quizzes")
+        .select("is_published")
+        .eq("id", quiz.id)
+        .maybeSingle();
 
-    if (error || !latestQuiz) {
-      toast.error("Unable to verify quiz status");
-      return;
-    }
+      if (error) {
+        console.error("❌ Query error:", error);
+        toast.error("Failed to verify quiz status. Please try again.");
+        return;
+      }
 
-    if (!latestQuiz.is_published) {
-      setQuizActive(false);
-      toast.error("Quiz has been stopped. Submissions are no longer accepted.");
+      if (!latestQuiz) {
+        toast.error("Quiz not found. Cannot submit.");
+        return;
+      }
+
+      // 🛑 THIS IS THE KEY CHECK - if quiz is not published, STOP HERE
+      if (!latestQuiz.is_published) {
+        console.log("🛑 QUIZ IS STOPPED - Blocking submission");
+        setQuizActive(false);
+        toast.error("❌ This quiz has been stopped by the teacher. Submissions are not allowed.");
+        return;
+      }
+
+      console.log("✅ Quiz is published - proceeding with submission");
+    } catch (err: any) {
+      console.error("❌ Error verifying quiz status:", err);
+      toast.error("Error verifying quiz status. Please try again.");
       return;
     }
 
