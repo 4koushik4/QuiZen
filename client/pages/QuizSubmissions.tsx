@@ -189,18 +189,34 @@ export default function QuizSubmissions() {
 
     setIsDeleting(true);
     try {
-      const { error } = await supabase
+      // First verify the quiz exists and user is creator
+      if (quiz?.creatorId !== user?.id) {
+        throw new Error("You don't have permission to delete this quiz");
+      }
+
+      const { error, count } = await supabase
         .from("quizzes")
         .delete()
-        .eq("id", id);
+        .eq("id", id)
+        .eq("creator_id", user?.id); // Extra safety: only delete if user is creator
 
-      if (error) throw error;
+      if (error) {
+        console.error("Delete error details:", error);
+        throw error;
+      }
+
+      if (count === 0) {
+        throw new Error("Quiz not found or already deleted");
+      }
 
       toast.success("Quiz deleted successfully");
+
+      // Give the database a moment to sync before redirecting
+      await new Promise(resolve => setTimeout(resolve, 500));
       navigate("/dashboard");
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error deleting quiz:", error);
-      toast.error("Failed to delete quiz");
+      toast.error(error?.message || "Failed to delete quiz. Check permissions in Supabase.");
       setIsDeleting(false);
     }
   };
