@@ -36,6 +36,8 @@ export default function QuizPlayer() {
   const [selectedPowerUp, setSelectedPowerUp] = useState<PowerUpType | null>(null);
   const [timerFrozen, setTimerFrozen] = useState(false);
   const [questionsUsedSecondChance, setQuestionsUsedSecondChance] = useState<Set<string>>(new Set());
+  const [quizActive, setQuizActive] = useState(true);
+  const [isChecking, setIsChecking] = useState(false);
 
   const powerUpHook = usePowerUps(quiz?.powerUps || []);
 
