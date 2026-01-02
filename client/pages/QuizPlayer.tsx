@@ -292,7 +292,7 @@ export default function QuizPlayer() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [quiz, user, responses, startTime, navigate]);
+  }, [quiz, user, responses, startTime, navigate, quizActive]);
 
   useEffect(() => {
     if (timerFrozen || timeLeft > 0 && !isFinished) {
