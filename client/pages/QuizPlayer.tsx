@@ -315,7 +315,26 @@ export default function QuizPlayer() {
     }
   }, [timeLeft, timerFrozen, isFinished, currentQuestionIndex, quiz, handleFinish, currentQuestion?.timer]);
 
-  const handleNext = () => {
+  const handleNext = async () => {
+    // 🛑 IMMEDIATE CHECK: Is quiz still active?
+    if (!quizActive) {
+      toast.error("This quiz has been stopped.");
+      return;
+    }
+
+    // Do a quick check against DB to catch stops that just happened
+    const { data: quizStatus } = await supabase
+      .from("quizzes")
+      .select("is_published")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (!quizStatus?.is_published) {
+      setQuizActive(false);
+      toast.error("Quiz has been stopped. You cannot continue.");
+      return;
+    }
+
     // Check if current answer is correct to update streak
     if (currentQuestion) {
       const response = responses[currentQuestion.id];
