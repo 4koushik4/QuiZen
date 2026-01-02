@@ -111,6 +111,44 @@ export default function QuizPlayer() {
     fetchQuiz();
   }, [id, navigate]);
 
+  // 🔁 Periodically check if quiz is still active (every 5 seconds)
+  useEffect(() => {
+    if (!quiz || isFinished) return;
+
+    const checkQuizStatus = async () => {
+      try {
+        const { data: quizStatus, error } = await supabase
+          .from("quizzes")
+          .select("is_published")
+          .eq("id", id)
+          .maybeSingle();
+
+        if (error || !quizStatus) {
+          console.error("Error checking quiz status:", error);
+          return;
+        }
+
+        if (!quizStatus.is_published && quizActive) {
+          // Quiz was stopped!
+          setQuizActive(false);
+          toast.error("❌ Quiz has been stopped by the teacher. You can no longer submit answers.");
+        } else if (quizStatus.is_published && !quizActive) {
+          // Quiz was restarted (unlikely but handle it)
+          setQuizActive(true);
+          toast.success("✅ Quiz is active again");
+        }
+      } catch (err) {
+        console.error("Failed to check quiz status:", err);
+      }
+    };
+
+    // Check immediately and then every 5 seconds
+    checkQuizStatus();
+    const interval = setInterval(checkQuizStatus, 5000);
+
+    return () => clearInterval(interval);
+  }, [quiz, id, quizActive, isFinished]);
+
   const currentQuestion = quiz?.questions[currentQuestionIndex];
 
   const handleFinish = useCallback(async () => {
