@@ -113,7 +113,10 @@ export default function QuizPlayer() {
 
   const handleFinish = useCallback(async () => {
     if (!quiz) return;
-
+    if (!quiz.isPublished) {
+      toast.error("This quiz has been stopped. Responses are no longer accepted.");
+      return;
+    }
     setIsSubmitting(true);
     try {
       let score = 0;
