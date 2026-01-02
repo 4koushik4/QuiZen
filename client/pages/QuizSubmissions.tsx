@@ -201,21 +201,64 @@ export default function QuizSubmissions() {
 
   return (
     <div className="container py-12">
-      <div className="mb-8 flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" asChild>
-            <Link to="/dashboard">
-              <ArrowLeft className="h-4 w-4" />
-            </Link>
-          </Button>
-          <div>
-            <h1 className="text-3xl font-bold">{quiz.title}</h1>
-            <p className="text-muted-foreground mt-1">View and analyze student submissions</p>
+      <div className="mb-8 space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <Button variant="ghost" size="icon" asChild>
+              <Link to="/dashboard">
+                <ArrowLeft className="h-4 w-4" />
+              </Link>
+            </Button>
+            <div>
+              <h1 className="text-3xl font-bold">{quiz.title}</h1>
+              <p className="text-muted-foreground mt-1">View and analyze student submissions</p>
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" asChild>
+              <Link to={`/edit/${quiz.id}`}>Edit Quiz</Link>
+            </Button>
+            <Button
+              variant="outline"
+              onClick={handleStopQuiz}
+              className="gap-2"
+            >
+              <Pause className="h-4 w-4" />
+              Stop Quiz
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleDeleteQuiz}
+              disabled={isDeleting}
+              className="gap-2"
+            >
+              <Trash2 className="h-4 w-4" />
+              {isDeleting ? "Deleting..." : "Delete"}
+            </Button>
           </div>
         </div>
-        <Button variant="outline" asChild>
-          <Link to={`/edit/${quiz.id}`}>Edit Quiz</Link>
-        </Button>
+
+        {/* Quiz Code Display */}
+        <div className="rounded-lg border bg-muted/50 p-4 flex items-center justify-between">
+          <div>
+            <p className="text-sm font-medium text-muted-foreground">Quiz Code</p>
+            <p className="text-2xl font-bold font-mono">{quiz.code || "N/A"}</p>
+          </div>
+          <Button
+            variant="outline"
+            onClick={copyQuizCode}
+            className="gap-2"
+          >
+            <Copy className="h-4 w-4" />
+            Copy Code
+          </Button>
+        </div>
+
+        {isStopped && (
+          <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4">
+            <p className="text-sm font-medium text-yellow-800">This quiz has been stopped. Students can no longer submit answers.</p>
+          </div>
+        )}
       </div>
 
       {/* Stats Overview */}
