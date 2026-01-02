@@ -186,18 +186,33 @@ export default function QuizSubmissions() {
     }
 
     try {
-      const { error } = await supabase
+      console.log("🛑 Stopping quiz:", id);
+
+      // Update with creator check to ensure RLS policy allows it
+      const { data, error } = await supabase
         .from("quizzes")
         .update({ is_published: false })
-        .eq("id", id);
+        .eq("id", id)
+        .eq("creator_id", user?.id) // Only creator can stop their own quiz
+        .select("id"); // Return data to confirm update worked
 
-      if (error) throw error;
+      if (error) {
+        console.error("❌ Stop quiz error:", error);
+        throw error;
+      }
 
+      if (!data || data.length === 0) {
+        console.error("❌ Quiz not found or you're not the creator");
+        toast.error("Failed to stop quiz. Make sure you're the creator.");
+        return;
+      }
+
+      console.log("✅ Quiz stopped in database");
       setIsStopped(true);
-      toast.success("Quiz stopped successfully");
-    } catch (error) {
-      console.error("Error stopping quiz:", error);
-      toast.error("Failed to stop quiz");
+      toast.success("✅ Quiz stopped successfully! Students can no longer submit answers.");
+    } catch (error: any) {
+      console.error("❌ Error stopping quiz:", error);
+      toast.error("Failed to stop quiz: " + (error?.message || "Unknown error"));
     }
   };
 
