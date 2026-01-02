@@ -36,13 +36,19 @@ export default function JoinQuiz() {
         sessionStorage.setItem("quiz_attempt_name", name);
       }
 
-      // Check Supabase first
-      const { data: quiz, error } = await supabase
+      // Check Supabase first - use maybeSingle() to handle 0 results gracefully
+      const { data: quiz, error: quizError } = await supabase
         .from('quizzes')
         .select('id')
         .eq('code', code.toUpperCase())
         .eq('is_published', true)
-        .single();
+        .maybeSingle();
+
+      // Handle Supabase errors
+      if (quizError) {
+        console.error("Supabase query error:", quizError);
+        throw quizError;
+      }
 
       if (quiz) {
         navigate(`/quiz/${quiz.id}`);
@@ -56,10 +62,11 @@ export default function JoinQuiz() {
       if (localQuiz) {
         navigate(`/quiz/${localQuiz.id}`);
       } else {
-        toast.error("Quiz not found. Please check the code.");
+        toast.error("Quiz not found. Please check the code and make sure the quiz is published.");
       }
-    } catch (error) {
-      toast.error("Error joining quiz");
+    } catch (error: any) {
+      console.error("Error joining quiz:", error);
+      toast.error(error?.message || "Error joining quiz. Please try again.");
     } finally {
       setIsJoining(false);
     }
