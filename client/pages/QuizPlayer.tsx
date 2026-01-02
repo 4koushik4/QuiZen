@@ -337,16 +337,25 @@ export default function QuizPlayer() {
     }
 
     // Do a quick check against DB to catch stops that just happened
-    const { data: quizStatus } = await supabase
-      .from("quizzes")
-      .select("is_published")
-      .eq("id", id)
-      .maybeSingle();
+    try {
+      const { data: quizStatus, error } = await supabase
+        .from("quizzes")
+        .select("is_published")
+        .eq("id", id)
+        .maybeSingle();
 
-    if (!quizStatus?.is_published) {
-      setQuizActive(false);
-      toast.error("Quiz has been stopped. You cannot continue.");
-      return;
+      if (error) {
+        console.warn("Failed to verify quiz status:", error.message);
+        // If we can't verify, assume it's still active (network issue)
+        // The periodic check will catch if it's actually stopped
+      } else if (!quizStatus?.is_published) {
+        setQuizActive(false);
+        toast.error("Quiz has been stopped. You cannot continue.");
+        return;
+      }
+    } catch (err: any) {
+      console.warn("Error verifying quiz status:", err.message);
+      // Continue anyway - network might be temporarily down
     }
 
     // Check if current answer is correct to update streak
