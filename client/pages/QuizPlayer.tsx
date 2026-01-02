@@ -561,19 +561,31 @@ export default function QuizPlayer() {
         </motion.div>
       </AnimatePresence>
 
+      {!quizActive && (
+        <div className="mt-6 rounded-lg border border-red-300 bg-red-50 p-4 flex items-center gap-3">
+          <AlertCircle className="h-6 w-6 text-red-600 flex-shrink-0" />
+          <div>
+            <p className="font-semibold text-red-900">Quiz Stopped</p>
+            <p className="text-sm text-red-800">The teacher has stopped this quiz. You can no longer submit answers.</p>
+          </div>
+        </div>
+      )}
+
       <div className="mt-8 flex justify-end">
         <Button
           size="lg"
           onClick={handleNext}
           className="h-12 px-8 text-lg"
-          disabled={isSubmitting}
+          disabled={isSubmitting || !quizActive}
         >
           {isSubmitting
             ? "Submitting..."
-            : currentQuestionIndex === quiz.questions.length - 1
+            : !quizActive
+              ? "Quiz Stopped"
+              : currentQuestionIndex === quiz.questions.length - 1
               ? "Finish Quiz"
               : "Next Question"}
-          {!isSubmitting && <ArrowRight className="ml-2 h-5 w-5" />}
+          {!isSubmitting && quizActive && <ArrowRight className="ml-2 h-5 w-5" />}
         </Button>
       </div>
     </div>
