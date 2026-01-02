@@ -14,6 +14,9 @@ import {
   Clock,
   Eye,
   Loader2,
+  Copy,
+  Pause,
+  Trash2,
 } from "lucide-react";
 import {
   Table,
