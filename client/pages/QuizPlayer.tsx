@@ -142,9 +142,9 @@ export default function QuizPlayer() {
       }
     };
 
-    // Check immediately and then every 5 seconds
+    // Check immediately and then every 2 seconds for rapid detection
     checkQuizStatus();
-    const interval = setInterval(checkQuizStatus, 5000);
+    const interval = setInterval(checkQuizStatus, 2000);
 
     return () => clearInterval(interval);
   }, [quiz, id, quizActive, isFinished]);
