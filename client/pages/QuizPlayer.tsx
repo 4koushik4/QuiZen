@@ -58,10 +58,36 @@ export default function QuizPlayer() {
           powerUps: data.power_ups || [],
         };
         setQuiz(mappedQuiz);
+
+        // 🔐 ACCESS CONTROL (DO NOT USE is_published FOR FETCH)
+        const isCreator = user && mappedQuiz.creatorId === user.id;
+
+        // 🔹 Check if user is participant
+        let isParticipant = false;
+        if (user) {
+          const { data: participant } = await supabase
+            .from("quiz_participants")
+            .select("id")
+            .eq("quiz_id", mappedQuiz.id)
+            .eq("user_id", user.id)
+            .maybeSingle();
+
+          isParticipant = !!participant;
+        }
+
+        // ❌ Block ONLY if user has no relation
+        if (!isCreator && !isParticipant && !mappedQuiz.isPublished) {
+          toast.error("Quiz is not accepting responses");
+          navigate("/");
+          return;
+        }
+
+        // ✅ Timer setup
         if (mappedQuiz.questions[0]?.timer) {
           setTimeLeft(mappedQuiz.questions[0].timer);
         }
         return;
+
       }
 
       // Fallback to local storage
