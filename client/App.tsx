@@ -8,6 +8,7 @@ import Login from "@/pages/Login";
 import CreateQuiz from "@/pages/CreateQuiz";
 import ManualQuizBuilder from "@/pages/ManualQuizBuilder";
 import AIQuizGenerator from "@/pages/AIQuizGenerator";
+import EditQuiz from "@/pages/EditQuiz";
 import JoinQuiz from "@/pages/JoinQuiz";
 import QuizPlayer from "@/pages/QuizPlayer";
 import Results from "@/pages/Results";
@@ -30,6 +31,7 @@ function App() {
               <Route path="/create" element={<CreateQuiz />} />
               <Route path="/create/manual" element={<ManualQuizBuilder />} />
               <Route path="/create/ai" element={<AIQuizGenerator />} />
+              <Route path="/edit/:id" element={<EditQuiz />} />
               <Route path="/join" element={<JoinQuiz />} />
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/quiz/:id" element={<QuizPlayer />} />

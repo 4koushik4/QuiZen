@@ -19,6 +19,7 @@ export default function JoinQuiz() {
 
   const handleJoin = async (e: React.FormEvent) => {
     e.preventDefault();
+
     if (!code) {
       toast.error("Please enter a quiz code");
       return;
@@ -31,39 +32,49 @@ export default function JoinQuiz() {
 
     setIsJoining(true);
     try {
-      // Store name in session for quiz attempt (no full user creation needed)
       if (!user) {
         sessionStorage.setItem("quiz_attempt_name", name);
       }
 
-      // Check Supabase first
-      const { data: quiz, error } = await supabase
-        .from('quizzes')
-        .select('id')
-        .eq('code', code.toUpperCase())
-        .eq('is_published', true)
-        .single();
+      const { data: quiz, error: quizError } = await supabase
+        .from("quizzes")
+        .select("id, is_published")
+        .eq("code", code.toUpperCase())
+        .maybeSingle();
+
+      if (quizError) {
+        throw quizError;
+      }
 
       if (quiz) {
+        if (!quiz.is_published) {
+          toast.error("Quiz is not accepting responses right now");
+          return;
+        }
+
         navigate(`/quiz/${quiz.id}`);
         return;
       }
 
-      // Fallback to local storage for guest-created quizzes
-      const existingQuizzes = JSON.parse(localStorage.getItem("quizzes") || "[]");
-      const localQuiz = existingQuizzes.find((q: any) => q.code === code.toUpperCase());
+      const existingQuizzes = JSON.parse(
+        localStorage.getItem("quizzes") || "[]"
+      );
+      const localQuiz = existingQuizzes.find(
+        (q: any) => q.code === code.toUpperCase()
+      );
 
       if (localQuiz) {
         navigate(`/quiz/${localQuiz.id}`);
       } else {
-        toast.error("Quiz not found. Please check the code.");
+        toast.error("Quiz not found. Please check the quiz code.");
       }
-    } catch (error) {
-      toast.error("Error joining quiz");
+    } catch (error: any) {
+      toast.error(error?.message || "Error joining quiz. Please try again.");
     } finally {
       setIsJoining(false);
     }
   };
+
 
   return (
     <div className="container flex min-h-[calc(100vh-4rem)] items-center justify-center py-12">

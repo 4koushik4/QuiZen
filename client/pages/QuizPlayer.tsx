@@ -31,11 +31,19 @@ export default function QuizPlayer() {
   const [isFinished, setIsFinished] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [startTime] = useState(Date.now());
-  const [removedOptions, setRemovedOptions] = useState<Record<string, string[]>>({});
+  const [removedOptions, setRemovedOptions] = useState<
+    Record<string, string[]>
+  >({});
   const [showPowerUpDialog, setShowPowerUpDialog] = useState(false);
-  const [selectedPowerUp, setSelectedPowerUp] = useState<PowerUpType | null>(null);
+  const [selectedPowerUp, setSelectedPowerUp] = useState<PowerUpType | null>(
+    null,
+  );
   const [timerFrozen, setTimerFrozen] = useState(false);
-  const [questionsUsedSecondChance, setQuestionsUsedSecondChance] = useState<Set<string>>(new Set());
+  const [questionsUsedSecondChance, setQuestionsUsedSecondChance] = useState<
+    Set<string>
+  >(new Set());
+  const [quizActive, setQuizActive] = useState(true);
+  const [isChecking, setIsChecking] = useState(false);
 
   const powerUpHook = usePowerUps(quiz?.powerUps || []);
 
@@ -58,6 +66,31 @@ export default function QuizPlayer() {
           powerUps: data.power_ups || [],
         };
         setQuiz(mappedQuiz);
+
+        // 🔐 ACCESS CONTROL (DO NOT USE is_published FOR FETCH)
+        const isCreator = user && mappedQuiz.creatorId === user.id;
+
+        // 🔹 Check if user is participant
+        let isParticipant = false;
+        if (user) {
+          const { data: participant } = await supabase
+            .from("quiz_participants")
+            .select("id")
+            .eq("quiz_id", mappedQuiz.id)
+            .eq("user_id", user.id)
+            .maybeSingle();
+
+          isParticipant = !!participant;
+        }
+
+        // ❌ Block ONLY if user has no relation
+        if (!isCreator && !isParticipant && !mappedQuiz.isPublished) {
+          toast.error("Quiz is not accepting responses");
+          navigate("/");
+          return;
+        }
+
+        // ✅ Timer setup
         if (mappedQuiz.questions[0]?.timer) {
           setTimeLeft(mappedQuiz.questions[0].timer);
         }
@@ -83,10 +116,105 @@ export default function QuizPlayer() {
     fetchQuiz();
   }, [id, navigate]);
 
+  // 🔁 Periodically check if quiz is still active (every 5 seconds)
+  useEffect(() => {
+    if (!quiz || isFinished) return;
+
+    const checkQuizStatus = async () => {
+      try {
+        const { data: quizStatus, error } = await supabase
+          .from("quizzes")
+          .select("is_published")
+          .eq("id", id)
+          .maybeSingle();
+
+        // Silently handle errors - don't spam console
+        if (error) {
+          // Only log if it's a real issue, not a minor network hiccup
+          if (error.code && !error.code.includes("NETWORK")) {
+            console.warn(
+              "Quiz status check failed:",
+              error.message || JSON.stringify(error),
+            );
+          }
+          return;
+        }
+
+        // If no quiz found, quietly return
+        if (!quizStatus) {
+          return;
+        }
+
+        // Check if quiz status changed
+        if (!quizStatus.is_published && quizActive) {
+          // Quiz was stopped!
+          setQuizActive(false);
+          toast.error(
+            "❌ Quiz has been stopped by the teacher. You can no longer submit answers.",
+          );
+        } else if (quizStatus.is_published && !quizActive) {
+          // Quiz was restarted (unlikely but handle it)
+          setQuizActive(true);
+          toast.success("✅ Quiz is active again");
+        }
+      } catch (err: any) {
+        // Silently catch errors - don't break the quiz experience
+        // Only log if it's a critical error
+        if (err?.message && !err.message.includes("AbortError")) {
+          console.warn("Failed to check quiz status:", err.message);
+        }
+      }
+    };
+
+    // Check immediately and then every 2 seconds for rapid detection
+    checkQuizStatus();
+    const interval = setInterval(checkQuizStatus, 2000);
+
+    return () => clearInterval(interval);
+  }, [quiz, id, quizActive, isFinished]);
+
   const currentQuestion = quiz?.questions[currentQuestionIndex];
 
   const handleFinish = useCallback(async () => {
     if (!quiz) return;
+
+    // 🔴 CRITICAL: Check quiz status FIRST before anything else
+    console.log("🔍 Checking quiz status before submission...");
+
+    try {
+      const { data: latestQuiz, error } = await supabase
+        .from("quizzes")
+        .select("is_published")
+        .eq("id", quiz.id)
+        .maybeSingle();
+
+      if (error) {
+        console.error("❌ Query error:", error);
+        toast.error("Failed to verify quiz status. Please try again.");
+        return;
+      }
+
+      if (!latestQuiz) {
+        toast.error("Quiz not found. Cannot submit.");
+        return;
+      }
+
+      // 🛑 THIS IS THE KEY CHECK - if quiz is not published, STOP HERE
+      if (!latestQuiz.is_published) {
+        console.log("🛑 QUIZ IS STOPPED - Blocking submission");
+        setQuizActive(false);
+        toast.error(
+          "❌ This quiz has been stopped by the teacher. Submissions are not allowed.",
+        );
+        return;
+      }
+
+      console.log("✅ Quiz is published - proceeding with submission");
+    } catch (err: any) {
+      console.error("❌ Error verifying quiz status:", err);
+      toast.error("Error verifying quiz status. Please try again.");
+      return;
+    }
 
     setIsSubmitting(true);
     try {
@@ -101,18 +229,31 @@ export default function QuizPlayer() {
           // Multiple correct answers
           const responseArray = Array.isArray(response) ? response : [response];
           const correctSet = new Set(correctAnswer);
-          const responseSet = new Set(responseArray.filter(r => r !== undefined && r !== null && r !== ""));
+          const responseSet = new Set(
+            responseArray.filter(
+              (r) => r !== undefined && r !== null && r !== "",
+            ),
+          );
 
           // Check if all correct answers are selected and no incorrect ones
-          const allCorrect = correctAnswer.every(ans => responseSet.has(ans));
-          const noIncorrect = responseArray.every(r => !r || correctSet.has(r));
+          const allCorrect = correctAnswer.every((ans) => responseSet.has(ans));
+          const noIncorrect = responseArray.every(
+            (r) => !r || correctSet.has(r),
+          );
 
-          if (allCorrect && noIncorrect && responseSet.size === correctSet.size) {
+          if (
+            allCorrect &&
+            noIncorrect &&
+            responseSet.size === correctSet.size
+          ) {
             isCorrect = true;
             questionScore = q.points;
           } else if (response !== undefined) {
             // Wrong answer - check for Accuracy Shield
-            if (powerUpHook.state.used.accuracy_shield > 0 && responses[`shield_${q.id}`]) {
+            if (
+              powerUpHook.state.used.accuracy_shield > 0 &&
+              responses[`shield_${q.id}`]
+            ) {
               // Shield protects this question
               questionScore = 0; // No negative marking
             } else {
@@ -126,7 +267,10 @@ export default function QuizPlayer() {
             questionScore = q.points;
           } else if (response !== undefined) {
             // Wrong answer - check for Accuracy Shield
-            if (powerUpHook.state.used.accuracy_shield > 0 && responses[`shield_${q.id}`]) {
+            if (
+              powerUpHook.state.used.accuracy_shield > 0 &&
+              responses[`shield_${q.id}`]
+            ) {
               // Shield protects this question
               questionScore = 0; // No negative marking
             } else {
@@ -149,7 +293,10 @@ export default function QuizPlayer() {
       });
 
       // Get user name from user or sessionStorage
-      const userName = user?.name || sessionStorage.getItem("quiz_attempt_name") || "Anonymous";
+      const userName =
+        user?.name ||
+        sessionStorage.getItem("quiz_attempt_name") ||
+        "Anonymous";
 
       const attemptData = {
         quiz_id: quiz.id,
@@ -179,12 +326,30 @@ export default function QuizPlayer() {
           ]),
         );
       } else {
+        console.log("📤 Submitting attempt to database...");
         const { data, error } = await supabase
           .from("attempts")
           .insert([attemptData])
           .select("id")
           .single();
-        if (error) throw error;
+
+        if (error) {
+          console.error("❌ Database error:", error.code, error.message);
+          // Check if it's an RLS policy violation (quiz not published)
+          if (
+            error.code === "PGRST100" ||
+            error.code === "42501" ||
+            error.message?.includes("policy") ||
+            error.message?.includes("violates")
+          ) {
+            throw new Error(
+              "This quiz is no longer accepting responses. The teacher has stopped it.",
+            );
+          }
+          throw error;
+        }
+
+        console.log("✅ Attempt submitted successfully");
         attemptId = data.id;
       }
 
@@ -195,10 +360,10 @@ export default function QuizPlayer() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [quiz, user, responses, startTime, navigate]);
+  }, [quiz, user, responses, startTime, navigate, quizActive]);
 
   useEffect(() => {
-    if (timerFrozen || timeLeft > 0 && !isFinished) {
+    if (timerFrozen || (timeLeft > 0 && !isFinished)) {
       const timer = setTimeout(() => {
         if (!timerFrozen && timeLeft > 0) {
           setTimeLeft(timeLeft - 1);
@@ -216,9 +381,60 @@ export default function QuizPlayer() {
         handleFinish();
       }
     }
-  }, [timeLeft, timerFrozen, isFinished, currentQuestionIndex, quiz, handleFinish, currentQuestion?.timer]);
+  }, [
+    timeLeft,
+    timerFrozen,
+    isFinished,
+    currentQuestionIndex,
+    quiz,
+    handleFinish,
+    currentQuestion?.timer,
+  ]);
 
-  const handleNext = () => {
+  const handleNext = async () => {
+    // 🛑 IMMEDIATE CHECK: Is quiz still active?
+    if (!quizActive) {
+      toast.error("❌ This quiz has been stopped. You cannot continue.");
+      return;
+    }
+
+    // 🔍 Do a CRITICAL check against DB EVERY TIME before proceeding
+    console.log("🔍 handleNext: Verifying quiz status...");
+    try {
+      const { data: quizStatus, error } = await supabase
+        .from("quizzes")
+        .select("is_published")
+        .eq("id", id)
+        .maybeSingle();
+
+      if (error) {
+        console.error("❌ Failed to verify quiz status:", error.message);
+        toast.error("Cannot verify quiz status. Please try again.");
+        return; // ← STRICT: Don't continue if we can't verify
+      }
+
+      if (!quizStatus) {
+        console.error("❌ Quiz not found");
+        toast.error("Quiz not found. Cannot continue.");
+        return;
+      }
+
+      if (!quizStatus.is_published) {
+        console.log("🛑 QUIZ STOPPED - Blocking navigation");
+        setQuizActive(false);
+        toast.error(
+          "❌ This quiz has been stopped by the teacher. You cannot submit answers.",
+        );
+        return;
+      }
+
+      console.log("✅ Quiz is active - proceeding");
+    } catch (err: any) {
+      console.error("❌ Error verifying quiz status:", err.message);
+      toast.error("Error verifying quiz status. Please try again.");
+      return; // ← STRICT: Don't continue on errors
+    }
+
     // Check if current answer is correct to update streak
     if (currentQuestion) {
       const response = responses[currentQuestion.id];
@@ -228,10 +444,15 @@ export default function QuizPlayer() {
       if (Array.isArray(correctAnswer)) {
         const responseArray = Array.isArray(response) ? response : [response];
         const correctSet = new Set(correctAnswer);
-        const responseSet = new Set(responseArray.filter(r => r !== undefined && r !== null && r !== ""));
-        const allCorrect = correctAnswer.every(ans => responseSet.has(ans));
-        const noIncorrect = responseArray.every(r => !r || correctSet.has(r));
-        isCorrect = allCorrect && noIncorrect && responseSet.size === correctSet.size;
+        const responseSet = new Set(
+          responseArray.filter(
+            (r) => r !== undefined && r !== null && r !== "",
+          ),
+        );
+        const allCorrect = correctAnswer.every((ans) => responseSet.has(ans));
+        const noIncorrect = responseArray.every((r) => !r || correctSet.has(r));
+        isCorrect =
+          allCorrect && noIncorrect && responseSet.size === correctSet.size;
       } else {
         isCorrect = response === correctAnswer;
       }
@@ -255,13 +476,25 @@ export default function QuizPlayer() {
   };
 
   const handleSelect = (answer: any) => {
+    // 🛑 Don't allow answer selection if quiz is stopped
+    if (!quizActive) {
+      toast.error(
+        "This quiz has been stopped. No more answers can be recorded.",
+      );
+      return;
+    }
+
     if (!currentQuestion) return;
     const currentResponse = responses[currentQuestion.id];
     const isMultiple = Array.isArray(currentQuestion.correctAnswer);
 
     if (isMultiple) {
       // Multiple selection mode
-      const currentArray = Array.isArray(currentResponse) ? currentResponse : (currentResponse ? [currentResponse] : []);
+      const currentArray = Array.isArray(currentResponse)
+        ? currentResponse
+        : currentResponse
+          ? [currentResponse]
+          : [];
       const newArray = currentArray.includes(answer)
         ? currentArray.filter((a) => a !== answer)
         : [...currentArray, answer];
@@ -282,7 +515,9 @@ export default function QuizPlayer() {
       case "2x":
         setResponses({ ...responses, [`2x_${currentQuestion.id}`]: true });
         powerUpHook.usePowerUp("2x");
-        toast.success("2x Multiplier activated! Your next correct answer will double your points!");
+        toast.success(
+          "2x Multiplier activated! Your next correct answer will double your points!",
+        );
         break;
 
       case "50:50":
@@ -295,9 +530,17 @@ export default function QuizPlayer() {
         const correctAnswers = Array.isArray(currentQuestion.correctAnswer)
           ? currentQuestion.correctAnswer
           : [currentQuestion.correctAnswer];
-        const wrongOptions = options.filter(opt => !correctAnswers.includes(opt));
-        const toRemove = wrongOptions.slice(0, Math.min(2, wrongOptions.length));
-        setRemovedOptions({ ...removedOptions, [currentQuestion.id]: toRemove });
+        const wrongOptions = options.filter(
+          (opt) => !correctAnswers.includes(opt),
+        );
+        const toRemove = wrongOptions.slice(
+          0,
+          Math.min(2, wrongOptions.length),
+        );
+        setRemovedOptions({
+          ...removedOptions,
+          [currentQuestion.id]: toRemove,
+        });
         powerUpHook.usePowerUp("50:50");
         toast.success("50:50 used! 2 wrong options removed!");
         break;
@@ -311,7 +554,9 @@ export default function QuizPlayer() {
 
       case "second_chance":
         if (!questionsUsedSecondChance.has(currentQuestion.id)) {
-          setQuestionsUsedSecondChance(new Set([...questionsUsedSecondChance, currentQuestion.id]));
+          setQuestionsUsedSecondChance(
+            new Set([...questionsUsedSecondChance, currentQuestion.id]),
+          );
           setResponses({ ...responses, [currentQuestion.id]: undefined });
           powerUpHook.usePowerUp("second_chance");
           toast.success("Second Chance activated! Answer this question again!");
@@ -323,7 +568,9 @@ export default function QuizPlayer() {
       case "accuracy_shield":
         setResponses({ ...responses, [`shield_${currentQuestion.id}`]: true });
         powerUpHook.usePowerUp("accuracy_shield");
-        toast.success("Accuracy Shield activated! No negative marking for this question!");
+        toast.success(
+          "Accuracy Shield activated! No negative marking for this question!",
+        );
         break;
 
       case "streak_multiplier":
@@ -379,7 +626,7 @@ export default function QuizPlayer() {
             </CardHeader>
             <CardContent className="space-y-4">
               {/* Power-ups Bar */}
-              {(quiz?.powerUps || []).some(p => p.enabled) && (
+              {(quiz?.powerUps || []).some((p) => p.enabled) && (
                 <PowerUpBar
                   availablePowerUps={quiz?.powerUps || []}
                   usedCount={powerUpHook.state.used}
@@ -393,13 +640,18 @@ export default function QuizPlayer() {
               {currentQuestion.type === "mcq" && (
                 <div className="grid gap-3">
                   {currentQuestion.options?.map((option, i) => {
-                    const isRemoved = (removedOptions[currentQuestion.id] || []).includes(option);
+                    const isRemoved = (
+                      removedOptions[currentQuestion.id] || []
+                    ).includes(option);
                     if (isRemoved) return null; // Hide removed options
 
-                    const isMultiple = Array.isArray(currentQuestion.correctAnswer);
+                    const isMultiple = Array.isArray(
+                      currentQuestion.correctAnswer,
+                    );
                     const currentResponse = responses[currentQuestion.id];
                     const isSelected = isMultiple
-                      ? Array.isArray(currentResponse) && currentResponse.includes(option)
+                      ? Array.isArray(currentResponse) &&
+                        currentResponse.includes(option)
                       : currentResponse === option;
 
                     return (
@@ -464,19 +716,36 @@ export default function QuizPlayer() {
         </motion.div>
       </AnimatePresence>
 
+      {!quizActive && (
+        <div className="mt-6 rounded-lg border border-red-300 bg-red-50 p-4 flex items-center gap-3">
+          <AlertCircle className="h-6 w-6 text-red-600 flex-shrink-0" />
+          <div>
+            <p className="font-semibold text-red-900">Quiz Stopped</p>
+            <p className="text-sm text-red-800">
+              The teacher has stopped this quiz. You can no longer submit
+              answers.
+            </p>
+          </div>
+        </div>
+      )}
+
       <div className="mt-8 flex justify-end">
         <Button
           size="lg"
           onClick={handleNext}
           className="h-12 px-8 text-lg"
-          disabled={isSubmitting}
+          disabled={isSubmitting || !quizActive}
         >
           {isSubmitting
             ? "Submitting..."
-            : currentQuestionIndex === quiz.questions.length - 1
-              ? "Finish Quiz"
-              : "Next Question"}
-          {!isSubmitting && <ArrowRight className="ml-2 h-5 w-5" />}
+            : !quizActive
+              ? "Quiz Stopped"
+              : currentQuestionIndex === quiz.questions.length - 1
+                ? "Finish Quiz"
+                : "Next Question"}
+          {!isSubmitting && quizActive && (
+            <ArrowRight className="ml-2 h-5 w-5" />
+          )}
         </Button>
       </div>
     </div>
