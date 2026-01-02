@@ -295,6 +295,7 @@ export default function QuizPlayer() {
           ]),
         );
       } else {
+        console.log("📤 Submitting attempt to database...");
         const { data, error } = await supabase
           .from("attempts")
           .insert([attemptData])
@@ -302,12 +303,15 @@ export default function QuizPlayer() {
           .single();
 
         if (error) {
-          // Check if it's an RLS policy violation
-          if (error.code === "PGRST100" || error.message?.includes("policy")) {
+          console.error("❌ Database error:", error.code, error.message);
+          // Check if it's an RLS policy violation (quiz not published)
+          if (error.code === "PGRST100" || error.code === "42501" || error.message?.includes("policy") || error.message?.includes("violates")) {
             throw new Error("This quiz is no longer accepting responses. The teacher has stopped it.");
           }
           throw error;
         }
+
+        console.log("✅ Attempt submitted successfully");
         attemptId = data.id;
       }
 
