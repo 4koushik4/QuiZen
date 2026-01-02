@@ -348,11 +348,12 @@ export default function QuizPlayer() {
   const handleNext = async () => {
     // 🛑 IMMEDIATE CHECK: Is quiz still active?
     if (!quizActive) {
-      toast.error("This quiz has been stopped.");
+      toast.error("❌ This quiz has been stopped. You cannot continue.");
       return;
     }
 
-    // Do a quick check against DB to catch stops that just happened
+    // 🔍 Do a CRITICAL check against DB EVERY TIME before proceeding
+    console.log("🔍 handleNext: Verifying quiz status...");
     try {
       const { data: quizStatus, error } = await supabase
         .from("quizzes")
@@ -361,17 +362,29 @@ export default function QuizPlayer() {
         .maybeSingle();
 
       if (error) {
-        console.warn("Failed to verify quiz status:", error.message);
-        // If we can't verify, assume it's still active (network issue)
-        // The periodic check will catch if it's actually stopped
-      } else if (!quizStatus?.is_published) {
-        setQuizActive(false);
-        toast.error("Quiz has been stopped. You cannot continue.");
+        console.error("❌ Failed to verify quiz status:", error.message);
+        toast.error("Cannot verify quiz status. Please try again.");
+        return; // ← STRICT: Don't continue if we can't verify
+      }
+
+      if (!quizStatus) {
+        console.error("❌ Quiz not found");
+        toast.error("Quiz not found. Cannot continue.");
         return;
       }
+
+      if (!quizStatus.is_published) {
+        console.log("🛑 QUIZ STOPPED - Blocking navigation");
+        setQuizActive(false);
+        toast.error("❌ This quiz has been stopped by the teacher. You cannot submit answers.");
+        return;
+      }
+
+      console.log("✅ Quiz is active - proceeding");
     } catch (err: any) {
-      console.warn("Error verifying quiz status:", err.message);
-      // Continue anyway - network might be temporarily down
+      console.error("❌ Error verifying quiz status:", err.message);
+      toast.error("Error verifying quiz status. Please try again.");
+      return; // ← STRICT: Don't continue on errors
     }
 
     // Check if current answer is correct to update streak
