@@ -153,22 +153,31 @@ export default function QuizPlayer() {
 
   const handleFinish = useCallback(async () => {
     if (!quiz) return;
-      // 🔁 ALWAYS re-check quiz status from DB
-  const { data: latestQuiz, error } = await supabase
-    .from("quizzes")
-    .select("is_published")
-    .eq("id", quiz.id)
-    .single();
 
-  if (error || !latestQuiz) {
-    toast.error("Unable to verify quiz status");
-    return;
-  }
+    // ✅ Check if quiz is still active
+    if (!quizActive) {
+      toast.error("This quiz has been stopped. Submissions are no longer accepted.");
+      return;
+    }
 
-  if (!latestQuiz.is_published) {
-    toast.error("This quiz has been stopped. Responses are no longer accepted.");
-    return;
-  }
+    // 🔁 Do one final check before submitting
+    const { data: latestQuiz, error } = await supabase
+      .from("quizzes")
+      .select("is_published")
+      .eq("id", quiz.id)
+      .maybeSingle();
+
+    if (error || !latestQuiz) {
+      toast.error("Unable to verify quiz status");
+      return;
+    }
+
+    if (!latestQuiz.is_published) {
+      setQuizActive(false);
+      toast.error("Quiz has been stopped. Submissions are no longer accepted.");
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       let score = 0;
