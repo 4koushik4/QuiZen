@@ -371,6 +371,12 @@ export default function QuizPlayer() {
   };
 
   const handleSelect = (answer: any) => {
+    // 🛑 Don't allow answer selection if quiz is stopped
+    if (!quizActive) {
+      toast.error("This quiz has been stopped. No more answers can be recorded.");
+      return;
+    }
+
     if (!currentQuestion) return;
     const currentResponse = responses[currentQuestion.id];
     const isMultiple = Array.isArray(currentQuestion.correctAnswer);
