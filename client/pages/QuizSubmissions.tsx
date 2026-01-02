@@ -141,23 +141,42 @@ export default function QuizSubmissions() {
     try {
       // Try modern clipboard API first
       if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(code);
+        try {
+          await navigator.clipboard.writeText(code);
+          toast.success("Quiz code copied to clipboard!");
+          return;
+        } catch (clipboardError) {
+          console.warn("Clipboard API blocked, trying fallback:", clipboardError);
+          // Continue to fallback
+        }
+      }
+
+      // Fallback method for when clipboard API is blocked or unavailable
+      const textArea = document.createElement("textarea");
+      textArea.value = code;
+      textArea.style.position = "fixed";
+      textArea.style.top = "0";
+      textArea.style.left = "0";
+      textArea.style.opacity = "0";
+      textArea.style.pointerEvents = "none";
+      document.body.appendChild(textArea);
+
+      textArea.focus();
+      textArea.select();
+
+      const successful = document.execCommand("copy");
+      document.body.removeChild(textArea);
+
+      if (successful) {
         toast.success("Quiz code copied to clipboard!");
       } else {
-        // Fallback for older browsers or non-HTTPS
-        const textArea = document.createElement("textarea");
-        textArea.value = code;
-        textArea.style.position = "fixed";
-        textArea.style.opacity = "0";
-        document.body.appendChild(textArea);
-        textArea.select();
-        document.execCommand("copy");
-        document.body.removeChild(textArea);
-        toast.success("Quiz code copied to clipboard!");
+        throw new Error("execCommand failed");
       }
     } catch (error) {
       console.error("Copy error:", error);
-      toast.error("Failed to copy quiz code. Please copy manually: " + code);
+      // Last resort: show the code and let user copy manually
+      toast.success(`Quiz code: ${code}`);
+      toast.message("Long press to copy the code from the clipboard notification above");
     }
   };
 
