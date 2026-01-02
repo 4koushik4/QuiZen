@@ -225,7 +225,14 @@ export default function QuizPlayer() {
           .insert([attemptData])
           .select("id")
           .single();
-        if (error) throw error;
+
+        if (error) {
+          // Check if it's an RLS policy violation
+          if (error.code === "PGRST100" || error.message?.includes("policy")) {
+            throw new Error("This quiz is no longer accepting responses. The teacher has stopped it.");
+          }
+          throw error;
+        }
         attemptId = data.id;
       }
 
