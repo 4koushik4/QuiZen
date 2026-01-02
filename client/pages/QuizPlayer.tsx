@@ -123,11 +123,21 @@ export default function QuizPlayer() {
           .eq("id", id)
           .maybeSingle();
 
-        if (error || !quizStatus) {
-          console.error("Error checking quiz status:", error);
+        // Silently handle errors - don't spam console
+        if (error) {
+          // Only log if it's a real issue, not a minor network hiccup
+          if (error.code && !error.code.includes("NETWORK")) {
+            console.warn("Quiz status check failed:", error.message || JSON.stringify(error));
+          }
           return;
         }
 
+        // If no quiz found, quietly return
+        if (!quizStatus) {
+          return;
+        }
+
+        // Check if quiz status changed
         if (!quizStatus.is_published && quizActive) {
           // Quiz was stopped!
           setQuizActive(false);
@@ -137,8 +147,12 @@ export default function QuizPlayer() {
           setQuizActive(true);
           toast.success("✅ Quiz is active again");
         }
-      } catch (err) {
-        console.error("Failed to check quiz status:", err);
+      } catch (err: any) {
+        // Silently catch errors - don't break the quiz experience
+        // Only log if it's a critical error
+        if (err?.message && !err.message.includes("AbortError")) {
+          console.warn("Failed to check quiz status:", err.message);
+        }
       }
     };
 
