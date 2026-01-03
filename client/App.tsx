@@ -26,24 +26,27 @@ function App() {
         <BrowserRouter>
           <Layout>
             <ErrorBoundary>
-            <Routes>
-              <Route path="/" element={<Index />} />
-              <Route path="/login" element={<Login />} />
-              <Route path="/signup" element={<Login />} />
-              <Route path="/create" element={<CreateQuiz />} />
-              <Route path="/create/manual" element={<ManualQuizBuilder />} />
-              <Route path="/create/ai" element={<AIQuizGenerator />} />
-              <Route path="/edit/:id" element={<EditQuiz />} />
-              <Route path="/join" element={<JoinQuiz />} />
-              <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/quiz/:id" element={<QuizPlayer />} />
-              <Route path="/quiz/:id/submissions" element={<QuizSubmissions />} />
-              <Route path="/results/:id" element={<Results />} />
-              <Route path="/reports" element={<Reports />} />
-              <Route path="/privacy" element={<Privacy />} />
-              <Route path="/terms" element={<Terms />}/>
-              <Route path="*" element={<NotFound />} />
-            </Routes>
+              <Routes>
+                <Route path="/" element={<Index />} />
+                <Route path="/login" element={<Login />} />
+                <Route path="/signup" element={<Login />} />
+                <Route path="/create" element={<CreateQuiz />} />
+                <Route path="/create/manual" element={<ManualQuizBuilder />} />
+                <Route path="/create/ai" element={<AIQuizGenerator />} />
+                <Route path="/edit/:id" element={<EditQuiz />} />
+                <Route path="/join" element={<JoinQuiz />} />
+                <Route path="/dashboard" element={<Dashboard />} />
+                <Route path="/quiz/:id" element={<QuizPlayer />} />
+                <Route
+                  path="/quiz/:id/submissions"
+                  element={<QuizSubmissions />}
+                />
+                <Route path="/results/:id" element={<Results />} />
+                <Route path="/reports" element={<Reports />} />
+                <Route path="/privacy" element={<Privacy />} />
+                <Route path="/terms" element={<Terms />} />
+                <Route path="*" element={<NotFound />} />
+              </Routes>
             </ErrorBoundary>
           </Layout>
           <Toaster />
@@ -53,7 +56,10 @@ function App() {
   );
 }
 
-class ErrorBoundary extends React.Component<{}, { hasError: boolean; error?: Error | null }> {
+class ErrorBoundary extends React.Component<
+  {},
+  { hasError: boolean; error?: Error | null }
+> {
   constructor(props: {}) {
     super(props);
     this.state = { hasError: false, error: null };
@@ -73,10 +79,16 @@ class ErrorBoundary extends React.Component<{}, { hasError: boolean; error?: Err
       return (
         <div className="container py-20 text-center">
           <h1 className="text-2xl font-bold mb-4">Something went wrong</h1>
-          <p className="text-muted-foreground mb-6">An unexpected error occurred while loading this page.</p>
-          <pre className="max-w-2xl mx-auto whitespace-pre-wrap text-sm text-red-400">{String(this.state.error)}</pre>
+          <p className="text-muted-foreground mb-6">
+            An unexpected error occurred while loading this page.
+          </p>
+          <pre className="max-w-2xl mx-auto whitespace-pre-wrap text-sm text-red-400">
+            {String(this.state.error)}
+          </pre>
           <div className="mt-6">
-            <a href="/" className="text-primary font-semibold">Go back home</a>
+            <a href="/" className="text-primary font-semibold">
+              Go back home
+            </a>
           </div>
         </div>
       );
@@ -89,7 +101,10 @@ class ErrorBoundary extends React.Component<{}, { hasError: boolean; error?: Err
 const Placeholder = ({ title }: { title: string }) => (
   <div className="container py-20 text-center">
     <h1 className="text-4xl font-bold mb-4">{title}</h1>
-    <p className="text-muted-foreground mb-8">This page is currently under development. Please continue prompting to fill in this page contents.</p>
+    <p className="text-muted-foreground mb-8">
+      This page is currently under development. Please continue prompting to
+      fill in this page contents.
+    </p>
   </div>
 );
 

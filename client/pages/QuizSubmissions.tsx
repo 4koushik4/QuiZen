@@ -2,7 +2,13 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Quiz, Attempt } from "@shared/api";
 import {
@@ -201,67 +207,57 @@ export default function QuizSubmissions() {
     }
   };
 
- const handleStopQuiz = async () => {
-  if (!quiz?.id) return;
+  const handleStopQuiz = async () => {
+    if (!quiz?.id) return;
 
-  // ✅ INSTANT UI UPDATE (no delay)
-  setIsStopped(true);
-  setQuiz((prev) =>
-    prev ? { ...prev, isActive: false } : prev
-  );
+    // ✅ INSTANT UI UPDATE (no delay)
+    setIsStopped(true);
+    setQuiz((prev) => (prev ? { ...prev, isActive: false } : prev));
 
-  try {
+    try {
+      const { error } = await supabase
+        .from("quizzes")
+        .update({ is_active: false })
+        .eq("id", quiz.id);
+
+      if (error) {
+        throw error;
+      }
+
+      toast.success("Quiz stopped successfully");
+    } catch (error) {
+      // ❌ rollback if DB fails
+      setIsStopped(false);
+      setQuiz((prev) => (prev ? { ...prev, isActive: true } : prev));
+
+      console.error("Stop quiz failed:", error);
+      toast.error("Failed to stop quiz");
+    }
+  };
+
+  const handleRestartQuiz = async () => {
+    if (!quiz?.id) {
+      toast.error("Quiz ID missing");
+      return;
+    }
+
     const { error } = await supabase
       .from("quizzes")
-      .update({ is_active: false })
+      .update({ is_active: true })
       .eq("id", quiz.id);
 
     if (error) {
-      throw error;
+      console.error("Restart quiz error:", error);
+      toast.error("Failed to restart quiz");
+      return;
     }
 
-    toast.success("Quiz stopped successfully");
-  } catch (error) {
-    // ❌ rollback if DB fails
+    toast.success("Quiz restarted successfully");
+
+    // ✅ Update UI state immediately
     setIsStopped(false);
-    setQuiz((prev) =>
-      prev ? { ...prev, isActive: true } : prev
-    );
-
-    console.error("Stop quiz failed:", error);
-    toast.error("Failed to stop quiz");
-  }
-};
-
-
-const handleRestartQuiz = async () => {
-  if (!quiz?.id) {
-    toast.error("Quiz ID missing");
-    return;
-  }
-
-  const { error } = await supabase
-    .from("quizzes")
-    .update({ is_active: true })
-    .eq("id", quiz.id);
-
-  if (error) {
-    console.error("Restart quiz error:", error);
-    toast.error("Failed to restart quiz");
-    return;
-  }
-
-  toast.success("Quiz restarted successfully");
-
-  // ✅ Update UI state immediately
-  setIsStopped(false);
-  setQuiz((prev) =>
-    prev ? { ...prev, isActive: true } : prev
-  );
-};
-
-
-
+    setQuiz((prev) => (prev ? { ...prev, isActive: true } : prev));
+  };
 
   const handleDeleteQuiz = async () => {
     if (
@@ -374,7 +370,6 @@ const handleRestartQuiz = async () => {
                 </>
               )}
             </Button>
-
 
             <Button
               variant="destructive"

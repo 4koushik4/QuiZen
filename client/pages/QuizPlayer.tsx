@@ -48,7 +48,6 @@ export default function QuizPlayer() {
   const powerUpHook = usePowerUps(quiz?.powerUps || []);
   const quizActive = quiz?.isActive ?? false;
 
-
   useEffect(() => {
     const fetchQuiz = async () => {
       // Try Supabase first
@@ -80,9 +79,10 @@ export default function QuizPlayer() {
 
         // 🚫 INFO: Notify if quiz is not published (visibility control)
         if (!mappedQuiz.isPublished) {
-          toast.info("This quiz has been stopped. Responses are no longer accepted.");
+          toast.info(
+            "This quiz has been stopped. Responses are no longer accepted.",
+          );
         }
-
 
         // 🔐 ACCESS CONTROL (DO NOT USE is_published FOR FETCH)
         const isCreator = user && mappedQuiz.creatorId === user.id;
@@ -133,8 +133,6 @@ export default function QuizPlayer() {
     fetchQuiz();
   }, [id, navigate]);
 
-  
-
   const currentQuestion = quiz?.questions[currentQuestionIndex];
 
   const handleFinish = useCallback(async () => {
@@ -158,7 +156,6 @@ export default function QuizPlayer() {
       toast.error("This quiz has been stopped. Submissions are closed.");
       return;
     }
-      
 
     setIsSubmitting(true);
     try {
@@ -336,62 +333,64 @@ export default function QuizPlayer() {
   ]);
 
   const handleNext = async () => {
-  // Re-verify quiz status before allowing progression
-  if (id) {
-    const { data } = await supabase
-      .from("quizzes")
-      .select("is_active")
-      .eq("id", id)
-      .single();
+    // Re-verify quiz status before allowing progression
+    if (id) {
+      const { data } = await supabase
+        .from("quizzes")
+        .select("is_active")
+        .eq("id", id)
+        .single();
 
-    if (data && !data.is_active) {
-      toast.error("This quiz has been stopped. You cannot continue.");
+      if (data && !data.is_active) {
+        toast.error("This quiz has been stopped. You cannot continue.");
+        return;
+      }
+    }
+
+    if (!quizActive) {
+      toast.error("This quiz has been stopped.");
       return;
     }
-  }
 
-  if (!quizActive) {
-    toast.error("This quiz has been stopped.");
-    return;
-  }
+    // Check if current answer is correct to update streak
+    if (currentQuestion) {
+      const response = responses[currentQuestion.id];
+      const correctAnswer = currentQuestion.correctAnswer;
+      let isCorrect = false;
 
-  // Check if current answer is correct to update streak
-  if (currentQuestion) {
-    const response = responses[currentQuestion.id];
-    const correctAnswer = currentQuestion.correctAnswer;
-    let isCorrect = false;
+      if (Array.isArray(correctAnswer)) {
+        const responseArray = Array.isArray(response) ? response : [response];
+        const correctSet = new Set(correctAnswer);
+        const responseSet = new Set(
+          responseArray.filter(
+            (r) => r !== undefined && r !== null && r !== "",
+          ),
+        );
+        const allCorrect = correctAnswer.every((ans) => responseSet.has(ans));
+        const noIncorrect = responseArray.every((r) => !r || correctSet.has(r));
+        isCorrect =
+          allCorrect && noIncorrect && responseSet.size === correctSet.size;
+      } else {
+        isCorrect = response === correctAnswer;
+      }
 
-    if (Array.isArray(correctAnswer)) {
-      const responseArray = Array.isArray(response) ? response : [response];
-      const correctSet = new Set(correctAnswer);
-      const responseSet = new Set(
-        responseArray.filter(r => r !== undefined && r !== null && r !== "")
-      );
-      const allCorrect = correctAnswer.every(ans => responseSet.has(ans));
-      const noIncorrect = responseArray.every(r => !r || correctSet.has(r));
-      isCorrect = allCorrect && noIncorrect && responseSet.size === correctSet.size;
+      if (isCorrect) {
+        powerUpHook.incrementStreak();
+      } else {
+        powerUpHook.resetStreak();
+      }
+    }
+
+    if (currentQuestionIndex < (quiz?.questions.length || 0) - 1) {
+      setCurrentQuestionIndex(currentQuestionIndex + 1);
+      const nextQuestion = quiz?.questions[currentQuestionIndex + 1];
+      if (nextQuestion?.timer) {
+        setTimeLeft(nextQuestion.timer);
+      }
     } else {
-      isCorrect = response === correctAnswer;
+      await handleFinish();
     }
-
-    if (isCorrect) {
-      powerUpHook.incrementStreak();
-    } else {
-      powerUpHook.resetStreak();
-    }
-  }
-
-  if (currentQuestionIndex < (quiz?.questions.length || 0) - 1) {
-    setCurrentQuestionIndex(currentQuestionIndex + 1);
-    const nextQuestion = quiz?.questions[currentQuestionIndex + 1];
-    if (nextQuestion?.timer) {
-      setTimeLeft(nextQuestion.timer);
-    }
-  } else {
-    await handleFinish();
-  }
-};
-
+  };
 
   const handleSelect = (answer: any) => {
     // 🛑 Don't allow answer selection if quiz is stopped

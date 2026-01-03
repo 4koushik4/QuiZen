@@ -177,9 +177,7 @@ export default function Reports() {
 
     if (attemptsData) {
       const quizStats: QuizStat[] = quizzesData.map((quiz) => {
-        const quizAttempts = attemptsData.filter(
-          (a) => a.quiz_id === quiz.id,
-        );
+        const quizAttempts = attemptsData.filter((a) => a.quiz_id === quiz.id);
         const avgScore =
           quizAttempts.length > 0
             ? Math.round(
@@ -285,9 +283,7 @@ export default function Reports() {
       }
 
       setAllUserStats(
-        Array.from(userMap.values()).sort(
-          (a, b) => b.avgScore - a.avgScore,
-        ),
+        Array.from(userMap.values()).sort((a, b) => b.avgScore - a.avgScore),
       );
     }
   };
@@ -422,8 +418,13 @@ function StudentReports({
                     const isPassed = percentage >= 70;
 
                     return (
-                      <tr key={attempt.id} className="border-b hover:bg-muted/50">
-                        <td className="py-3 px-4">Quiz {attempt.quiz_id.slice(0, 8)}</td>
+                      <tr
+                        key={attempt.id}
+                        className="border-b hover:bg-muted/50"
+                      >
+                        <td className="py-3 px-4">
+                          Quiz {attempt.quiz_id.slice(0, 8)}
+                        </td>
                         <td className="py-3 px-4 font-medium">
                           {attempt.score}/{attempt.total_points}
                         </td>
@@ -675,10 +676,7 @@ function OfficialReports({
                 </thead>
                 <tbody>
                   {filteredUsers.map((user, index) => (
-                    <tr
-                      key={user.id}
-                      className="border-b hover:bg-muted/50"
-                    >
+                    <tr key={user.id} className="border-b hover:bg-muted/50">
                       <td className="py-3 px-4 font-bold">#{index + 1}</td>
                       <td className="py-3 px-4 font-medium">{user.name}</td>
                       <td className="py-3 px-4">{user.quizzesAttempted}</td>
@@ -727,9 +725,15 @@ function StatCard({
       <CardContent className="flex items-end justify-between">
         <div className="text-2xl font-bold">{value}</div>
         {trend && (
-          <div className={`flex items-center gap-1 text-xs ${
-            trend === "up" ? "text-green-600" : trend === "down" ? "text-red-600" : "text-muted-foreground"
-          }`}>
+          <div
+            className={`flex items-center gap-1 text-xs ${
+              trend === "up"
+                ? "text-green-600"
+                : trend === "down"
+                  ? "text-red-600"
+                  : "text-muted-foreground"
+            }`}
+          >
             {trend === "up" && <ArrowUpRight className="h-4 w-4" />}
             {trend === "down" && <ArrowDownRight className="h-4 w-4" />}
             {trend === "up" && "Up"}

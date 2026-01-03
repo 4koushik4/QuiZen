@@ -61,7 +61,13 @@ export interface Question {
 export type QuizType = "practice" | "test" | "interview";
 export type QuizMode = "live" | "assignment";
 
-export type PowerUpType = "2x" | "50:50" | "time_freeze" | "second_chance" | "accuracy_shield" | "streak_multiplier";
+export type PowerUpType =
+  | "2x"
+  | "50:50"
+  | "time_freeze"
+  | "second_chance"
+  | "accuracy_shield"
+  | "streak_multiplier";
 
 export interface PowerUpConfig {
   type: PowerUpType;
