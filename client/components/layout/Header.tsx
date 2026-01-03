@@ -20,7 +20,11 @@ export function Header() {
         <div className="flex items-center gap-2">
           <Link to="/" className="flex items-center gap-2">
             <div className="bg-primary p-1.5 rounded-lg">
-              <Brain className="h-6 w-6 text-primary-foreground" />
+  <img
+  src="/logo.png"
+  alt="QuiZen Logo"
+  className="h-20 w-auto"
+/>
             </div>
             <span className="text-xl font-bold tracking-tight hidden sm:inline-block">
               Qui<span className="text-primary">Zen</span>
