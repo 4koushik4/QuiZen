@@ -19,7 +19,7 @@ export function Header() {
       <div className="container flex h-16 items-center justify-between">
         <div className="flex items-center gap-2">
           <Link to="/" className="flex items-center gap-2">
-            <div className="bg-primary p-1.5 rounded-lg">
+            <div ">
   <img
   src="/logo.png"
   alt="QuiZen Logo"
