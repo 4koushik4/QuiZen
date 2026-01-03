@@ -201,27 +201,34 @@ export default function QuizSubmissions() {
   };
 
   const handleStopQuiz = async () => {
-    if (!quiz?.id) {
-      toast.error("Quiz ID missing");
-      return;
-    }
+  if (!quiz?.id) {
+    toast.error("Quiz ID missing");
+    return;
+  }
 
-    const { error } = await supabase
-      .from("quizzes")
-      .update({ is_active: false })
-      .eq("id", quiz.id);
+  console.log("Stopping quiz:", quiz.id);
 
-    if (error) {
-      console.error("Stop quiz failed:", error);
-      toast.error("Failed to stop quiz");
-      return;
-    }
+  const { data, error } = await supabase
+    .from("quizzes")
+    .update({ is_active: false })
+    .eq("id", quiz.id)
+    .select();
 
-    toast.success("Quiz stopped successfully");
-    setQuiz((prev) =>
-      prev ? { ...prev, isActive: false } : prev
-    );
-  };
+  if (error) {
+    console.error("Stop quiz error:", error);
+    toast.error("Failed to stop quiz");
+    return;
+  }
+
+  console.log("Quiz stopped in DB:", data);
+  toast.success("Quiz stopped successfully");
+
+  // Update UI state so refresh is not required
+  setQuiz((prev) =>
+    prev ? { ...prev, isActive: false } : prev
+  );
+};
+
 
 
   const handleDeleteQuiz = async () => {
