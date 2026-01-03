@@ -227,7 +227,34 @@ export default function QuizSubmissions() {
   setQuiz((prev) =>
     prev ? { ...prev, isActive: false } : prev
   );
+  };
+
+const handleRestartQuiz = async () => {
+  if (!quiz?.id) {
+    toast.error("Quiz ID missing");
+    return;
+  }
+
+  const { error } = await supabase
+    .from("quizzes")
+    .update({ is_active: true })
+    .eq("id", quiz.id);
+
+  if (error) {
+    console.error("Restart quiz error:", error);
+    toast.error("Failed to restart quiz");
+    return;
+  }
+
+  toast.success("Quiz restarted successfully");
+
+  // ✅ Update UI state immediately
+  setIsStopped(false);
+  setQuiz((prev) =>
+    prev ? { ...prev, isActive: true } : prev
+  );
 };
+
 
 
 
@@ -334,6 +361,15 @@ export default function QuizSubmissions() {
               <Pause className="h-4 w-4" />
               Stop Quiz
             </Button>
+            <Button
+  variant="outline"
+  onClick={isStopped ? handleRestartQuiz : handleStopQuiz}
+  className="gap-2"
+>
+  <Pause className="h-4 w-4" />
+  {isStopped ? "Restart Quiz" : "Stop Quiz"}
+</Button>
+
             <Button
               variant="destructive"
               onClick={handleDeleteQuiz}
