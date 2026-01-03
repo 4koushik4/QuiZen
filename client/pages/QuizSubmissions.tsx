@@ -355,30 +355,22 @@ const handleRestartQuiz = async () => {
             </Button>
             <Button
               variant="outline"
-              onClick={handleStopQuiz}
+              onClick={isStopped ? handleRestartQuiz : handleStopQuiz}
               className="gap-2"
-              disabled={isStopped}
             >
-              <Pause className="h-4 w-4" />
-              Stop Quiz
+              {isStopped ? (
+                <>
+                  <Play className="h-4 w-4" />
+                  Restart Quiz
+                </>
+              ) : (
+                <>
+                  <Pause className="h-4 w-4" />
+                  Stop Quiz
+                </>
+              )}
             </Button>
-            <Button
-  variant="outline"
-  onClick={isStopped ? handleRestartQuiz : handleStopQuiz}
-  className="gap-2"
->
-  {isStopped ? (
-    <>
-      <Play className="h-4 w-4" />
-      Restart Quiz
-    </>
-  ) : (
-    <>
-      <Pause className="h-4 w-4" />
-      Stop Quiz
-    </>
-  )}
-</Button>
+
 
             <Button
               variant="destructive"
