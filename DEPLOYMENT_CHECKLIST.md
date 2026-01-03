@@ -27,6 +27,7 @@ Add these variables (mark for Production, Preview, and Development):
 - [ ] `NODE_ENV` = `production`
 
 **To find Supabase credentials:**
+
 1. Go to https://app.supabase.com
 2. Open your project
 3. Click Settings → API
@@ -44,33 +45,39 @@ Add these variables (mark for Production, Preview, and Development):
 Test that all features work:
 
 **Core Functionality:**
+
 - [ ] App loads without errors
 - [ ] No 404 errors in console
 - [ ] All CSS and styling works
 
 **Authentication:**
+
 - [ ] Can access `/login` page
 - [ ] Can create new account (Sign Up)
 - [ ] Can login with email/password
 - [ ] User profile saved to Supabase
 
 **API Routes:**
+
 - [ ] Open browser console
 - [ ] Run: `fetch('/api/ping').then(r => r.json()).then(console.log)`
 - [ ] Should see: `{ message: "ping" }`
 
 **Database (Supabase):**
+
 - [ ] Go to Supabase → Tables → profiles
 - [ ] Verify your user profile exists
 - [ ] Verify data structure is correct
 
 **Quiz Features (if applicable):**
+
 - [ ] Can create a quiz
 - [ ] Can take a quiz
 - [ ] Quiz data saves to database
 - [ ] Can view submissions
 
 **AI Features (if using Groq):**
+
 - [ ] Try "Generate Quiz with AI"
 - [ ] Verify API calls work
 - [ ] Check response in console
@@ -96,21 +103,25 @@ For automatic deployment on every push:
 ## ❌ If Something Goes Wrong
 
 **Build fails:**
+
 - Check build logs in Vercel for error messages
 - Run `npm run build` locally to debug
 - Verify all dependencies are in `package.json`
 
 **App loads but features don't work:**
+
 - Check browser console for errors
 - Verify environment variables are set (Vercel Settings)
 - Check Supabase project is active
 
 **API routes return 404:**
+
 - Verify Express server started (check Vercel logs)
 - Ensure `server/node-build.ts` is correct
 - Try redeploying
 
 **Cannot connect to Supabase:**
+
 - Verify `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are set
 - Check credentials are correct (no typos/spaces)
 - Verify Supabase project is active
@@ -129,6 +140,7 @@ After deployment, test on mobile:
 Once all checklist items are complete, your app is successfully deployed to Vercel!
 
 ### Next Steps:
+
 - Share the Vercel URL with your team
 - Set up custom domain (optional)
 - Configure analytics
