@@ -39,9 +39,9 @@ function App() {
               <Route path="/quiz/:id/submissions" element={<QuizSubmissions />} />
               <Route path="/results/:id" element={<Results />} />
               <Route path="/reports" element={<Placeholder title="Reports & Analytics" />} />
-              <Route path="*" element={<NotFound />} />
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/terms" element={<Terms />}/>
+              <Route path="*" element={<NotFound />} />
             </Routes>
             </ErrorBoundary>
           </Layout>
