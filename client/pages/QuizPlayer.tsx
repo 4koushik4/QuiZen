@@ -384,23 +384,7 @@ export default function QuizPlayer() {
 };
 
 
-  const handleSelect = async (answer: any) => {
-    // 🛑 Re-verify quiz status before allowing answer selection
-    if (id) {
-      const { data } = await supabase
-        .from("quizzes")
-        .select("is_published")
-        .eq("id", id)
-        .single();
-
-      if (data && !data.is_published) {
-        toast.error(
-          "This quiz has been stopped. No more answers can be recorded.",
-        );
-        return;
-      }
-    }
-
+  const handleSelect = (answer: any) => {
     // 🛑 Don't allow answer selection if quiz is stopped
     if (!quizActive) {
       toast.error(
