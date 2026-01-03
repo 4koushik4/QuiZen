@@ -16,7 +16,7 @@ import Dashboard from "@/pages/Dashboard";
 import QuizSubmissions from "@/pages/QuizSubmissions";
 import NotFound from "@/pages/NotFound";
 import { Toaster } from "@/components/ui/sonner";
-
+import Privacy from "@/pages/privacy";
 function App() {
   return (
     <ThemeProvider>
@@ -38,7 +38,8 @@ function App() {
               <Route path="/quiz/:id/submissions" element={<QuizSubmissions />} />
               <Route path="/results/:id" element={<Results />} />
               <Route path="/reports" element={<Placeholder title="Reports & Analytics" />} />
-              <Route path="*" element={<NotFound />} />
+                <Route path="*" element={<NotFound />} />
+              <Route path="/privacy" element={<Privacy />}
             </Routes>
             </ErrorBoundary>
           </Layout>
