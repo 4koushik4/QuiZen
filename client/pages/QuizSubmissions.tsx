@@ -64,6 +64,8 @@ export default function QuizSubmissions() {
             powerUps: quizData.power_ups || [],
           };
           setQuiz(mappedQuiz);
+          // Set isStopped based on actual database state
+          setIsStopped(!quizData.is_published);
         }
 
         // Fetch all submissions for this quiz
