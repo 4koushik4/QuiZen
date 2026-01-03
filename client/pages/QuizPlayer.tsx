@@ -337,14 +337,14 @@ export default function QuizPlayer() {
 
   const handleNext = async () => {
   // Re-verify quiz status before allowing progression
-  if (id && !quizActive) {
+  if (id) {
     const { data } = await supabase
       .from("quizzes")
-      .select("is_published")
+      .select("is_active")
       .eq("id", id)
       .single();
 
-    if (data && !data.is_published) {
+    if (data && !data.is_active) {
       toast.error("This quiz has been stopped. You cannot continue.");
       return;
     }
