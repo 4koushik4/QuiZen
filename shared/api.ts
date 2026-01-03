@@ -80,6 +80,7 @@ export interface Quiz {
   questions: Question[];
   createdAt: string;
   isPublished: boolean;
+  isActive?: boolean; // Runtime control: false = teacher stopped quiz
   code?: string; // live quiz join code
   powerUps?: PowerUpConfig[]; // Available power-ups for this quiz
 }
