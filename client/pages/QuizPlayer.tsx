@@ -326,12 +326,11 @@ export default function QuizPlayer() {
     currentQuestion?.timer,
   ]);
 
-  const handleNext =  () => {
-    // 🛑 IMMEDIATE CHECK: Is quiz still active?
-    if (!quizActive) {
-      toast.error("❌ This quiz has been stopped. You cannot continue.");
-      return;
-    }
+  const handleNext = () => {
+  if (!quizActive) {
+    toast.error("This quiz has been stopped.");
+    return;
+  }
 
     // 🔍 Do a CRITICAL check against DB EVERY TIME before proceeding
     console.log("🔍 handleNext: Verifying quiz status...");
