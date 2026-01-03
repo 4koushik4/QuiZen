@@ -201,52 +201,28 @@ export default function QuizSubmissions() {
   };
 
   const handleStopQuiz = async () => {
-    if (
-      !window.confirm(
-        "Are you sure you want to stop this quiz? Students won't be able to submit answers.",
-      )
-    ) {
+    if (!quiz?.id) {
+      toast.error("Quiz ID missing");
       return;
     }
 
-    try {
-      console.log("🛑 Stopping quiz:", id, "User:", user?.id);
+    const { error } = await supabase
+      .from("quizzes")
+      .update({ is_active: false })
+      .eq("id", quiz.id);
 
-      // Verify user is authenticated
-      if (!user || user.isGuest) {
-        toast.error("You must be signed in to stop a quiz");
-        return;
-      }
-
-      // Verify this quiz belongs to the current user
-      if (quiz?.creatorId !== user.id) {
-        toast.error("You don't have permission to stop this quiz");
-        return;
-      }
-
-      // Update the quiz to stop it
-      const { error } = await supabase
-        .from("quizzes")
-        .update({ is_active: false })
-        .eq("id", id);
-
-      if (error) {
-        console.error("❌ Stop quiz error:", error);
-        throw error;
-      }
-
-      console.log("✅ Quiz stopped in database");
-      setIsStopped(true);
-      toast.success(
-        "✅ Quiz stopped successfully! Students can no longer submit answers.",
-      );
-    } catch (error: any) {
-      console.error("❌ Error stopping quiz:", error);
-      toast.error(
-        "Failed to stop quiz: " + (error?.message || "Unknown error"),
-      );
+    if (error) {
+      console.error("Stop quiz failed:", error);
+      toast.error("Failed to stop quiz");
+      return;
     }
+
+    toast.success("Quiz stopped successfully");
+    setQuiz((prev) =>
+      prev ? { ...prev, isActive: false } : prev
+    );
   };
+
 
   const handleDeleteQuiz = async () => {
     if (
