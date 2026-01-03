@@ -60,12 +60,13 @@ export default function QuizSubmissions() {
             ...quizData,
             creatorId: quizData.creator_id,
             isPublished: quizData.is_published,
+            isActive: quizData.is_active ?? true,
             createdAt: quizData.created_at,
             powerUps: quizData.power_ups || [],
           };
           setQuiz(mappedQuiz);
-          // Set isStopped based on actual database state
-          setIsStopped(!quizData.is_published);
+          // Set isStopped based on actual is_active state from database
+          setIsStopped(!quizData.is_active);
         }
 
         // Fetch all submissions for this quiz
