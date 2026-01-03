@@ -46,7 +46,7 @@ export default function QuizPlayer() {
   //const [isChecking, setIsChecking] = useState(false);
 
   const powerUpHook = usePowerUps(quiz?.powerUps || []);
-  const quizActive = quiz?.isPublished ?? false;
+  const quizActive = quiz?.isActive ?? false;
 
 
   useEffect(() => {
