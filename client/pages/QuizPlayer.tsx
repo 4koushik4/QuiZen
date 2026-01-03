@@ -327,6 +327,20 @@ export default function QuizPlayer() {
   ]);
 
   const handleNext = async () => {
+  // Re-verify quiz status before allowing progression
+  if (id && !quizActive) {
+    const { data } = await supabase
+      .from("quizzes")
+      .select("is_published")
+      .eq("id", id)
+      .single();
+
+    if (data && !data.is_published) {
+      toast.error("This quiz has been stopped. You cannot continue.");
+      return;
+    }
+  }
+
   if (!quizActive) {
     toast.error("This quiz has been stopped.");
     return;
