@@ -16,6 +16,7 @@ import {
   Loader2,
   Copy,
   Pause,
+  Play,
   Trash2,
 } from "lucide-react";
 import {
@@ -366,8 +367,17 @@ const handleRestartQuiz = async () => {
   onClick={isStopped ? handleRestartQuiz : handleStopQuiz}
   className="gap-2"
 >
-  <Pause className="h-4 w-4" />
-  {isStopped ? "Restart Quiz" : "Stop Quiz"}
+  {isStopped ? (
+    <>
+      <Play className="h-4 w-4" />
+      Restart Quiz
+    </>
+  ) : (
+    <>
+      <Pause className="h-4 w-4" />
+      Stop Quiz
+    </>
+  )}
 </Button>
 
             <Button
