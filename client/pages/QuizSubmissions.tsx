@@ -2,7 +2,13 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
-
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Quiz, Attempt } from "@shared/api";
 import {
@@ -16,6 +22,7 @@ import {
   Loader2,
   Copy,
   Pause,
+  Play,
   Trash2,
 } from "lucide-react";
 import {
@@ -60,10 +67,13 @@ export default function QuizSubmissions() {
             ...quizData,
             creatorId: quizData.creator_id,
             isPublished: quizData.is_published,
+            isActive: quizData.is_active ?? true,
             createdAt: quizData.created_at,
             powerUps: quizData.power_ups || [],
           };
           setQuiz(mappedQuiz);
+          // Set isStopped based on actual is_active state from database
+          setIsStopped(!quizData.is_active);
         }
 
         // Fetch all submissions for this quiz
@@ -198,51 +208,55 @@ export default function QuizSubmissions() {
   };
 
   const handleStopQuiz = async () => {
-    if (
-      !window.confirm(
-        "Are you sure you want to stop this quiz? Students won't be able to submit answers.",
-      )
-    ) {
-      return;
-    }
+    if (!quiz?.id) return;
+
+    // ✅ INSTANT UI UPDATE (no delay)
+    setIsStopped(true);
+    setQuiz((prev) => (prev ? { ...prev, isActive: false } : prev));
 
     try {
-      console.log("🛑 Stopping quiz:", id, "User:", user?.id);
-
-      // Verify user is authenticated
-      if (!user || user.isGuest) {
-        toast.error("You must be signed in to stop a quiz");
-        return;
-      }
-
-      // Verify this quiz belongs to the current user
-      if (quiz?.creatorId !== user.id) {
-        toast.error("You don't have permission to stop this quiz");
-        return;
-      }
-
-      // Update the quiz to stop it
       const { error } = await supabase
         .from("quizzes")
-        .update({ is_published: false })
-        .eq("id", id);
+        .update({ is_active: false })
+        .eq("id", quiz.id);
 
       if (error) {
-        console.error("❌ Stop quiz error:", error);
         throw error;
       }
 
-      console.log("✅ Quiz stopped in database");
-      setIsStopped(true);
-      toast.success(
-        "✅ Quiz stopped successfully! Students can no longer submit answers.",
-      );
-    } catch (error: any) {
-      console.error("❌ Error stopping quiz:", error);
-      toast.error(
-        "Failed to stop quiz: " + (error?.message || "Unknown error"),
-      );
+      toast.success("Quiz stopped successfully");
+    } catch (error) {
+      // ❌ rollback if DB fails
+      setIsStopped(false);
+      setQuiz((prev) => (prev ? { ...prev, isActive: true } : prev));
+
+      console.error("Stop quiz failed:", error);
+      toast.error("Failed to stop quiz");
     }
+  };
+
+  const handleRestartQuiz = async () => {
+    if (!quiz?.id) {
+      toast.error("Quiz ID missing");
+      return;
+    }
+
+    const { error } = await supabase
+      .from("quizzes")
+      .update({ is_active: true })
+      .eq("id", quiz.id);
+
+    if (error) {
+      console.error("Restart quiz error:", error);
+      toast.error("Failed to restart quiz");
+      return;
+    }
+
+    toast.success("Quiz restarted successfully");
+
+    // ✅ Update UI state immediately
+    setIsStopped(false);
+    setQuiz((prev) => (prev ? { ...prev, isActive: true } : prev));
   };
 
   const handleDeleteQuiz = async () => {
@@ -341,12 +355,22 @@ export default function QuizSubmissions() {
             </Button>
             <Button
               variant="outline"
-              onClick={handleStopQuiz}
+              onClick={isStopped ? handleRestartQuiz : handleStopQuiz}
               className="gap-2"
             >
-              <Pause className="h-4 w-4" />
-              Stop Quiz
+              {isStopped ? (
+                <>
+                  <Play className="h-4 w-4" />
+                  Restart Quiz
+                </>
+              ) : (
+                <>
+                  <Pause className="h-4 w-4" />
+                  Stop Quiz
+                </>
+              )}
             </Button>
+
             <Button
               variant="destructive"
               onClick={handleDeleteQuiz}

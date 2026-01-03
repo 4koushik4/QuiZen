@@ -42,10 +42,11 @@ export default function QuizPlayer() {
   const [questionsUsedSecondChance, setQuestionsUsedSecondChance] = useState<
     Set<string>
   >(new Set());
-  const [quizActive, setQuizActive] = useState(true);
-  const [isChecking, setIsChecking] = useState(false);
+  //const [quizActive, setQuizActive] = useState(true);
+  //const [isChecking, setIsChecking] = useState(false);
 
   const powerUpHook = usePowerUps(quiz?.powerUps || []);
+  const quizActive = quiz?.isActive ?? false;
 
   useEffect(() => {
     const fetchQuiz = async () => {
@@ -62,10 +63,26 @@ export default function QuizPlayer() {
           ...data,
           creatorId: data.creator_id,
           isPublished: data.is_published,
+          isActive: data.is_active ?? true,
           createdAt: data.created_at,
           powerUps: data.power_ups || [],
         };
+
+        // 🛑 CRITICAL: Block immediately if quiz has been stopped
+        if (!mappedQuiz.isActive) {
+          toast.error("This quiz has been stopped by the teacher.");
+          navigate("/");
+          return;
+        }
+
         setQuiz(mappedQuiz);
+
+        // 🚫 INFO: Notify if quiz is not published (visibility control)
+        if (!mappedQuiz.isPublished) {
+          toast.info(
+            "This quiz has been stopped. Responses are no longer accepted.",
+          );
+        }
 
         // 🔐 ACCESS CONTROL (DO NOT USE is_published FOR FETCH)
         const isCreator = user && mappedQuiz.creatorId === user.id;
@@ -116,63 +133,6 @@ export default function QuizPlayer() {
     fetchQuiz();
   }, [id, navigate]);
 
-  // 🔁 Periodically check if quiz is still active (every 5 seconds)
-  useEffect(() => {
-    if (!quiz || isFinished) return;
-
-    const checkQuizStatus = async () => {
-      try {
-        const { data: quizStatus, error } = await supabase
-          .from("quizzes")
-          .select("is_published")
-          .eq("id", id)
-          .maybeSingle();
-
-        // Silently handle errors - don't spam console
-        if (error) {
-          // Only log if it's a real issue, not a minor network hiccup
-          if (error.code && !error.code.includes("NETWORK")) {
-            console.warn(
-              "Quiz status check failed:",
-              error.message || JSON.stringify(error),
-            );
-          }
-          return;
-        }
-
-        // If no quiz found, quietly return
-        if (!quizStatus) {
-          return;
-        }
-
-        // Check if quiz status changed
-        if (!quizStatus.is_published && quizActive) {
-          // Quiz was stopped!
-          setQuizActive(false);
-          toast.error(
-            "❌ Quiz has been stopped by the teacher. You can no longer submit answers.",
-          );
-        } else if (quizStatus.is_published && !quizActive) {
-          // Quiz was restarted (unlikely but handle it)
-          setQuizActive(true);
-          toast.success("✅ Quiz is active again");
-        }
-      } catch (err: any) {
-        // Silently catch errors - don't break the quiz experience
-        // Only log if it's a critical error
-        if (err?.message && !err.message.includes("AbortError")) {
-          console.warn("Failed to check quiz status:", err.message);
-        }
-      }
-    };
-
-    // Check immediately and then every 2 seconds for rapid detection
-    checkQuizStatus();
-    const interval = setInterval(checkQuizStatus, 2000);
-
-    return () => clearInterval(interval);
-  }, [quiz, id, quizActive, isFinished]);
-
   const currentQuestion = quiz?.questions[currentQuestionIndex];
 
   const handleFinish = useCallback(async () => {
@@ -181,38 +141,19 @@ export default function QuizPlayer() {
     // 🔴 CRITICAL: Check quiz status FIRST before anything else
     console.log("🔍 Checking quiz status before submission...");
 
-    try {
-      const { data: latestQuiz, error } = await supabase
-        .from("quizzes")
-        .select("is_published")
-        .eq("id", quiz.id)
-        .maybeSingle();
+    const { data, error } = await supabase
+      .from("quizzes")
+      .select("is_published")
+      .eq("id", quiz.id)
+      .single();
 
-      if (error) {
-        console.error("❌ Query error:", error);
-        toast.error("Failed to verify quiz status. Please try again.");
-        return;
-      }
+    if (error || !data) {
+      toast.error("Unable to verify quiz status.");
+      return;
+    }
 
-      if (!latestQuiz) {
-        toast.error("Quiz not found. Cannot submit.");
-        return;
-      }
-
-      // 🛑 THIS IS THE KEY CHECK - if quiz is not published, STOP HERE
-      if (!latestQuiz.is_published) {
-        console.log("🛑 QUIZ IS STOPPED - Blocking submission");
-        setQuizActive(false);
-        toast.error(
-          "❌ This quiz has been stopped by the teacher. Submissions are not allowed.",
-        );
-        return;
-      }
-
-      console.log("✅ Quiz is published - proceeding with submission");
-    } catch (err: any) {
-      console.error("❌ Error verifying quiz status:", err);
-      toast.error("Error verifying quiz status. Please try again.");
+    if (!data.is_published) {
+      toast.error("This quiz has been stopped. Submissions are closed.");
       return;
     }
 
@@ -392,47 +333,23 @@ export default function QuizPlayer() {
   ]);
 
   const handleNext = async () => {
-    // 🛑 IMMEDIATE CHECK: Is quiz still active?
-    if (!quizActive) {
-      toast.error("❌ This quiz has been stopped. You cannot continue.");
-      return;
+    // Re-verify quiz status before allowing progression
+    if (id) {
+      const { data } = await supabase
+        .from("quizzes")
+        .select("is_active")
+        .eq("id", id)
+        .single();
+
+      if (data && !data.is_active) {
+        toast.error("This quiz has been stopped. You cannot continue.");
+        return;
+      }
     }
 
-    // 🔍 Do a CRITICAL check against DB EVERY TIME before proceeding
-    console.log("🔍 handleNext: Verifying quiz status...");
-    try {
-      const { data: quizStatus, error } = await supabase
-        .from("quizzes")
-        .select("is_published")
-        .eq("id", id)
-        .maybeSingle();
-
-      if (error) {
-        console.error("❌ Failed to verify quiz status:", error.message);
-        toast.error("Cannot verify quiz status. Please try again.");
-        return; // ← STRICT: Don't continue if we can't verify
-      }
-
-      if (!quizStatus) {
-        console.error("❌ Quiz not found");
-        toast.error("Quiz not found. Cannot continue.");
-        return;
-      }
-
-      if (!quizStatus.is_published) {
-        console.log("🛑 QUIZ STOPPED - Blocking navigation");
-        setQuizActive(false);
-        toast.error(
-          "❌ This quiz has been stopped by the teacher. You cannot submit answers.",
-        );
-        return;
-      }
-
-      console.log("✅ Quiz is active - proceeding");
-    } catch (err: any) {
-      console.error("❌ Error verifying quiz status:", err.message);
-      toast.error("Error verifying quiz status. Please try again.");
-      return; // ← STRICT: Don't continue on errors
+    if (!quizActive) {
+      toast.error("This quiz has been stopped.");
+      return;
     }
 
     // Check if current answer is correct to update streak
@@ -471,7 +388,7 @@ export default function QuizPlayer() {
         setTimeLeft(nextQuestion.timer);
       }
     } else {
-      handleFinish();
+      await handleFinish();
     }
   };
 
