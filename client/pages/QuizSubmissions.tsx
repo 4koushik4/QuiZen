@@ -227,7 +227,7 @@ export default function QuizSubmissions() {
       // Update the quiz to stop it
       const { error } = await supabase
         .from("quizzes")
-        .update({ is_published: false })
+        .update({ is_active: false })
         .eq("id", id);
 
       if (error) {
