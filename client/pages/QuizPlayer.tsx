@@ -326,7 +326,7 @@ export default function QuizPlayer() {
     currentQuestion?.timer,
   ]);
 
-  const handleNext = () => {
+  const handleNext = async () => {
   if (!quizActive) {
     toast.error("This quiz has been stopped.");
     return;
@@ -365,7 +365,7 @@ export default function QuizPlayer() {
       setTimeLeft(nextQuestion.timer);
     }
   } else {
-    handleFinish();
+    await handleFinish();
   }
 };
 
