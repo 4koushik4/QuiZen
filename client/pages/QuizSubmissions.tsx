@@ -329,6 +329,7 @@ export default function QuizSubmissions() {
               variant="outline"
               onClick={handleStopQuiz}
               className="gap-2"
+              disabled={isStopped}
             >
               <Pause className="h-4 w-4" />
               Stop Quiz
