@@ -64,12 +64,21 @@ export default function QuizPlayer() {
           ...data,
           creatorId: data.creator_id,
           isPublished: data.is_published,
+          isActive: data.is_active ?? true,
           createdAt: data.created_at,
           powerUps: data.power_ups || [],
         };
+
+        // 🛑 CRITICAL: Block immediately if quiz has been stopped
+        if (!mappedQuiz.isActive) {
+          toast.error("This quiz has been stopped by the teacher.");
+          navigate("/");
+          return;
+        }
+
         setQuiz(mappedQuiz);
 
-        // 🚫 QUIZ STOPPED → BLOCK ATTEMPT MODE
+        // 🚫 INFO: Notify if quiz is not published (visibility control)
         if (!mappedQuiz.isPublished) {
           toast.info("This quiz has been stopped. Responses are no longer accepted.");
         }
