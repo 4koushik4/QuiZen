@@ -18,6 +18,7 @@ import NotFound from "@/pages/NotFound";
 import { Toaster } from "@/components/ui/sonner";
 import Privacy from "@/pages/privacy";
 import Terms from "@/pages/terms";
+import Reports from "@/pages/Reports";
 function App() {
   return (
     <ThemeProvider>
