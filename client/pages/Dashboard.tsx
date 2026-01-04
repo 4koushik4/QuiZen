@@ -592,7 +592,7 @@ function QuizCard({
               handleNavigation();
             }}
           >
-            {(isTeacher || isOfficialOrAdmin || isStudent) ? "View Submissions" : "Start"} <ArrowRight className="ml-1 h-3 w-3" />
+            {isCreator ? "View Submissions" : isTeacher || isOfficialOrAdmin ? "View Submissions" : "Take Quiz"} <ArrowRight className="ml-1 h-3 w-3" />
           </Button>
         </div>
       </CardContent>
