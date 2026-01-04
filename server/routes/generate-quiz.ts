@@ -36,16 +36,21 @@ export const handleGenerateQuiz: RequestHandler = async (req, res) => {
     );
 
     // Get GROQ API key from environment variables
-    const groqApiKey = process.env.GROQ_API_KEY || process.env.GROQ_API_URL;
+    const groqApiKey = process.env.GROQ_API_KEY;
 
-    if (!groqApiKey) {
+    if (!groqApiKey || groqApiKey.trim() === "") {
       console.error(
-        "GROQ_API_KEY or GROQ_API_URL environment variable is not set",
+        "GROQ_API_KEY environment variable is not set or is empty",
       );
+      console.error("Available env vars:", {
+        hasGroqApiKey: !!process.env.GROQ_API_KEY,
+        hasGroqApiUrl: !!process.env.GROQ_API_URL,
+        nodeEnv: process.env.NODE_ENV,
+      });
       return res.status(500).json({
         error: "AI quiz generation is not configured",
         details:
-          "GROQ_API_KEY or GROQ_API_URL environment variable must be set on the server",
+          "GROQ_API_KEY environment variable must be set on the server. Please check Vercel/Netlify environment variables.",
       });
     }
 
