@@ -310,6 +310,41 @@ export default function QuizSubmissions() {
     }
   };
 
+  const handleToggleGlobal = async () => {
+    if (!quiz?.id) return;
+
+    const newGlobalStatus = !quiz.isGlobal;
+
+    // Instant UI update
+    setQuiz((prev) => (prev ? { ...prev, isGlobal: newGlobalStatus } : prev));
+
+    setIsTogglingGlobal(true);
+    try {
+      const { error } = await supabase
+        .from("quizzes")
+        .update({ is_global: newGlobalStatus })
+        .eq("id", quiz.id);
+
+      if (error) {
+        throw error;
+      }
+
+      toast.success(
+        newGlobalStatus
+          ? "Quiz is now global - visible to all students"
+          : "Quiz is now private - requires a code to access"
+      );
+    } catch (error) {
+      // Rollback on error
+      setQuiz((prev) => (prev ? { ...prev, isGlobal: !newGlobalStatus } : prev));
+
+      console.error("Toggle global failed:", error);
+      toast.error("Failed to update global status");
+    } finally {
+      setIsTogglingGlobal(false);
+    }
+  };
+
   const filteredSubmissions = submissions.filter((submission) =>
     (submission.userName || "")
       .toLowerCase()
