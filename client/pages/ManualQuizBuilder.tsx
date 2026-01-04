@@ -26,6 +26,7 @@ export default function ManualQuizBuilder() {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [enableTimer, setEnableTimer] = useState(false);
+  const [isGlobal, setIsGlobal] = useState(false);
   const [powerUps, setPowerUps] = useState<PowerUpConfig[]>([]);
 
   const addQuestion = () => {
