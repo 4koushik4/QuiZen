@@ -247,6 +247,16 @@ export default function EditQuiz() {
                 </div>
                 <Switch checked={enableTimer} onCheckedChange={setEnableTimer} />
               </div>
+
+              <div className="flex items-center justify-between rounded-lg border p-4 bg-muted/50">
+                <div className="flex items-center gap-3">
+                  <div>
+                    <p className="font-medium">Make this Quiz Global</p>
+                    <p className="text-sm text-muted-foreground">Visible to everyone automatically. No quiz code needed.</p>
+                  </div>
+                </div>
+                <Switch checked={isGlobal} onCheckedChange={setIsGlobal} />
+              </div>
             </CardContent>
           </Card>
 
