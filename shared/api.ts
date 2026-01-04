@@ -87,6 +87,7 @@ export interface Quiz {
   createdAt: string;
   isPublished: boolean;
   isActive?: boolean; // Runtime control: false = teacher stopped quiz
+  isGlobal?: boolean; // Visible to all users automatically
   code?: string; // live quiz join code
   powerUps?: PowerUpConfig[]; // Available power-ups for this quiz
 }
