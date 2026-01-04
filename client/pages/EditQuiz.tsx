@@ -27,6 +27,7 @@ export default function EditQuiz() {
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [enableTimer, setEnableTimer] = useState(false);
+  const [isGlobal, setIsGlobal] = useState(false);
   const [powerUps, setPowerUps] = useState<PowerUpConfig[]>([]);
   const [isPublished, setIsPublished] = useState(false);
 
