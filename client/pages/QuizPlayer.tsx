@@ -101,8 +101,13 @@ export default function QuizPlayer() {
           isParticipant = !!participant;
         }
 
-        // ❌ Block ONLY if user has no relation
-        if (!isCreator && !isParticipant && !mappedQuiz.isPublished) {
+        // ❌ Block ONLY if quiz is not global AND user has no relation AND quiz is not published
+        if (
+          !mappedQuiz.isGlobal &&
+          !isCreator &&
+          !isParticipant &&
+          !mappedQuiz.isPublished
+        ) {
           toast.error("Quiz is not accepting responses");
           navigate("/");
           return;
