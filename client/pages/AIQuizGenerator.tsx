@@ -29,6 +29,7 @@ export default function AIQuizGenerator() {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [title, setTitle] = useState("");
   const [enableTimer, setEnableTimer] = useState(false);
+  const [isGlobal, setIsGlobal] = useState(false);
   const [powerUps, setPowerUps] = useState<PowerUpConfig[]>([]);
 
   const handleGenerate = async () => {
