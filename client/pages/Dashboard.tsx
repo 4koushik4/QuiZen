@@ -595,7 +595,11 @@ function QuizCard({
             className="h-8 px-2 text-primary"
             onClick={(e) => {
               e.stopPropagation();
-              handleNavigation();
+              if (isCreator || isTeacher || isOfficialOrAdmin) {
+                handleNavigationToSubmissions();
+              } else {
+                handleNavigationToQuiz();
+              }
             }}
           >
             {isCreator ? "View Submissions" : isTeacher || isOfficialOrAdmin ? "View Submissions" : "Take Quiz"} <ArrowRight className="ml-1 h-3 w-3" />
