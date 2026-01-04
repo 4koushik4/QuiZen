@@ -110,6 +110,35 @@ export default function Dashboard() {
             })),
           );
         }
+
+        // Fetch global quizzes for students
+        if (user.role === "student") {
+          const { data: globalData, error: globalError } = await fetchWithTimeout(
+            supabase
+              .from("quizzes")
+              .select("id,title,description,type,code,is_published,is_global,creator_id,created_at")
+              .eq("is_global", true)
+              .eq("is_active", true)
+              .eq("is_published", true),
+          );
+
+          if (globalError) console.error("Error fetching global quizzes:", globalError);
+
+          if (!mounted) return;
+
+          if (globalData) {
+            setGlobalQuizzes(
+              globalData.map((q: any) => ({
+                ...q,
+                questions: q.questions || [],
+                creatorId: q.creator_id,
+                isPublished: q.is_published,
+                isGlobal: q.is_global ?? true,
+                createdAt: q.created_at,
+              })),
+            );
+          }
+        }
       } catch (error) {
         console.error("Error fetching dashboard data:", error);
       } finally {
