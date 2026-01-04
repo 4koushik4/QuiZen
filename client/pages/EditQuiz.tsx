@@ -128,6 +128,7 @@ export default function EditQuiz() {
         type,
         mode,
         questions,
+        is_global: isGlobal,
         power_ups: powerUps,
       };
 
