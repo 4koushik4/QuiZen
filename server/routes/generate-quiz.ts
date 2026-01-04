@@ -125,25 +125,35 @@ Generate ${numQuestions} questions now.`;
     try {
       // Clean the content - remove markdown code blocks if present
       let cleanedContent = content.trim();
-      
+
       // Remove markdown code blocks
       cleanedContent = cleanedContent.replace(/```json\s*/g, '').replace(/```\s*/g, '');
-      
+
       // Try to extract JSON array from the response
       const jsonMatch = cleanedContent.match(/\[[\s\S]*\]/);
       if (jsonMatch) {
-        questions = JSON.parse(jsonMatch[0]);
+        try {
+          questions = JSON.parse(jsonMatch[0]);
+        } catch (e) {
+          console.error("Failed to parse extracted JSON:", jsonMatch[0].substring(0, 500));
+          throw e;
+        }
       } else {
         // Try parsing the whole content
-        questions = JSON.parse(cleanedContent);
+        try {
+          questions = JSON.parse(cleanedContent);
+        } catch (e) {
+          console.error("Failed to parse full content:", cleanedContent.substring(0, 500));
+          throw new Error(`Could not find valid JSON in AI response. Content starts with: ${cleanedContent.substring(0, 100)}`);
+        }
       }
-      
+
       // Validate it's an array
       if (!Array.isArray(questions)) {
-        throw new Error("AI response is not an array");
+        throw new Error("AI response is not an array of questions");
       }
     } catch (parseError) {
-      console.error("Failed to parse AI response:", content);
+      console.error("Failed to parse AI response:", content.substring(0, 500));
       console.error("Parse error:", parseError);
       throw new Error(`Invalid response format from AI: ${parseError instanceof Error ? parseError.message : 'Unknown error'}`);
     }
