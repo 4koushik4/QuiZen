@@ -3,10 +3,30 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Question, Quiz, PowerUpConfig } from "@shared/api";
-import { Brain, Sparkles, Loader2, Save, Trash2, Plus, Clock } from "lucide-react";
+import {
+  Brain,
+  Sparkles,
+  Loader2,
+  Save,
+  Trash2,
+  Plus,
+  Clock,
+} from "lucide-react";
 import { generateQuizWithAI } from "@/lib/ai-service";
 import { QuestionEditor } from "@/components/quiz/QuestionEditor";
 import { PowerUpSelector } from "@/components/quiz/PowerUpSelector";
@@ -44,14 +64,17 @@ export default function AIQuizGenerator() {
         topic,
         difficulty,
         parseInt(numQuestions),
-        quizType
+        quizType,
       );
       setQuestions(generatedQuestions);
       setTitle(`${topic} Quiz`);
       toast.success("Quiz generated successfully!");
     } catch (error) {
       console.error("Quiz generation error:", error);
-      const errorMessage = error instanceof Error ? error.message : "Failed to generate quiz. Please try again.";
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "Failed to generate quiz. Please try again.";
       toast.error(errorMessage);
     } finally {
       setIsGenerating(false);
@@ -86,10 +109,12 @@ export default function AIQuizGenerator() {
         power_ups: powerUps,
       };
 
-      const { error } = await supabase.from('quizzes').insert([quizData]);
+      const { error } = await supabase.from("quizzes").insert([quizData]);
       if (error) throw error;
 
-      toast.success(isPublished ? "Quiz published successfully!" : "Quiz saved as draft!");
+      toast.success(
+        isPublished ? "Quiz published successfully!" : "Quiz saved as draft!",
+      );
       navigate("/dashboard");
     } catch (error: any) {
       toast.error("Failed to save quiz: " + error.message);
@@ -107,16 +132,29 @@ export default function AIQuizGenerator() {
               <Brain className="h-8 w-8 text-primary" />
             </div>
             <div>
-              <h1 className="text-2xl sm:text-3xl font-bold">AI Quiz Generator</h1>
-              <p className="text-sm sm:text-base text-muted-foreground">Powered by Groq API</p>
+              <h1 className="text-2xl sm:text-3xl font-bold">
+                AI Quiz Generator
+              </h1>
+              <p className="text-sm sm:text-base text-muted-foreground">
+                Powered by Groq API
+              </p>
             </div>
           </div>
           {questions.length > 0 && (
             <div className="flex flex-col sm:flex-row gap-2">
-              <Button variant="outline" onClick={() => handleSave(false)} disabled={isSaving} className="w-full sm:w-auto">
+              <Button
+                variant="outline"
+                onClick={() => handleSave(false)}
+                disabled={isSaving}
+                className="w-full sm:w-auto"
+              >
                 Save Draft
               </Button>
-              <Button onClick={() => handleSave(true)} disabled={isSaving} className="w-full sm:w-auto">
+              <Button
+                onClick={() => handleSave(true)}
+                disabled={isSaving}
+                className="w-full sm:w-auto"
+              >
                 {isSaving ? "Saving..." : "Publish Quiz"}
               </Button>
             </div>
@@ -138,9 +176,9 @@ export default function AIQuizGenerator() {
             <CardContent className="space-y-6">
               <div className="space-y-2">
                 <Label htmlFor="topic">Topic / Job Role</Label>
-                <Input 
-                  id="topic" 
-                  placeholder="e.g., React Hooks, Senior Frontend Engineer, World History" 
+                <Input
+                  id="topic"
+                  placeholder="e.g., React Hooks, Senior Frontend Engineer, World History"
                   value={topic}
                   onChange={(e) => setTopic(e.target.value)}
                 />
@@ -192,23 +230,34 @@ export default function AIQuizGenerator() {
                   <Clock className="h-5 w-5 text-primary" />
                   <div>
                     <p className="font-medium">Enable Timer for Questions</p>
-                    <p className="text-sm text-muted-foreground">Set time limits (minimum 30 seconds) for each question. Questions auto-advance when time expires.</p>
+                    <p className="text-sm text-muted-foreground">
+                      Set time limits (minimum 30 seconds) for each question.
+                      Questions auto-advance when time expires.
+                    </p>
                   </div>
                 </div>
-                <Switch checked={enableTimer} onCheckedChange={setEnableTimer} />
+                <Switch
+                  checked={enableTimer}
+                  onCheckedChange={setEnableTimer}
+                />
               </div>
 
               <div className="flex items-center justify-between rounded-lg border p-4 bg-muted/50">
                 <div className="flex items-center gap-3">
                   <div>
                     <p className="font-medium">Make this Quiz Global</p>
-                    <p className="text-sm text-muted-foreground">Visible to everyone automatically. No quiz code needed.</p>
+                    <p className="text-sm text-muted-foreground">
+                      Visible to everyone automatically. No quiz code needed.
+                    </p>
                   </div>
                 </div>
                 <Switch checked={isGlobal} onCheckedChange={setIsGlobal} />
               </div>
 
-              <PowerUpSelector selectedPowerUps={powerUps} onChange={setPowerUps} />
+              <PowerUpSelector
+                selectedPowerUps={powerUps}
+                onChange={setPowerUps}
+              />
 
               <Button
                 className="w-full h-12 text-lg"
@@ -241,12 +290,16 @@ export default function AIQuizGenerator() {
                 className="space-y-6"
               >
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                  <h2 className="text-xl font-semibold">Preview & Edit Questions</h2>
+                  <h2 className="text-xl font-semibold">
+                    Preview & Edit Questions
+                  </h2>
                   <div className="flex items-center gap-2">
-                    <Label htmlFor="quiz-title" className="sr-only">Quiz Title</Label>
-                    <Input 
+                    <Label htmlFor="quiz-title" className="sr-only">
+                      Quiz Title
+                    </Label>
+                    <Input
                       id="quiz-title"
-                      placeholder="Quiz Title" 
+                      placeholder="Quiz Title"
                       value={title}
                       onChange={(e) => setTitle(e.target.value)}
                       className="w-full sm:w-[200px]"
@@ -284,8 +337,8 @@ export default function AIQuizGenerator() {
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                 >
-                  <Button 
-                    variant="outline" 
+                  <Button
+                    variant="outline"
                     className="w-full border-dashed py-8"
                     onClick={() => {
                       const newQuestion: Question = {

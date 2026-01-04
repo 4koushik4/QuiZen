@@ -332,11 +332,13 @@ export default function QuizSubmissions() {
       toast.success(
         newGlobalStatus
           ? "Quiz is now global - visible to all students"
-          : "Quiz is now private - requires a code to access"
+          : "Quiz is now private - requires a code to access",
       );
     } catch (error) {
       // Rollback on error
-      setQuiz((prev) => (prev ? { ...prev, isGlobal: !newGlobalStatus } : prev));
+      setQuiz((prev) =>
+        prev ? { ...prev, isGlobal: !newGlobalStatus } : prev,
+      );
 
       console.error("Toggle global failed:", error);
       toast.error("Failed to update global status");
@@ -426,7 +428,10 @@ export default function QuizSubmissions() {
             <div className="flex items-center gap-3 rounded-lg border p-3 bg-muted/50">
               <Globe className="h-4 w-4 text-primary" />
               <div className="flex items-center gap-2">
-                <Label htmlFor="global-toggle" className="font-medium cursor-pointer">
+                <Label
+                  htmlFor="global-toggle"
+                  className="font-medium cursor-pointer"
+                >
                   Global Quiz
                 </Label>
                 <Switch
