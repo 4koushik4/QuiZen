@@ -335,7 +335,7 @@ export default function Dashboard() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             {quizzes.length > 0 ? (
-              quizzes.map((quiz) => <QuizCard key={quiz.id} quiz={quiz} userRole={user.role} navigate={navigate} />)
+              quizzes.map((quiz) => <QuizCard key={quiz.id} quiz={quiz} userRole={user.role} userId={user.id} navigate={navigate} />)
             ) : (
               <div className="col-span-full flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-12 text-center">
                 <LayoutDashboard className="mb-4 h-12 w-12 text-muted-foreground/50" />
