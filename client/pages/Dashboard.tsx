@@ -376,7 +376,7 @@ export default function Dashboard() {
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 {globalQuizzes.map((quiz) => (
-                  <QuizCard key={quiz.id} quiz={quiz} userRole={user.role} navigate={navigate} />
+                  <QuizCard key={quiz.id} quiz={quiz} userRole={user.role} userId={user.id} navigate={navigate} />
                 ))}
               </div>
             </div>
