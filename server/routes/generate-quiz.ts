@@ -95,16 +95,24 @@ Generate ${numQuestions} questions now.`;
     if (!response.ok) {
       const errorText = await response.text();
       console.error("Groq API error:", response.status, response.statusText, errorText);
-      throw new Error(`Groq API error: ${response.status} ${response.statusText} - ${errorText}`);
+      throw new Error(`Groq API error (${response.status}): ${errorText.substring(0, 200)}`);
     }
 
-    const data = await response.json();
+    let data;
+    try {
+      data = await response.json();
+    } catch (jsonError) {
+      const responseText = await response.text();
+      console.error("Failed to parse Groq API response as JSON:", responseText.substring(0, 500));
+      throw new Error(`Groq API returned invalid JSON. Status: ${response.status}. Response: ${responseText.substring(0, 200)}`);
+    }
+
     console.log("Groq API response structure:", {
       hasChoices: !!data.choices,
       choicesLength: data.choices?.length,
       firstChoice: data.choices?.[0],
     });
-    
+
     const content = data.choices?.[0]?.message?.content;
 
     if (!content) {
