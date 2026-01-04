@@ -62,8 +62,9 @@ export default function EditQuiz() {
         setMode(quizData.mode);
         setQuestions(quizData.questions || []);
         setIsPublished(quizData.is_published);
+        setIsGlobal(quizData.is_global || false);
         setPowerUps(quizData.power_ups || []);
-        
+
         // Check if any question has a timer
         const hasTimer = (quizData.questions || []).some((q: Question) => q.timer);
         setEnableTimer(hasTimer);
