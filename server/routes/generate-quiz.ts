@@ -19,23 +19,34 @@ export const handleGenerateQuiz: RequestHandler = async (req, res) => {
       req.body;
 
     if (!topic || !difficulty || !numQuestions || !type) {
-      console.error("Missing required fields:", { topic, difficulty, numQuestions, type });
-      return res.status(400).json({ 
+      console.error("Missing required fields:", {
+        topic,
+        difficulty,
+        numQuestions,
+        type,
+      });
+      return res.status(400).json({
         error: "Missing required fields",
-        details: `Missing: ${!topic ? 'topic ' : ''}${!difficulty ? 'difficulty ' : ''}${!numQuestions ? 'numQuestions ' : ''}${!type ? 'type' : ''}`
+        details: `Missing: ${!topic ? "topic " : ""}${!difficulty ? "difficulty " : ""}${!numQuestions ? "numQuestions " : ""}${!type ? "type" : ""}`,
       });
     }
 
-    console.log(`Generating quiz: ${numQuestions} ${difficulty} questions about "${topic}" (${type})`);
+    console.log(
+      `Generating quiz: ${numQuestions} ${difficulty} questions about "${topic}" (${type})`,
+    );
 
-    // Get GROQ API key from environment - can be GROQ_API_URL or GROQ_API_KEY
-    const groqApiKey =
-      process.env.GROQ_API_KEY ||
-      process.env.GROQ_API_URL ||
-      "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";
+    // Get GROQ API key from environment variables
+    const groqApiKey = process.env.GROQ_API_KEY || process.env.GROQ_API_URL;
 
-    if (!groqApiKey || groqApiKey.startsWith("gsk_YRRT6qfvMU")) {
-      console.warn("Warning: Using default/fallback Groq API key. Set GROQ_API_KEY or GROQ_API_URL environment variable for production.");
+    if (!groqApiKey) {
+      console.error(
+        "GROQ_API_KEY or GROQ_API_URL environment variable is not set",
+      );
+      return res.status(500).json({
+        error: "AI quiz generation is not configured",
+        details:
+          "GROQ_API_KEY or GROQ_API_URL environment variable must be set on the server",
+      });
     }
 
     const prompt = `You are an expert quiz creator. Generate exactly ${numQuestions} high-quality multiple-choice quiz questions about "${topic}" with ${difficulty} difficulty level. The quiz type is ${type}.
@@ -93,22 +104,47 @@ Generate ${numQuestions} questions now.`;
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error("Groq API error:", response.status, response.statusText, errorText);
-      throw new Error(`Groq API error: ${response.status} ${response.statusText} - ${errorText}`);
+      console.error(
+        "Groq API error:",
+        response.status,
+        response.statusText,
+        errorText,
+      );
+      throw new Error(
+        `Groq API error (${response.status}): ${errorText.substring(0, 200)}`,
+      );
     }
 
-    const data = await response.json();
+    let data;
+    try {
+      data = await response.json();
+    } catch (jsonError) {
+      const responseText = await response.text();
+      console.error(
+        "Failed to parse Groq API response as JSON:",
+        responseText.substring(0, 500),
+      );
+      throw new Error(
+        `Groq API returned invalid JSON. Status: ${response.status}. Response: ${responseText.substring(0, 200)}`,
+      );
+    }
+
     console.log("Groq API response structure:", {
       hasChoices: !!data.choices,
       choicesLength: data.choices?.length,
       firstChoice: data.choices?.[0],
     });
-    
+
     const content = data.choices?.[0]?.message?.content;
 
     if (!content) {
-      console.error("No content in AI response:", JSON.stringify(data, null, 2));
-      throw new Error("No content received from AI. Response: " + JSON.stringify(data));
+      console.error(
+        "No content in AI response:",
+        JSON.stringify(data, null, 2),
+      );
+      throw new Error(
+        "No content received from AI. Response: " + JSON.stringify(data),
+      );
     }
 
     // Parse the AI response
@@ -116,27 +152,49 @@ Generate ${numQuestions} questions now.`;
     try {
       // Clean the content - remove markdown code blocks if present
       let cleanedContent = content.trim();
-      
+
       // Remove markdown code blocks
-      cleanedContent = cleanedContent.replace(/```json\s*/g, '').replace(/```\s*/g, '');
-      
+      cleanedContent = cleanedContent
+        .replace(/```json\s*/g, "")
+        .replace(/```\s*/g, "");
+
       // Try to extract JSON array from the response
       const jsonMatch = cleanedContent.match(/\[[\s\S]*\]/);
       if (jsonMatch) {
-        questions = JSON.parse(jsonMatch[0]);
+        try {
+          questions = JSON.parse(jsonMatch[0]);
+        } catch (e) {
+          console.error(
+            "Failed to parse extracted JSON:",
+            jsonMatch[0].substring(0, 500),
+          );
+          throw e;
+        }
       } else {
         // Try parsing the whole content
-        questions = JSON.parse(cleanedContent);
+        try {
+          questions = JSON.parse(cleanedContent);
+        } catch (e) {
+          console.error(
+            "Failed to parse full content:",
+            cleanedContent.substring(0, 500),
+          );
+          throw new Error(
+            `Could not find valid JSON in AI response. Content starts with: ${cleanedContent.substring(0, 100)}`,
+          );
+        }
       }
-      
+
       // Validate it's an array
       if (!Array.isArray(questions)) {
-        throw new Error("AI response is not an array");
+        throw new Error("AI response is not an array of questions");
       }
     } catch (parseError) {
-      console.error("Failed to parse AI response:", content);
+      console.error("Failed to parse AI response:", content.substring(0, 500));
       console.error("Parse error:", parseError);
-      throw new Error(`Invalid response format from AI: ${parseError instanceof Error ? parseError.message : 'Unknown error'}`);
+      throw new Error(
+        `Invalid response format from AI: ${parseError instanceof Error ? parseError.message : "Unknown error"}`,
+      );
     }
 
     // Validate and format questions
@@ -144,59 +202,74 @@ Generate ${numQuestions} questions now.`;
       .filter((q) => q && q.text) // Filter out invalid questions
       .map((q, index) => {
         const questionText = q.text || `Question ${index + 1} about ${topic}`;
-        const options = Array.isArray(q.options) && q.options.length === 4
-          ? q.options.filter(opt => opt && opt.trim() !== "") // Filter out empty options
-          : ["Option A", "Option B", "Option C", "Option D"];
-        
+        const options =
+          Array.isArray(q.options) && q.options.length === 4
+            ? q.options.filter((opt) => opt && opt.trim() !== "") // Filter out empty options
+            : ["Option A", "Option B", "Option C", "Option D"];
+
         // Ensure we have 4 options
         while (options.length < 4) {
           options.push(`Option ${String.fromCharCode(65 + options.length)}`);
         }
-        
+
         // Convert letter-based correctAnswer (A, B, C, D) to actual option text
         let correctAnswer = q.correctAnswer || "A";
-        if (typeof correctAnswer === "string" && /^[A-D]$/i.test(correctAnswer)) {
+        if (
+          typeof correctAnswer === "string" &&
+          /^[A-D]$/i.test(correctAnswer)
+        ) {
           const letterIndex = correctAnswer.toUpperCase().charCodeAt(0) - 65; // A=0, B=1, C=2, D=3
-          if (letterIndex >= 0 && letterIndex < options.length && options[letterIndex]) {
+          if (
+            letterIndex >= 0 &&
+            letterIndex < options.length &&
+            options[letterIndex]
+          ) {
             correctAnswer = options[letterIndex];
           } else {
             correctAnswer = options[0] || "Option A";
           }
         }
-        
+
         return {
           id: q.id || Math.random().toString(36).substr(2, 9),
           type: (q.type || "mcq") as QuestionType,
           text: questionText,
           options: options.slice(0, 4), // Ensure exactly 4 options
           correctAnswer: correctAnswer || options[0] || "Option A",
-          points: q.points || (difficulty === "easy" ? 1 : difficulty === "medium" ? 2 : 3),
+          points:
+            q.points ||
+            (difficulty === "easy" ? 1 : difficulty === "medium" ? 2 : 3),
           negativeMarking: q.negativeMarking || 0,
           difficulty: q.difficulty || difficulty,
         };
       });
-    
+
     // Ensure we have the requested number of questions
     if (formattedQuestions.length === 0) {
       throw new Error("No valid questions were generated from the AI response");
     }
-    
+
     if (formattedQuestions.length < numQuestions) {
-      console.warn(`Generated ${formattedQuestions.length} questions, requested ${numQuestions}`);
+      console.warn(
+        `Generated ${formattedQuestions.length} questions, requested ${numQuestions}`,
+      );
     }
 
-    console.log(`Successfully generated ${formattedQuestions.length} questions`);
+    console.log(
+      `Successfully generated ${formattedQuestions.length} questions`,
+    );
     res.json(formattedQuestions);
   } catch (error) {
     console.error("Error in generate-quiz endpoint:", error);
-    const errorMessage = error instanceof Error ? error.message : "Unknown error occurred";
+    const errorMessage =
+      error instanceof Error ? error.message : "Unknown error occurred";
     console.error("Error details:", {
       message: errorMessage,
       stack: error instanceof Error ? error.stack : undefined,
     });
-    res.status(500).json({ 
+    res.status(500).json({
       error: "Failed to generate quiz questions",
-      details: errorMessage 
+      details: errorMessage,
     });
   }
 };
