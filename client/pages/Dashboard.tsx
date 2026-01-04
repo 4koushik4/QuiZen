@@ -367,6 +367,20 @@ export default function Dashboard() {
               </div>
             )}
           </div>
+
+          {/* Global Quizzes Section - Only for Students */}
+          {user.role === "student" && globalQuizzes.length > 0 && (
+            <div className="space-y-4 mt-8 lg:mt-0 lg:col-span-2">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xl font-semibold">Global Quizzes</h2>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {globalQuizzes.map((quiz) => (
+                  <QuizCard key={quiz.id} quiz={quiz} userRole={user.role} navigate={navigate} />
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Sidebar: Role-specific activity */}
