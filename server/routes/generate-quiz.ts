@@ -28,14 +28,15 @@ export const handleGenerateQuiz: RequestHandler = async (req, res) => {
 
     console.log(`Generating quiz: ${numQuestions} ${difficulty} questions about "${topic}" (${type})`);
 
-    // Get GROQ API key from environment - can be GROQ_API_URL or GROQ_API_KEY
-    const groqApiKey =
-      process.env.GROQ_API_KEY ||
-      process.env.GROQ_API_URL ||
-      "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";
+    // Get GROQ API key from environment variables
+    const groqApiKey = process.env.GROQ_API_KEY || process.env.GROQ_API_URL;
 
-    if (!groqApiKey || groqApiKey.startsWith("gsk_YRRT6qfvMU")) {
-      console.warn("Warning: Using default/fallback Groq API key. Set GROQ_API_KEY or GROQ_API_URL environment variable for production.");
+    if (!groqApiKey) {
+      console.error("GROQ_API_KEY or GROQ_API_URL environment variable is not set");
+      return res.status(500).json({
+        error: "AI quiz generation is not configured",
+        details: "GROQ_API_KEY or GROQ_API_URL environment variable must be set on the server"
+      });
     }
 
     const prompt = `You are an expert quiz creator. Generate exactly ${numQuestions} high-quality multiple-choice quiz questions about "${topic}" with ${difficulty} difficulty level. The quiz type is ${type}.
