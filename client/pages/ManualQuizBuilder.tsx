@@ -77,6 +77,7 @@ export default function ManualQuizBuilder() {
         creator_id: user.id,
         questions,
         is_published: isPublished,
+        is_global: isGlobal,
         code: Math.random().toString(36).substr(2, 6).toUpperCase(),
         created_at: new Date().toISOString(),
         power_ups: powerUps,
