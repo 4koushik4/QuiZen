@@ -50,6 +50,7 @@ export default function QuizSubmissions() {
   const [searchTerm, setSearchTerm] = useState("");
   const [isStopped, setIsStopped] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isTogglingGlobal, setIsTogglingGlobal] = useState(false);
 
   useEffect(() => {
     const fetchData = async () => {
