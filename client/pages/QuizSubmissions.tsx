@@ -389,37 +389,54 @@ export default function QuizSubmissions() {
               </p>
             </div>
           </div>
-          <div className="flex gap-2">
-            <Button variant="outline" asChild>
-              <Link to={`/edit/${quiz.id}`}>Edit Quiz</Link>
-            </Button>
-            <Button
-              variant="outline"
-              onClick={isStopped ? handleRestartQuiz : handleStopQuiz}
-              className="gap-2"
-            >
-              {isStopped ? (
-                <>
-                  <Play className="h-4 w-4" />
-                  Restart Quiz
-                </>
-              ) : (
-                <>
-                  <Pause className="h-4 w-4" />
-                  Stop Quiz
-                </>
-              )}
-            </Button>
+          <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
+            <div className="flex gap-2">
+              <Button variant="outline" asChild>
+                <Link to={`/edit/${quiz.id}`}>Edit Quiz</Link>
+              </Button>
+              <Button
+                variant="outline"
+                onClick={isStopped ? handleRestartQuiz : handleStopQuiz}
+                className="gap-2"
+              >
+                {isStopped ? (
+                  <>
+                    <Play className="h-4 w-4" />
+                    Restart Quiz
+                  </>
+                ) : (
+                  <>
+                    <Pause className="h-4 w-4" />
+                    Stop Quiz
+                  </>
+                )}
+              </Button>
 
-            <Button
-              variant="destructive"
-              onClick={handleDeleteQuiz}
-              disabled={isDeleting}
-              className="gap-2"
-            >
-              <Trash2 className="h-4 w-4" />
-              {isDeleting ? "Deleting..." : "Delete"}
-            </Button>
+              <Button
+                variant="destructive"
+                onClick={handleDeleteQuiz}
+                disabled={isDeleting}
+                className="gap-2"
+              >
+                <Trash2 className="h-4 w-4" />
+                {isDeleting ? "Deleting..." : "Delete"}
+              </Button>
+            </div>
+
+            <div className="flex items-center gap-3 rounded-lg border p-3 bg-muted/50">
+              <Globe className="h-4 w-4 text-primary" />
+              <div className="flex items-center gap-2">
+                <Label htmlFor="global-toggle" className="font-medium cursor-pointer">
+                  Global Quiz
+                </Label>
+                <Switch
+                  id="global-toggle"
+                  checked={quiz.isGlobal || false}
+                  onCheckedChange={handleToggleGlobal}
+                  disabled={isTogglingGlobal}
+                />
+              </div>
+            </div>
           </div>
         </div>
 
