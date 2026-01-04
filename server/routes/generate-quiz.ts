@@ -113,25 +113,42 @@ Generate ${numQuestions} questions now.`;
         "Groq API error:",
         response.status,
         response.statusText,
-        errorText,
+        errorText.substring(0, 500),
       );
       throw new Error(
-        `Groq API error (${response.status}): ${errorText.substring(0, 200)}`,
+        `Groq API error (${response.status} ${response.statusText}): ${errorText.substring(0, 300)}`,
       );
     }
 
     let data;
+    const contentType = response.headers.get("content-type");
+
     try {
+      // Verify content-type is JSON before parsing
+      if (!contentType?.includes("application/json")) {
+        const responseText = await response.text();
+        console.error(
+          `Expected JSON response from Groq, but got ${contentType || "unknown content-type"}:`,
+          responseText.substring(0, 500),
+        );
+        throw new Error(
+          `Groq API returned ${contentType || "non-JSON"} content instead of JSON. This typically indicates a server error or rate limiting.`,
+        );
+      }
+
       data = await response.json();
     } catch (jsonError) {
-      const responseText = await response.text();
-      console.error(
-        "Failed to parse Groq API response as JSON:",
-        responseText.substring(0, 500),
-      );
-      throw new Error(
-        `Groq API returned invalid JSON. Status: ${response.status}. Response: ${responseText.substring(0, 200)}`,
-      );
+      if (jsonError instanceof SyntaxError) {
+        console.error(
+          "Failed to parse Groq API response as JSON - SyntaxError:",
+          jsonError.message,
+        );
+        throw new Error(
+          `Groq API returned invalid JSON: ${jsonError.message}. The API may be experiencing issues.`,
+        );
+      }
+      // Re-throw non-parse errors
+      throw jsonError;
     }
 
     console.log("Groq API response structure:", {
