@@ -90,6 +90,7 @@ export default function Dashboard() {
               questions: q.questions || [],
               creatorId: q.creator_id,
               isPublished: q.is_published,
+              isGlobal: q.is_global ?? false,
               createdAt: q.created_at,
             })),
           );
