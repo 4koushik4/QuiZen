@@ -24,7 +24,10 @@ import {
   Pause,
   Play,
   Trash2,
+  Globe,
 } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import {
   Table,
   TableBody,
@@ -47,6 +50,7 @@ export default function QuizSubmissions() {
   const [searchTerm, setSearchTerm] = useState("");
   const [isStopped, setIsStopped] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isTogglingGlobal, setIsTogglingGlobal] = useState(false);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -68,6 +72,7 @@ export default function QuizSubmissions() {
             creatorId: quizData.creator_id,
             isPublished: quizData.is_published,
             isActive: quizData.is_active ?? true,
+            isGlobal: quizData.is_global ?? false,
             createdAt: quizData.created_at,
             powerUps: quizData.power_ups || [],
           };
@@ -305,6 +310,43 @@ export default function QuizSubmissions() {
     }
   };
 
+  const handleToggleGlobal = async () => {
+    if (!quiz?.id) return;
+
+    const newGlobalStatus = !quiz.isGlobal;
+
+    // Instant UI update
+    setQuiz((prev) => (prev ? { ...prev, isGlobal: newGlobalStatus } : prev));
+
+    setIsTogglingGlobal(true);
+    try {
+      const { error } = await supabase
+        .from("quizzes")
+        .update({ is_global: newGlobalStatus })
+        .eq("id", quiz.id);
+
+      if (error) {
+        throw error;
+      }
+
+      toast.success(
+        newGlobalStatus
+          ? "Quiz is now global - visible to all students"
+          : "Quiz is now private - requires a code to access",
+      );
+    } catch (error) {
+      // Rollback on error
+      setQuiz((prev) =>
+        prev ? { ...prev, isGlobal: !newGlobalStatus } : prev,
+      );
+
+      console.error("Toggle global failed:", error);
+      toast.error("Failed to update global status");
+    } finally {
+      setIsTogglingGlobal(false);
+    }
+  };
+
   const filteredSubmissions = submissions.filter((submission) =>
     (submission.userName || "")
       .toLowerCase()
@@ -349,37 +391,57 @@ export default function QuizSubmissions() {
               </p>
             </div>
           </div>
-          <div className="flex gap-2">
-            <Button variant="outline" asChild>
-              <Link to={`/edit/${quiz.id}`}>Edit Quiz</Link>
-            </Button>
-            <Button
-              variant="outline"
-              onClick={isStopped ? handleRestartQuiz : handleStopQuiz}
-              className="gap-2"
-            >
-              {isStopped ? (
-                <>
-                  <Play className="h-4 w-4" />
-                  Restart Quiz
-                </>
-              ) : (
-                <>
-                  <Pause className="h-4 w-4" />
-                  Stop Quiz
-                </>
-              )}
-            </Button>
+          <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
+            <div className="flex gap-2">
+              <Button variant="outline" asChild>
+                <Link to={`/edit/${quiz.id}`}>Edit Quiz</Link>
+              </Button>
+              <Button
+                variant="outline"
+                onClick={isStopped ? handleRestartQuiz : handleStopQuiz}
+                className="gap-2"
+              >
+                {isStopped ? (
+                  <>
+                    <Play className="h-4 w-4" />
+                    Restart Quiz
+                  </>
+                ) : (
+                  <>
+                    <Pause className="h-4 w-4" />
+                    Stop Quiz
+                  </>
+                )}
+              </Button>
 
-            <Button
-              variant="destructive"
-              onClick={handleDeleteQuiz}
-              disabled={isDeleting}
-              className="gap-2"
-            >
-              <Trash2 className="h-4 w-4" />
-              {isDeleting ? "Deleting..." : "Delete"}
-            </Button>
+              <Button
+                variant="destructive"
+                onClick={handleDeleteQuiz}
+                disabled={isDeleting}
+                className="gap-2"
+              >
+                <Trash2 className="h-4 w-4" />
+                {isDeleting ? "Deleting..." : "Delete"}
+              </Button>
+            </div>
+
+            <div className="flex items-center gap-3 rounded-lg border p-3 bg-muted/50">
+              <Globe className="h-4 w-4 text-primary" />
+              <div className="flex items-center gap-2">
+                <Label
+                  htmlFor="global-toggle"
+                  className="font-medium cursor-pointer"
+                >
+                  Global Quiz
+                </Label>
+                <Switch
+                  id="global-toggle"
+                  checked={quiz.isGlobal || false}
+                  onCheckedChange={handleToggleGlobal}
+                  disabled={isTogglingGlobal}
+                />
+              </div>
+            </div>
           </div>
         </div>
 

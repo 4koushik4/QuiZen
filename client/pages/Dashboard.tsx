@@ -32,6 +32,7 @@ export default function Dashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [quizzes, setQuizzes] = useState<Quiz[]>([]);
+  const [globalQuizzes, setGlobalQuizzes] = useState<Quiz[]>([]);
   const [attempts, setAttempts] = useState<Attempt[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -63,22 +64,28 @@ export default function Dashboard() {
           supabase
             .from("quizzes")
             // avoid selecting related rows here to prevent RLS recursion
-            .select("id,title,description,type,code,is_published,creator_id,created_at")
+            .select(
+              "id,title,description,type,code,is_published,is_global,creator_id,created_at",
+            )
             .eq("creator_id", user.id),
         );
 
         if (quizError) console.error("Error fetching quizzes:", quizError);
         console.debug("Fetched quizzes:", quizData);
 
-        const { data: attemptData, error: attemptError } = await fetchWithTimeout(
-          supabase
-            .from("attempts")
-            // don't request the related `quizzes` row here to avoid RLS recursion
-            .select("id,quiz_id,user_id,user_name,score,total_points,time_taken,completed_at")
-            .eq("user_id", user.id),
-        );
+        const { data: attemptData, error: attemptError } =
+          await fetchWithTimeout(
+            supabase
+              .from("attempts")
+              // don't request the related `quizzes` row here to avoid RLS recursion
+              .select(
+                "id,quiz_id,user_id,user_name,score,total_points,time_taken,completed_at",
+              )
+              .eq("user_id", user.id),
+          );
 
-        if (attemptError) console.error("Error fetching attempts:", attemptError);
+        if (attemptError)
+          console.error("Error fetching attempts:", attemptError);
         console.debug("Fetched attempts:", attemptData);
 
         if (!mounted) return;
@@ -90,6 +97,7 @@ export default function Dashboard() {
               questions: q.questions || [],
               creatorId: q.creator_id,
               isPublished: q.is_published,
+              isGlobal: q.is_global ?? false,
               createdAt: q.created_at,
             })),
           );
@@ -107,6 +115,39 @@ export default function Dashboard() {
               completedAt: a.completed_at,
             })),
           );
+        }
+
+        // Fetch global quizzes for students
+        if (user.role === "student") {
+          const { data: globalData, error: globalError } =
+            await fetchWithTimeout(
+              supabase
+                .from("quizzes")
+                .select(
+                  "id,title,description,type,code,is_published,is_global,creator_id,created_at",
+                )
+                .eq("is_global", true)
+                .eq("is_active", true)
+                .eq("is_published", true),
+            );
+
+          if (globalError)
+            console.error("Error fetching global quizzes:", globalError);
+
+          if (!mounted) return;
+
+          if (globalData) {
+            setGlobalQuizzes(
+              globalData.map((q: any) => ({
+                ...q,
+                questions: q.questions || [],
+                creatorId: q.creator_id,
+                isPublished: q.is_published,
+                isGlobal: q.is_global ?? true,
+                createdAt: q.created_at,
+              })),
+            );
+          }
         }
       } catch (error) {
         console.error("Error fetching dashboard data:", error);
@@ -149,7 +190,7 @@ export default function Dashboard() {
       student: "Keep learning and improving your skills!",
       teacher: "Manage and create quizzes for your students.",
       official: "Oversee all quizzes and maintain quality standards.",
-      admin: "Full system administration and management."
+      admin: "Full system administration and management.",
     };
     return greetings[user.role] || "Welcome to QuiZen!";
   };
@@ -159,7 +200,7 @@ export default function Dashboard() {
       student: <GraduationCap className="h-12 w-12 text-blue-500" />,
       teacher: <UserIcon className="h-12 w-12 text-green-500" />,
       official: <Briefcase className="h-12 w-12 text-purple-500" />,
-      admin: <BarChart3 className="h-12 w-12 text-orange-500" />
+      admin: <BarChart3 className="h-12 w-12 text-orange-500" />,
     };
     return icons[user.role];
   };
@@ -171,12 +212,12 @@ export default function Dashboard() {
           <h1 className="text-3xl font-bold tracking-tight">
             Welcome back, {user.name}!
           </h1>
-          <p className="text-muted-foreground mt-2">
-            {getRoleGreeting()}
-          </p>
+          <p className="text-muted-foreground mt-2">{getRoleGreeting()}</p>
         </div>
         <div className="flex gap-2">
-          {(user.role === "teacher" || user.role === "official" || user.role === "admin") && (
+          {(user.role === "teacher" ||
+            user.role === "official" ||
+            user.role === "admin") && (
             <Button asChild>
               <Link to="/create">
                 <Plus className="mr-2 h-4 w-4" /> Create Quiz
@@ -209,7 +250,7 @@ export default function Dashboard() {
               title="Average Score"
               value={
                 attempts.length > 0
-                  ? `${Math.round((attempts.reduce((acc, a) => acc + (a.score / a.totalPoints), 0) / attempts.length) * 100)}%`
+                  ? `${Math.round((attempts.reduce((acc, a) => acc + a.score / a.totalPoints, 0) / attempts.length) * 100)}%`
                   : "N/A"
               }
               icon={<BarChart3 className="h-5 w-5 text-green-500" />}
@@ -218,7 +259,7 @@ export default function Dashboard() {
               title="Best Score"
               value={
                 attempts.length > 0
-                  ? `${Math.round((Math.max(...attempts.map(a => (a.score / a.totalPoints) * 100))))}%`
+                  ? `${Math.round(Math.max(...attempts.map((a) => (a.score / a.totalPoints) * 100)))}%`
                   : "N/A"
               }
               icon={<CheckCircle2 className="h-5 w-5 text-purple-500" />}
@@ -256,7 +297,7 @@ export default function Dashboard() {
             />
             <StatsCard
               title="Published Quizzes"
-              value={quizzes.filter(q => q.isPublished).length}
+              value={quizzes.filter((q) => q.isPublished).length}
               icon={<Clock className="h-5 w-5 text-orange-500" />}
             />
           </>
@@ -274,7 +315,7 @@ export default function Dashboard() {
             />
             <StatsCard
               title="Active Users"
-              value={new Set(attempts.map(a => a.user_id)).size}
+              value={new Set(attempts.map((a) => a.user_id)).size}
               icon={<BarChart3 className="h-5 w-5 text-purple-500" />}
             />
             <StatsCard
@@ -294,8 +335,8 @@ export default function Dashboard() {
               {user.role === "student"
                 ? "Recent Quizzes"
                 : user.role === "teacher"
-                ? "My Quizzes"
-                : "All Quizzes"}
+                  ? "My Quizzes"
+                  : "All Quizzes"}
             </h2>
             <Button variant="ghost" size="sm" className="text-primary">
               View All
@@ -304,7 +345,15 @@ export default function Dashboard() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             {quizzes.length > 0 ? (
-              quizzes.map((quiz) => <QuizCard key={quiz.id} quiz={quiz} userRole={user.role} navigate={navigate} />)
+              quizzes.map((quiz) => (
+                <QuizCard
+                  key={quiz.id}
+                  quiz={quiz}
+                  userRole={user.role}
+                  userId={user.id}
+                  navigate={navigate}
+                />
+              ))
             ) : (
               <div className="col-span-full flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-12 text-center">
                 <LayoutDashboard className="mb-4 h-12 w-12 text-muted-foreground/50" />
@@ -317,25 +366,45 @@ export default function Dashboard() {
                   {user.role === "student"
                     ? "Browse and join quizzes created by teachers to test your knowledge."
                     : user.role === "teacher"
-                    ? "Create engaging quizzes for your students and track their progress."
-                    : "Manage all quizzes across the platform and maintain quality."}
+                      ? "Create engaging quizzes for your students and track their progress."
+                      : "Manage all quizzes across the platform and maintain quality."}
                 </p>
                 <Button asChild variant="outline">
-                  <Link to={
-                    user.role === "student"
-                      ? "/join"
-                      : user.role === "teacher"
-                      ? "/create"
-                      : "/create"
-                  }>
-                    {user.role === "student"
-                      ? "Browse Quizzes"
-                      : "Create Quiz"}
+                  <Link
+                    to={
+                      user.role === "student"
+                        ? "/join"
+                        : user.role === "teacher"
+                          ? "/create"
+                          : "/create"
+                    }
+                  >
+                    {user.role === "student" ? "Browse Quizzes" : "Create Quiz"}
                   </Link>
                 </Button>
               </div>
             )}
           </div>
+
+          {/* Global Quizzes Section - Only for Students */}
+          {user.role === "student" && globalQuizzes.length > 0 && (
+            <div className="space-y-4 mt-8 lg:mt-0 lg:col-span-2">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xl font-semibold">Global Quizzes</h2>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {globalQuizzes.map((quiz) => (
+                  <QuizCard
+                    key={quiz.id}
+                    quiz={quiz}
+                    userRole={user.role}
+                    userId={user.id}
+                    navigate={navigate}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Sidebar: Role-specific activity */}
@@ -345,8 +414,8 @@ export default function Dashboard() {
               {user.role === "student"
                 ? "Recent Results"
                 : user.role === "teacher"
-                ? "Student Submissions"
-                : "Recent Activity"}
+                  ? "Student Submissions"
+                  : "Recent Activity"}
             </h2>
           </div>
 
@@ -407,30 +476,54 @@ export default function Dashboard() {
             <CardContent className="space-y-2">
               {user.role === "student" && (
                 <>
-                  <Button variant="outline" className="w-full justify-start" asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start"
+                    asChild
+                  >
                     <Link to="/join">Browse Quizzes</Link>
                   </Button>
-                  <Button variant="outline" className="w-full justify-start" asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start"
+                    asChild
+                  >
                     <Link to="/reports">View Reports</Link>
                   </Button>
                 </>
               )}
               {user.role === "teacher" && (
                 <>
-                  <Button variant="outline" className="w-full justify-start" asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start"
+                    asChild
+                  >
                     <Link to="/create">Create New Quiz</Link>
                   </Button>
-                  <Button variant="outline" className="w-full justify-start" asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start"
+                    asChild
+                  >
                     <Link to="/reports">View Analytics</Link>
                   </Button>
                 </>
               )}
               {user.role === "official" && (
                 <>
-                  <Button variant="outline" className="w-full justify-start" asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start"
+                    asChild
+                  >
                     <Link to="/reports">Dashboard</Link>
                   </Button>
-                  <Button variant="outline" className="w-full justify-start" asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start"
+                    asChild
+                  >
                     <Link to="/reports">User Management</Link>
                   </Button>
                 </>
@@ -468,35 +561,66 @@ function StatsCard({
 function QuizCard({
   quiz,
   userRole,
-  navigate
+  userId,
+  navigate,
 }: {
   quiz: Quiz;
   userRole: string;
+  userId: string;
   navigate: ReturnType<typeof useNavigate>;
 }) {
   const isTeacher = userRole === "teacher";
   const isOfficialOrAdmin = userRole === "official" || userRole === "admin";
   const isStudent = userRole === "student";
+  const isCreator = quiz.creatorId === userId;
+
+  const handleNavigationToSubmissions = () => {
+    navigate(`/quiz/${quiz.id}/submissions`);
+  };
+
+  const handleNavigationToQuiz = () => {
+    navigate(`/quiz/${quiz.id}`);
+  };
 
   const handleNavigation = () => {
-    // For teachers, officials, admins and students, show submissions view
-    if (isTeacher || isOfficialOrAdmin || isStudent) {
-      navigate(`/quiz/${quiz.id}/submissions`);
+    // Creators can see submissions
+    if (isCreator) {
+      handleNavigationToSubmissions();
+    } else if (isTeacher || isOfficialOrAdmin) {
+      // Teachers/officials/admins can see submissions if they created it
+      handleNavigationToSubmissions();
     } else {
-      navigate(`/quiz/${quiz.id}`);
+      // Students see the quiz player
+      handleNavigationToQuiz();
     }
   };
 
   return (
     <Card
       className="group hover:border-primary transition-colors cursor-pointer"
-      onClick={handleNavigation}
+      onClick={() => {
+        if (isCreator || isTeacher || isOfficialOrAdmin) {
+          handleNavigationToSubmissions();
+        } else {
+          handleNavigationToQuiz();
+        }
+      }}
     >
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between mb-2">
-          <Badge variant="secondary" className="capitalize">
-            {quiz.type}
-          </Badge>
+          <div className="flex items-center gap-2">
+            <Badge variant="secondary" className="capitalize">
+              {quiz.type}
+            </Badge>
+            {quiz.isGlobal && (
+              <Badge
+                variant="default"
+                className="bg-green-600 hover:bg-green-700"
+              >
+                GLOBAL
+              </Badge>
+            )}
+          </div>
           {quiz.code && (
             <span className="text-xs font-mono font-bold text-muted-foreground">
               {quiz.code}
@@ -522,10 +646,19 @@ function QuizCard({
             className="h-8 px-2 text-primary"
             onClick={(e) => {
               e.stopPropagation();
-              handleNavigation();
+              if (isCreator || isTeacher || isOfficialOrAdmin) {
+                handleNavigationToSubmissions();
+              } else {
+                handleNavigationToQuiz();
+              }
             }}
           >
-            {(isTeacher || isOfficialOrAdmin || isStudent) ? "View Submissions" : "Start"} <ArrowRight className="ml-1 h-3 w-3" />
+            {isCreator
+              ? "View Submissions"
+              : isTeacher || isOfficialOrAdmin
+                ? "View Submissions"
+                : "Take Quiz"}{" "}
+            <ArrowRight className="ml-1 h-3 w-3" />
           </Button>
         </div>
       </CardContent>

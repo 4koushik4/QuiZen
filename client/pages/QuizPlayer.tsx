@@ -64,6 +64,7 @@ export default function QuizPlayer() {
           creatorId: data.creator_id,
           isPublished: data.is_published,
           isActive: data.is_active ?? true,
+          isGlobal: data.is_global ?? false,
           createdAt: data.created_at,
           powerUps: data.power_ups || [],
         };
@@ -100,8 +101,13 @@ export default function QuizPlayer() {
           isParticipant = !!participant;
         }
 
-        // ❌ Block ONLY if user has no relation
-        if (!isCreator && !isParticipant && !mappedQuiz.isPublished) {
+        // ❌ Block ONLY if quiz is not global AND user has no relation AND quiz is not published
+        if (
+          !mappedQuiz.isGlobal &&
+          !isCreator &&
+          !isParticipant &&
+          !mappedQuiz.isPublished
+        ) {
           toast.error("Quiz is not accepting responses");
           navigate("/");
           return;

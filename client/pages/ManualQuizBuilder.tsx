@@ -5,9 +5,23 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Question, Quiz, QuizType, QuizMode, PowerUpConfig } from "@shared/api";
-import { Plus, Save, Trash2, GripVertical, ChevronDown, ChevronUp, Clock } from "lucide-react";
+import {
+  Plus,
+  Save,
+  Trash2,
+  GripVertical,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+} from "lucide-react";
 import { QuestionEditor } from "@/components/quiz/QuestionEditor";
 import { PowerUpSelector } from "@/components/quiz/PowerUpSelector";
 import { toast } from "sonner";
@@ -26,6 +40,7 @@ export default function ManualQuizBuilder() {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [enableTimer, setEnableTimer] = useState(false);
+  const [isGlobal, setIsGlobal] = useState(false);
   const [powerUps, setPowerUps] = useState<PowerUpConfig[]>([]);
 
   const addQuestion = () => {
@@ -76,15 +91,18 @@ export default function ManualQuizBuilder() {
         creator_id: user.id,
         questions,
         is_published: isPublished,
+        is_global: isGlobal,
         code: Math.random().toString(36).substr(2, 6).toUpperCase(),
         created_at: new Date().toISOString(),
         power_ups: powerUps,
       };
 
-      const { error } = await supabase.from('quizzes').insert([quizData]);
+      const { error } = await supabase.from("quizzes").insert([quizData]);
       if (error) throw error;
 
-      toast.success(isPublished ? "Quiz published successfully!" : "Quiz saved as draft!");
+      toast.success(
+        isPublished ? "Quiz published successfully!" : "Quiz saved as draft!",
+      );
       navigate("/dashboard");
     } catch (error: any) {
       toast.error("Failed to save quiz: " + error.message);
@@ -99,7 +117,11 @@ export default function ManualQuizBuilder() {
         <div className="mb-8 flex items-center justify-between">
           <h1 className="text-3xl font-bold">Manual Quiz Builder</h1>
           <div className="flex gap-2">
-            <Button variant="outline" onClick={() => handleSave(false)} disabled={isSaving}>
+            <Button
+              variant="outline"
+              onClick={() => handleSave(false)}
+              disabled={isSaving}
+            >
               Save Draft
             </Button>
             <Button onClick={() => handleSave(true)} disabled={isSaving}>
@@ -117,18 +139,18 @@ export default function ManualQuizBuilder() {
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="title">Quiz Title</Label>
-                <Input 
-                  id="title" 
-                  placeholder="e.g., React Fundamentals" 
+                <Input
+                  id="title"
+                  placeholder="e.g., React Fundamentals"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                 />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="description">Description</Label>
-                <Textarea 
-                  id="description" 
-                  placeholder="What is this quiz about?" 
+                <Textarea
+                  id="description"
+                  placeholder="What is this quiz about?"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                 />
@@ -136,7 +158,10 @@ export default function ManualQuizBuilder() {
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Quiz Type</Label>
-                  <Select value={type} onValueChange={(v) => setType(v as QuizType)}>
+                  <Select
+                    value={type}
+                    onValueChange={(v) => setType(v as QuizType)}
+                  >
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
@@ -149,7 +174,10 @@ export default function ManualQuizBuilder() {
                 </div>
                 <div className="space-y-2">
                   <Label>Mode</Label>
-                  <Select value={mode} onValueChange={(v) => setMode(v as QuizMode)}>
+                  <Select
+                    value={mode}
+                    onValueChange={(v) => setMode(v as QuizMode)}
+                  >
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
@@ -166,10 +194,28 @@ export default function ManualQuizBuilder() {
                   <Clock className="h-5 w-5 text-primary" />
                   <div>
                     <p className="font-medium">Enable Timer for Questions</p>
-                    <p className="text-sm text-muted-foreground">Set time limits (minimum 30 seconds) for each question. Questions auto-advance when time expires.</p>
+                    <p className="text-sm text-muted-foreground">
+                      Set time limits (minimum 30 seconds) for each question.
+                      Questions auto-advance when time expires.
+                    </p>
                   </div>
                 </div>
-                <Switch checked={enableTimer} onCheckedChange={setEnableTimer} />
+                <Switch
+                  checked={enableTimer}
+                  onCheckedChange={setEnableTimer}
+                />
+              </div>
+
+              <div className="flex items-center justify-between rounded-lg border p-4 bg-muted/50">
+                <div className="flex items-center gap-3">
+                  <div>
+                    <p className="font-medium">Make this Quiz Global</p>
+                    <p className="text-sm text-muted-foreground">
+                      Visible to everyone automatically. No quiz code needed.
+                    </p>
+                  </div>
+                </div>
+                <Switch checked={isGlobal} onCheckedChange={setIsGlobal} />
               </div>
             </CardContent>
           </Card>
@@ -180,7 +226,9 @@ export default function ManualQuizBuilder() {
           {/* Questions List */}
           <div className="space-y-6">
             <div className="flex items-center justify-between">
-              <h2 className="text-xl font-semibold">Questions ({questions.length})</h2>
+              <h2 className="text-xl font-semibold">
+                Questions ({questions.length})
+              </h2>
               <Button onClick={addQuestion} size="sm" className="gap-2">
                 <Plus className="h-4 w-4" /> Add Question
               </Button>
@@ -213,7 +261,11 @@ export default function ManualQuizBuilder() {
             )}
 
             {questions.length > 0 && (
-              <Button onClick={addQuestion} variant="outline" className="w-full border-dashed py-8">
+              <Button
+                onClick={addQuestion}
+                variant="outline"
+                className="w-full border-dashed py-8"
+              >
                 <Plus className="mr-2 h-4 w-4" /> Add Another Question
               </Button>
             )}
