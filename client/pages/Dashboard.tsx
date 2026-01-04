@@ -550,7 +550,13 @@ function QuizCard({
   return (
     <Card
       className="group hover:border-primary transition-colors cursor-pointer"
-      onClick={handleNavigation}
+      onClick={() => {
+        if (isCreator || isTeacher || isOfficialOrAdmin) {
+          handleNavigationToSubmissions();
+        } else {
+          handleNavigationToQuiz();
+        }
+      }}
     >
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between mb-2">
