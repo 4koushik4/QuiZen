@@ -513,22 +513,37 @@ function StatsCard({
 function QuizCard({
   quiz,
   userRole,
+  userId,
   navigate
 }: {
   quiz: Quiz;
   userRole: string;
+  userId: string;
   navigate: ReturnType<typeof useNavigate>;
 }) {
   const isTeacher = userRole === "teacher";
   const isOfficialOrAdmin = userRole === "official" || userRole === "admin";
   const isStudent = userRole === "student";
+  const isCreator = quiz.creatorId === userId;
+
+  const handleNavigationToSubmissions = () => {
+    navigate(`/quiz/${quiz.id}/submissions`);
+  };
+
+  const handleNavigationToQuiz = () => {
+    navigate(`/quiz/${quiz.id}`);
+  };
 
   const handleNavigation = () => {
-    // For teachers, officials, admins and students, show submissions view
-    if (isTeacher || isOfficialOrAdmin || isStudent) {
-      navigate(`/quiz/${quiz.id}/submissions`);
+    // Creators can see submissions
+    if (isCreator) {
+      handleNavigationToSubmissions();
+    } else if (isTeacher || isOfficialOrAdmin) {
+      // Teachers/officials/admins can see submissions if they created it
+      handleNavigationToSubmissions();
     } else {
-      navigate(`/quiz/${quiz.id}`);
+      // Students see the quiz player
+      handleNavigationToQuiz();
     }
   };
 
