@@ -539,9 +539,16 @@ function QuizCard({
     >
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between mb-2">
-          <Badge variant="secondary" className="capitalize">
-            {quiz.type}
-          </Badge>
+          <div className="flex items-center gap-2">
+            <Badge variant="secondary" className="capitalize">
+              {quiz.type}
+            </Badge>
+            {quiz.isGlobal && (
+              <Badge variant="default" className="bg-green-600 hover:bg-green-700">
+                GLOBAL
+              </Badge>
+            )}
+          </div>
           {quiz.code && (
             <span className="text-xs font-mono font-bold text-muted-foreground">
               {quiz.code}
