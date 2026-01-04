@@ -24,7 +24,10 @@ import {
   Pause,
   Play,
   Trash2,
+  Globe,
 } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import {
   Table,
   TableBody,
