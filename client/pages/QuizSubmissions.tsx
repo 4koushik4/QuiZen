@@ -68,6 +68,7 @@ export default function QuizSubmissions() {
             creatorId: quizData.creator_id,
             isPublished: quizData.is_published,
             isActive: quizData.is_active ?? true,
+            isGlobal: quizData.is_global ?? false,
             createdAt: quizData.created_at,
             powerUps: quizData.power_ups || [],
           };
