@@ -113,6 +113,7 @@ export default function Dashboard() {
               totalPoints: a.total_points,
               timeTaken: a.time_taken,
               completedAt: a.completed_at,
+              quizTitle: a.quizzes?.title || "Quiz",
             })),
           );
         }
