@@ -38,13 +38,10 @@ export const handleGenerateQuiz: RequestHandler = async (req, res) => {
     const groqApiKey = process.env.GROQ_API_KEY;
 
     if (!groqApiKey || groqApiKey.trim() === "") {
-      console.error(
-        "GROQ_API_KEY environment variable is not set or is empty",
-      );
+      console.error("GROQ_API_KEY environment variable is not set or is empty");
       return res.status(500).json({
         error: "AI quiz generation is not configured",
-        details:
-          "GROQ_API_KEY environment variable must be set on the server",
+        details: "GROQ_API_KEY environment variable must be set on the server",
       });
     }
 
@@ -136,9 +133,7 @@ IMPORTANT:
           "Failed to parse Groq API response as JSON - SyntaxError:",
           jsonError.message,
         );
-        throw new Error(
-          `Groq API returned invalid JSON: ${jsonError.message}`,
-        );
+        throw new Error(`Groq API returned invalid JSON: ${jsonError.message}`);
       }
       throw jsonError;
     }
@@ -234,12 +229,7 @@ IMPORTANT:
 
       // Fallback options if needed
       if (options.length < 4) {
-        options = [
-          "Option A",
-          "Option B",
-          "Option C",
-          "Option D",
-        ];
+        options = ["Option A", "Option B", "Option C", "Option D"];
       }
 
       // Ensure correctAnswer is valid

@@ -1,9 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 
-export default async function handler(
-  req: VercelRequest,
-  res: VercelResponse
-) {
+export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
@@ -70,7 +67,7 @@ IMPORTANT:
           temperature: 0.7,
           max_tokens: 4000,
         }),
-      }
+      },
     );
 
     if (!groqResponse.ok) {
@@ -141,12 +138,7 @@ IMPORTANT:
 
       // Fallback options if needed
       if (options.length < 4) {
-        options = [
-          "Option A",
-          "Option B",
-          "Option C",
-          "Option D",
-        ];
+        options = ["Option A", "Option B", "Option C", "Option D"];
       }
 
       // Ensure correctAnswer is valid
