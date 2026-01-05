@@ -98,17 +98,16 @@ if (!quiz.is_published || !quiz.is_active) {
           <form onSubmit={handleJoin} className="space-y-6">
             <div className="space-y-2">
               <Label htmlFor="name">Your Name</Label>
-              <Input 
-                id="name" 
-                placeholder="Enter your name" 
+              <Input
+                id="name"
+                placeholder="Enter your name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
-                disabled={!!user}
               />
               {user && (
                 <p className="text-xs text-muted-foreground">
-                  Signed in as {user.name}
+                  You can use a different name for this quiz
                 </p>
               )}
             </div>
