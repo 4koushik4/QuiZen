@@ -136,6 +136,10 @@ Generate ${numQuestions} questions now.`;
     });
 
     const content = data.choices?.[0]?.message?.content;
+    console.log("RAW AI CONTENT ↓↓↓");
+console.log(content);
+console.log("RAW AI CONTENT ↑↑↑");
+
 
     if (!content) {
       console.error(
