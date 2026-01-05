@@ -207,15 +207,7 @@ with check (auth.uid() = user_id);
 create policy "Attempts: guest insert"
 on attempts
 for insert
-with check (user_id is null and auth.role() = 'anon');
-
--- ✅ GUEST: Allow quiz creator to read ALL attempts including guest (user_id IS NULL)
-create policy "Attempts: creator read guest attempts"
-on attempts
-for select
-using (
-  auth.uid() in (select creator_id from quizzes where id = quiz_id)
-);
+with check (user_id is null and auth.uid() is null);
 
 -- =========================================================
 -- QUIZ PARTICIPANTS
