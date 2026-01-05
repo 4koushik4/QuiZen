@@ -202,7 +202,8 @@ Generate ${numQuestions} questions now.`;
   const text =
     typeof q.text === "string" && q.text.trim()
       ? q.text
-      : `Question ${index + 1} about ${topic knowing difficulty}`;
+      : `Question ${index + 1} about ${topic} (${difficulty})`;
+
 
   let options =
     Array.isArray(q.options) && q.options.length === 4
