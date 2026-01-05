@@ -21,6 +21,8 @@ import { PowerUpBar } from "@/components/quiz/PowerUpBar";
 import { supabase } from "@/lib/supabase";
 
 export default function QuizPlayer() {
+  const isGuest = !user;
+  const guestName = sessionStorage.getItem("guest_name");
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
