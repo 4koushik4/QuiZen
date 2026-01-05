@@ -241,10 +241,10 @@ export default function QuizPlayer() {
         score += questionScore;
       });
 
-      // Get user name from user or sessionStorage
+      // Get user name from user or sessionStorage (guest name)
       const userName =
         user?.name ||
-        sessionStorage.getItem("quiz_attempt_name") ||
+        sessionStorage.getItem("guest_name") ||
         "Anonymous";
 
       const attemptData = {
