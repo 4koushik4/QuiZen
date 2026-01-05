@@ -38,7 +38,7 @@ export default function JoinQuiz() {
 
       const { data: quiz, error: quizError } = await supabase
         .from("quizzes")
-        .select("id, is_published")
+        .select("id,title,code,questions, is_published, is_active")
         .eq("code", code.toUpperCase())
         .maybeSingle();
 
@@ -47,10 +47,15 @@ export default function JoinQuiz() {
       }
 
       if (quiz) {
-        if (!quiz.is_published) {
-          toast.error("Quiz is not accepting responses right now");
-          return;
-        }
+        if (!quiz) {
+  toast.error("Quiz not found or not accessible");
+  return;
+}
+
+if (!quiz.is_published || !quiz.is_active) {
+  toast.error("Quiz is not accepting responses right now");
+  return;
+}
 
         navigate(`/quiz/${quiz.id}`);
         return;
