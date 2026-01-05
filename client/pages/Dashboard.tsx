@@ -432,8 +432,7 @@ export default function Dashboard() {
                       <div className="space-y-1">
                         <p className="text-sm font-medium leading-none">
                           {user.role === "student"
-                            ? quizzes.find((q) => q.id === attempt.quizId)
-                                ?.title || "Quiz"
+                            ? attempt.quizTitle || "Quiz"
                             : attempt.userName}
                         </p>
                         <p className="text-xs text-muted-foreground">
