@@ -72,9 +72,10 @@ export default function QuizSubmissions() {
             creatorId: quizData.creator_id,
             isPublished: quizData.is_published,
             isActive: quizData.is_active ?? true,
-            isGlobal: quizData.is_global ?? false,
+            isGlobal: quizData.is_global === true, // Explicitly ensure boolean
             createdAt: quizData.created_at,
             powerUps: quizData.power_ups || [],
+            code: quizData.code,
           };
           setQuiz(mappedQuiz);
           // Set isStopped based on actual is_active state from database
