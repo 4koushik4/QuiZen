@@ -258,49 +258,38 @@ export default function QuizPlayer() {
       };
 
       let attemptId;
-      if (!user || user.isGuest) {
-        attemptId = Math.random().toString(36).substr(2, 9);
-        const existingAttempts = JSON.parse(
-          localStorage.getItem("attempts") || "[]",
-        );
-        localStorage.setItem(
-          "attempts",
-          JSON.stringify([
-            ...existingAttempts,
-            {
-              ...attemptData,
-              id: attemptId,
-              completedAt: new Date().toISOString(),
-            },
-          ]),
-        );
-      } else {
-        console.log("📤 Submitting attempt to database...");
-        const { data, error } = await supabase
-          .from("attempts")
-          .insert([attemptData])
-          .select("id")
-          .single();
 
-        if (error) {
-          console.error("❌ Database error:", error.code, error.message);
-          // Check if it's an RLS policy violation (quiz not published)
-          if (
-            error.code === "PGRST100" ||
-            error.code === "42501" ||
-            error.message?.includes("policy") ||
-            error.message?.includes("violates")
-          ) {
-            throw new Error(
-              "This quiz is no longer accepting responses. The teacher has stopped it.",
-            );
-          }
-          throw error;
+      // For authenticated users, ensure user_id is set
+      const finalAttemptData = {
+        ...attemptData,
+        user_id: user && !user.isGuest ? user.id : null,
+      };
+
+      console.log("📤 Submitting attempt to database...", { isGuest, userId: finalAttemptData.user_id });
+      const { data, error } = await supabase
+        .from("attempts")
+        .insert([finalAttemptData])
+        .select("id")
+        .single();
+
+      if (error) {
+        console.error("❌ Database error:", error.code, error.message);
+        // Check if it's an RLS policy violation (quiz not published)
+        if (
+          error.code === "PGRST100" ||
+          error.code === "42501" ||
+          error.message?.includes("policy") ||
+          error.message?.includes("violates")
+        ) {
+          throw new Error(
+            "This quiz is no longer accepting responses. The teacher has stopped it.",
+          );
         }
-
-        console.log("✅ Attempt submitted successfully");
-        attemptId = data.id;
+        throw error;
       }
+
+      console.log("✅ Attempt submitted successfully");
+      attemptId = data.id;
 
       setIsFinished(true);
       navigate(`/results/${attemptId}`);
