@@ -21,11 +21,11 @@ import { PowerUpBar } from "@/components/quiz/PowerUpBar";
 import { supabase } from "@/lib/supabase";
 
 export default function QuizPlayer() {
-  const isGuest = !user;
-  const guestName = sessionStorage.getItem("guest_name");
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const isGuest = !user;
+  const guestName = sessionStorage.getItem("guest_name");
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [responses, setResponses] = useState<Record<string, any>>({});
@@ -55,7 +55,9 @@ export default function QuizPlayer() {
       // Try Supabase first
       const { data, error } = await supabase
         .from("quizzes")
-        .select('id, title, description, questions, is_published, is_active, power_ups')
+        .select(
+          "id, title, description, questions, is_published, is_active, power_ups",
+        )
         .eq("id", id)
         .single();
 
@@ -241,11 +243,9 @@ export default function QuizPlayer() {
         score += questionScore;
       });
 
-      // Get user name from user or sessionStorage
+      // Get user name from user or sessionStorage (guest name)
       const userName =
-        user?.name ||
-        sessionStorage.getItem("quiz_attempt_name") ||
-        "Anonymous";
+        user?.name || sessionStorage.getItem("guest_name") || "Anonymous";
 
       const attemptData = {
         quiz_id: quiz.id,
@@ -258,49 +258,41 @@ export default function QuizPlayer() {
       };
 
       let attemptId;
-      if (!user || user.isGuest) {
-        attemptId = Math.random().toString(36).substr(2, 9);
-        const existingAttempts = JSON.parse(
-          localStorage.getItem("attempts") || "[]",
-        );
-        localStorage.setItem(
-          "attempts",
-          JSON.stringify([
-            ...existingAttempts,
-            {
-              ...attemptData,
-              id: attemptId,
-              completedAt: new Date().toISOString(),
-            },
-          ]),
-        );
-      } else {
-        console.log("📤 Submitting attempt to database...");
-        const { data, error } = await supabase
-          .from("attempts")
-          .insert([attemptData])
-          .select("id")
-          .single();
 
-        if (error) {
-          console.error("❌ Database error:", error.code, error.message);
-          // Check if it's an RLS policy violation (quiz not published)
-          if (
-            error.code === "PGRST100" ||
-            error.code === "42501" ||
-            error.message?.includes("policy") ||
-            error.message?.includes("violates")
-          ) {
-            throw new Error(
-              "This quiz is no longer accepting responses. The teacher has stopped it.",
-            );
-          }
-          throw error;
+      // For authenticated users, ensure user_id is set
+      const finalAttemptData = {
+        ...attemptData,
+        user_id: user && !user.isGuest ? user.id : null,
+      };
+
+      console.log("📤 Submitting attempt to database...", {
+        isGuest,
+        userId: finalAttemptData.user_id,
+      });
+      const { data, error } = await supabase
+        .from("attempts")
+        .insert([finalAttemptData])
+        .select("id")
+        .single();
+
+      if (error) {
+        console.error("❌ Database error:", error.code, error.message);
+        // Check if it's an RLS policy violation (quiz not published)
+        if (
+          error.code === "PGRST100" ||
+          error.code === "42501" ||
+          error.message?.includes("policy") ||
+          error.message?.includes("violates")
+        ) {
+          throw new Error(
+            "This quiz is no longer accepting responses. The teacher has stopped it.",
+          );
         }
-
-        console.log("✅ Attempt submitted successfully");
-        attemptId = data.id;
+        throw error;
       }
+
+      console.log("✅ Attempt submitted successfully");
+      attemptId = data.id;
 
       setIsFinished(true);
       navigate(`/results/${attemptId}`);

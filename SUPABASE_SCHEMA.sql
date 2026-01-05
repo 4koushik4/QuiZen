@@ -75,7 +75,7 @@ create index idx_quizzes_code on quizzes(code);
 
 alter table quizzes enable row level security;
 
--- View published OR own quizzes
+-- ✅ GUEST & AUTHENTICATED: View published quizzes OR own quizzes
 create policy "Quizzes: select published or own"
 on quizzes
 for select
@@ -166,7 +166,7 @@ using (
 create table if not exists attempts (
   id uuid primary key default gen_random_uuid(),
   quiz_id uuid not null references quizzes(id) on delete cascade,
-  user_id uuid not null references profiles(id) on delete cascade,
+  user_id uuid references profiles(id) on delete cascade,
   user_name text not null,
   score numeric default 0,
   total_points numeric default 0,
@@ -181,20 +181,33 @@ create index idx_attempts_user_id on attempts(user_id);
 
 alter table attempts enable row level security;
 
--- View own attempts OR creator of quiz
-create policy "Attempts: select own or creator"
+-- ✅ AUTHENTICATED: View own attempts
+create policy "Attempts: authenticated select own"
 on attempts
 for select
 using (
   auth.uid() = user_id
-  or auth.uid() in (select creator_id from quizzes where id = quiz_id)
 );
 
--- Insert own attempt
-create policy "Attempts: insert own"
+-- ✅ AUTHENTICATED: View attempts of quizzes user created
+create policy "Attempts: select creator quiz attempts"
+on attempts
+for select
+using (
+  auth.uid() in (select creator_id from quizzes where id = quiz_id)
+);
+
+-- ✅ AUTHENTICATED: Insert own attempt (authenticated users only)
+create policy "Attempts: authenticated insert own"
 on attempts
 for insert
 with check (auth.uid() = user_id);
+
+-- ✅ GUEST: Allow unauthenticated users to insert attempts (user_id = NULL)
+create policy "Attempts: guest insert"
+on attempts
+for insert
+with check (user_id is null and auth.uid() is null);
 
 -- =========================================================
 -- QUIZ PARTICIPANTS

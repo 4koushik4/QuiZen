@@ -59,7 +59,9 @@ export default function QuizSubmissions() {
         // Fetch quiz details
         const { data: quizData, error: quizError } = await supabase
           .from("quizzes")
-          .select('id, title, description, questions, is_published, is_active, power_ups')
+          .select(
+            "id, title, description, questions, is_published, is_active, power_ups, code, is_global, creator_id",
+          )
           .eq("id", id)
           .single();
 
@@ -72,9 +74,10 @@ export default function QuizSubmissions() {
             creatorId: quizData.creator_id,
             isPublished: quizData.is_published,
             isActive: quizData.is_active ?? true,
-            isGlobal: quizData.is_global ?? false,
+            isGlobal: quizData.is_global === true, // Explicitly ensure boolean
             createdAt: quizData.created_at,
             powerUps: quizData.power_ups || [],
+            code: quizData.code,
           };
           setQuiz(mappedQuiz);
           // Set isStopped based on actual is_active state from database

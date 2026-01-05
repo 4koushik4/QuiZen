@@ -77,9 +77,9 @@ export default function Dashboard() {
           await fetchWithTimeout(
             supabase
               .from("attempts")
-              // don't request the related `quizzes` row here to avoid RLS recursion
+              // fetch quiz title for display in recent results
               .select(
-                "id,quiz_id,user_id,user_name,score,total_points,time_taken,completed_at",
+                "id,quiz_id,user_id,user_name,score,total_points,time_taken,completed_at,quizzes(id,title)",
               )
               .eq("user_id", user.id),
           );
@@ -113,6 +113,7 @@ export default function Dashboard() {
               totalPoints: a.total_points,
               timeTaken: a.time_taken,
               completedAt: a.completed_at,
+              quizTitle: a.quizzes?.title || "Quiz",
             })),
           );
         }
@@ -431,8 +432,7 @@ export default function Dashboard() {
                       <div className="space-y-1">
                         <p className="text-sm font-medium leading-none">
                           {user.role === "student"
-                            ? quizzes.find((q) => q.id === attempt.quizId)
-                                ?.title || "Quiz"
+                            ? attempt.quizTitle || "Quiz"
                             : attempt.userName}
                         </p>
                         <p className="text-xs text-muted-foreground">
