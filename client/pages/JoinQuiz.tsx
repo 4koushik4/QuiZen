@@ -29,13 +29,11 @@ export default function JoinQuiz() {
       toast.error("Please enter your name to join");
       return;
     }
-    sessionStorage.setItem("guest_name", name);
-await new Promise(r => setTimeout(r, 0));
+
     setIsJoining(true);
     try {
-      if (!user) {
-        sessionStorage.setItem("quiz_attempt_name", name);
-      }
+      // Store guest name for quiz attempt (used by QuizPlayer)
+      sessionStorage.setItem("guest_name", name);
 
       const { data: quiz, error: quizError } = await supabase
         .from("quizzes")
