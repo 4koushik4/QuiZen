@@ -12,7 +12,6 @@ export const handleGenerateQuiz: RequestHandler = async (req, res) => {
   try {
     console.log("Generate quiz request received:", {
       body: req.body,
-      headers: req.headers,
     });
 
     const { topic, difficulty, numQuestions, type }: QuizGenerationRequest =
@@ -36,43 +35,48 @@ export const handleGenerateQuiz: RequestHandler = async (req, res) => {
     );
 
     // Get GROQ API key from environment variables
-    const groqApiKey = process.env.GROQ_API_KEY || process.env.GROQ_API_URL;
+    const groqApiKey = process.env.GROQ_API_KEY;
 
-    if (!groqApiKey) {
-      console.error(
-        "GROQ_API_KEY or GROQ_API_URL environment variable is not set",
-      );
+    if (!groqApiKey || groqApiKey.trim() === "") {
+      console.error("GROQ_API_KEY environment variable is not set or is empty");
       return res.status(500).json({
         error: "AI quiz generation is not configured",
-        details:
-          "GROQ_API_KEY or GROQ_API_URL environment variable must be set on the server",
+        details: "GROQ_API_KEY environment variable must be set on the server",
       });
     }
 
-    const prompt = `You are an expert quiz creator. Generate exactly ${numQuestions} high-quality multiple-choice quiz questions about "${topic}" with ${difficulty} difficulty level. The quiz type is ${type}.
+    const systemPrompt = `You are an expert quiz creator. Your job is to generate high-quality multiple-choice questions.
 
-IMPORTANT REQUIREMENTS:
-- Each question must be unique, factually accurate, and well-structured
-- Provide exactly 4 options per question (labeled A, B, C, D)
-- Make options plausible and challenging - avoid obviously wrong answers
-- For ${difficulty} difficulty: ${difficulty === "easy" ? "use basic concepts and straightforward questions" : difficulty === "medium" ? "include moderate complexity requiring some knowledge" : "create challenging questions requiring deep understanding"}
-- For ${type} type: ${type === "interview" ? "focus on practical, job-relevant questions that test real-world knowledge" : "create educational questions suitable for learning and assessment"}
+CRITICAL: You MUST respond with ONLY a valid JSON array. No markdown, no code blocks, no explanations.
 
-Return ONLY a valid JSON array (no markdown, no code blocks, no explanations) with this exact structure:
+The JSON structure MUST be:
 [
   {
     "id": "q1",
     "type": "mcq",
-    "text": "Your question text here?",
-    "options": ["First option text", "Second option text", "Third option text", "Fourth option text"],
-    "correctAnswer": "A",
-    "points": ${difficulty === "easy" ? 1 : difficulty === "medium" ? 2 : 3},
+    "text": "Clear, well-formed question text here?",
+    "options": ["Option A text", "Option B text", "Option C text", "Option D text"],
+    "correctAnswer": "Option A text",
+    "points": 1,
     "negativeMarking": 0,
-    "difficulty": "${difficulty}"
+    "difficulty": "medium"
   }
 ]
 
-Generate ${numQuestions} questions now.`;
+REQUIREMENTS:
+- Each "text" field MUST be a complete, grammatically correct question
+- Each "options" array MUST have exactly 4 distinct strings
+- The "correctAnswer" MUST be one of the options (the exact text)
+- All fields must be present and non-empty`;
+
+    const userPrompt = `Generate exactly ${numQuestions} ${difficulty} multiple-choice quiz questions about "${topic}".
+${type === "interview" ? "These should be job interview questions testing practical knowledge." : "These should be educational/learning assessment questions."}
+
+IMPORTANT:
+- Each question text must be clear and complete
+- All 4 options must be filled with meaningful text
+- The correctAnswer must match one of the option texts exactly
+- Generate a valid JSON array with NO additional text`;
 
     const response = await fetch(
       "https://api.groq.com/openai/v1/chat/completions",
@@ -83,20 +87,12 @@ Generate ${numQuestions} questions now.`;
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          // Using llama-3.3-70b-versatile (recommended replacement for decommissioned models)
           model: "llama-3.3-70b-versatile",
           messages: [
-            {
-              role: "system",
-              content:
-                "You are an expert quiz generator. You MUST respond with ONLY valid JSON array format. No markdown code blocks, no explanations, no additional text - just the raw JSON array.",
-            },
-            {
-              role: "user",
-              content: prompt,
-            },
+            { role: "system", content: systemPrompt },
+            { role: "user", content: userPrompt },
           ],
-          temperature: 0.8,
+          temperature: 0.7,
           max_tokens: 4000,
         }),
       },
@@ -108,51 +104,60 @@ Generate ${numQuestions} questions now.`;
         "Groq API error:",
         response.status,
         response.statusText,
-        errorText,
+        errorText.substring(0, 500),
       );
       throw new Error(
-        `Groq API error (${response.status}): ${errorText.substring(0, 200)}`,
+        `Groq API error (${response.status} ${response.statusText}): ${errorText.substring(0, 300)}`,
       );
     }
 
     let data;
+    const contentType = response.headers.get("content-type");
+
     try {
+      if (!contentType?.includes("application/json")) {
+        const responseText = await response.text();
+        console.error(
+          `Expected JSON response from Groq, but got ${contentType || "unknown content-type"}:`,
+          responseText.substring(0, 500),
+        );
+        throw new Error(
+          `Groq API returned ${contentType || "non-JSON"} content instead of JSON`,
+        );
+      }
+
       data = await response.json();
     } catch (jsonError) {
-      const responseText = await response.text();
-      console.error(
-        "Failed to parse Groq API response as JSON:",
-        responseText.substring(0, 500),
-      );
-      throw new Error(
-        `Groq API returned invalid JSON. Status: ${response.status}. Response: ${responseText.substring(0, 200)}`,
-      );
+      if (jsonError instanceof SyntaxError) {
+        console.error(
+          "Failed to parse Groq API response as JSON - SyntaxError:",
+          jsonError.message,
+        );
+        throw new Error(`Groq API returned invalid JSON: ${jsonError.message}`);
+      }
+      throw jsonError;
     }
 
     console.log("Groq API response structure:", {
       hasChoices: !!data.choices,
       choicesLength: data.choices?.length,
-      firstChoice: data.choices?.[0],
     });
 
     const content = data.choices?.[0]?.message?.content;
-    console.log("RAW AI CONTENT ↓↓↓");
-console.log(content);
-console.log("RAW AI CONTENT ↑↑↑");
-
 
     if (!content) {
       console.error(
         "No content in AI response:",
         JSON.stringify(data, null, 2),
       );
-      throw new Error(
-        "No content received from AI. Response: " + JSON.stringify(data),
-      );
+      throw new Error("No content received from AI");
     }
 
+    // Log raw AI response for debugging
+    console.log("🤖 AI RESPONSE (first 500 chars):", content.substring(0, 500));
+
     // Parse the AI response
-    let questions: Question[];
+    let questions: any[];
     try {
       // Clean the content - remove markdown code blocks if present
       let cleanedContent = content.trim();
@@ -184,7 +189,7 @@ console.log("RAW AI CONTENT ↑↑↑");
             cleanedContent.substring(0, 500),
           );
           throw new Error(
-            `Could not find valid JSON in AI response. Content starts with: ${cleanedContent.substring(0, 100)}`,
+            `Could not find valid JSON in AI response. Content: ${cleanedContent.substring(0, 200)}`,
           );
         }
       }
@@ -202,40 +207,53 @@ console.log("RAW AI CONTENT ↑↑↑");
     }
 
     // Validate and format questions
-   const formattedQuestions: Question[] = questions.map((q, index) => {
-  const text =
-    typeof q.text === "string" && q.text.trim()
-      ? q.text
-      : `Question ${index + 1} about ${topic} (${difficulty})`;
+    const formattedQuestions: Question[] = questions.map((q, index) => {
+      // Ensure text field is present and non-empty
+      const text =
+        (typeof q.text === "string" && q.text.trim().length > 0
+          ? q.text
+          : null) ||
+        (typeof q.question === "string" && q.question.trim().length > 0
+          ? q.question
+          : null) ||
+        `Question ${index + 1}`;
 
+      // Ensure options are valid
+      let options = [];
+      if (Array.isArray(q.options) && q.options.length >= 4) {
+        options = q.options
+          .slice(0, 4)
+          .map((o: any) => (typeof o === "string" ? o.trim() : String(o)))
+          .filter((o: string) => o.length > 0);
+      }
 
-  let options =
-    Array.isArray(q.options) && q.options.length === 4
-      ? q.options.map((o: any, i: number) =>
-          typeof o === "string" && o.trim()
-            ? o
-            : `Option ${String.fromCharCode(65 + i)}`
-        )
-      : ["Option A", "Option B", "Option C", "Option D"];
+      // Fallback options if needed
+      if (options.length < 4) {
+        options = ["Option A", "Option B", "Option C", "Option D"];
+      }
 
-  let correctAnswer = q.correctAnswer;
+      // Ensure correctAnswer is valid
+      let correctAnswer = q.correctAnswer;
+      if (typeof correctAnswer === "string") {
+        correctAnswer = correctAnswer.trim();
+      }
 
-  if (!options.includes(correctAnswer)) {
-    correctAnswer = options[0];
-  }
+      // If correctAnswer doesn't match an option, use first option
+      if (!options.includes(correctAnswer)) {
+        correctAnswer = options[0];
+      }
 
-  return {
-    id: q.id || crypto.randomUUID(),
-    type: "mcq",
-    text,
-    options,
-    correctAnswer,
-    points: Number(q.points) || 1,
-    negativeMarking: Number(q.negativeMarking) || 0,
-    difficulty: q.difficulty || difficulty,
-  };
-});
-
+      return {
+        id: q.id || `q${index + 1}`,
+        type: "mcq" as QuestionType,
+        text: text || `Question ${index + 1}`,
+        options,
+        correctAnswer,
+        points: Number(q.points) || 1,
+        negativeMarking: Number(q.negativeMarking) || 0,
+        difficulty: q.difficulty || difficulty,
+      };
+    });
 
     // Ensure we have the requested number of questions
     if (formattedQuestions.length === 0) {
@@ -249,7 +267,7 @@ console.log("RAW AI CONTENT ↑↑↑");
     }
 
     console.log(
-      `Successfully generated ${formattedQuestions.length} questions`,
+      `✅ Successfully generated ${formattedQuestions.length} questions`,
     );
     res.json(formattedQuestions);
   } catch (error) {
