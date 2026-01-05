@@ -3,7 +3,13 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
 import { Brain, ArrowRight, Hash } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
@@ -47,24 +53,24 @@ export default function JoinQuiz() {
 
       if (quiz) {
         if (!quiz) {
-  toast.error("Quiz not found or not accessible");
-  return;
-}
+          toast.error("Quiz not found or not accessible");
+          return;
+        }
 
-if (!quiz.is_published || !quiz.is_active) {
-  toast.error("Quiz is not accepting responses right now");
-  return;
-}
+        if (!quiz.is_published || !quiz.is_active) {
+          toast.error("Quiz is not accepting responses right now");
+          return;
+        }
 
         navigate(`/quiz/${quiz.id}`);
         return;
       }
 
       const existingQuizzes = JSON.parse(
-        localStorage.getItem("quizzes") || "[]"
+        localStorage.getItem("quizzes") || "[]",
       );
       const localQuiz = existingQuizzes.find(
-        (q: any) => q.code === code.toUpperCase()
+        (q: any) => q.code === code.toUpperCase(),
       );
 
       if (localQuiz) {
@@ -78,7 +84,6 @@ if (!quiz.is_published || !quiz.is_active) {
       setIsJoining(false);
     }
   };
-
 
   return (
     <div className="container flex min-h-[calc(100vh-4rem)] items-center justify-center py-12">
@@ -113,9 +118,9 @@ if (!quiz.is_published || !quiz.is_active) {
             </div>
             <div className="space-y-2">
               <Label htmlFor="code">Quiz Code</Label>
-              <Input 
-                id="code" 
-                placeholder="e.g., AB12CD" 
+              <Input
+                id="code"
+                placeholder="e.g., AB12CD"
                 value={code}
                 onChange={(e) => setCode(e.target.value.toUpperCase())}
                 className="text-center text-2xl font-bold tracking-widest uppercase"
@@ -123,8 +128,13 @@ if (!quiz.is_published || !quiz.is_active) {
                 required
               />
             </div>
-            <Button type="submit" className="w-full h-12 text-lg" disabled={isJoining}>
-              {isJoining ? "Joining..." : "Join Quiz"} <ArrowRight className="ml-2 h-5 w-5" />
+            <Button
+              type="submit"
+              className="w-full h-12 text-lg"
+              disabled={isJoining}
+            >
+              {isJoining ? "Joining..." : "Join Quiz"}{" "}
+              <ArrowRight className="ml-2 h-5 w-5" />
             </Button>
           </form>
         </CardContent>

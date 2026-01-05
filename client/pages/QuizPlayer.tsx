@@ -55,7 +55,9 @@ export default function QuizPlayer() {
       // Try Supabase first
       const { data, error } = await supabase
         .from("quizzes")
-        .select('id, title, description, questions, is_published, is_active, power_ups')
+        .select(
+          "id, title, description, questions, is_published, is_active, power_ups",
+        )
         .eq("id", id)
         .single();
 
@@ -243,9 +245,7 @@ export default function QuizPlayer() {
 
       // Get user name from user or sessionStorage (guest name)
       const userName =
-        user?.name ||
-        sessionStorage.getItem("guest_name") ||
-        "Anonymous";
+        user?.name || sessionStorage.getItem("guest_name") || "Anonymous";
 
       const attemptData = {
         quiz_id: quiz.id,
@@ -265,7 +265,10 @@ export default function QuizPlayer() {
         user_id: user && !user.isGuest ? user.id : null,
       };
 
-      console.log("📤 Submitting attempt to database...", { isGuest, userId: finalAttemptData.user_id });
+      console.log("📤 Submitting attempt to database...", {
+        isGuest,
+        userId: finalAttemptData.user_id,
+      });
       const { data, error } = await supabase
         .from("attempts")
         .insert([finalAttemptData])

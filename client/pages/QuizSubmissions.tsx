@@ -59,7 +59,9 @@ export default function QuizSubmissions() {
         // Fetch quiz details
         const { data: quizData, error: quizError } = await supabase
           .from("quizzes")
-          .select('id, title, description, questions, is_published, is_active, power_ups, code, is_global, creator_id')
+          .select(
+            "id, title, description, questions, is_published, is_active, power_ups, code, is_global, creator_id",
+          )
           .eq("id", id)
           .single();
 
