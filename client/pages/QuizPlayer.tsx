@@ -55,7 +55,7 @@ export default function QuizPlayer() {
       // Try Supabase first
       const { data, error } = await supabase
         .from("quizzes")
-        .select("*")
+        .select('id, title, description, questions, is_published, is_active, power_ups')
         .eq("id", id)
         .single();
 
