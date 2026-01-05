@@ -29,7 +29,8 @@ export default function JoinQuiz() {
       toast.error("Please enter your name to join");
       return;
     }
-
+    sessionStorage.setItem("guest_name", name);
+await new Promise(r => setTimeout(r, 0));
     setIsJoining(true);
     try {
       if (!user) {
