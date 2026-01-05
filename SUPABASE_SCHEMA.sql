@@ -75,17 +75,11 @@ create index idx_quizzes_code on quizzes(code);
 
 alter table quizzes enable row level security;
 
--- ✅ GUEST: Allow unauthenticated users to view published quizzes
-create policy "Quizzes: guest select published"
+-- ✅ GUEST & AUTHENTICATED: View published quizzes OR own quizzes
+create policy "Quizzes: select published or own"
 on quizzes
 for select
-using (is_published = true and auth.uid() is null);
-
--- ✅ AUTHENTICATED: View published OR own quizzes
-create policy "Quizzes: authenticated select published or own"
-on quizzes
-for select
-using (is_published = true or (auth.uid() is not null and auth.uid() = creator_id));
+using (is_published = true or auth.uid() = creator_id);
 
 -- Create quiz
 create policy "Quizzes: insert own"
