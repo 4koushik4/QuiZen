@@ -158,6 +158,10 @@ Generate ${numQuestions} questions now.`;
     });
 
     const content = data.choices?.[0]?.message?.content;
+    console.log("RAW AI CONTENT ↓↓↓");
+console.log(content);
+console.log("RAW AI CONTENT ↑↑↑");
+
 
     if (!content) {
       console.error(
@@ -220,51 +224,40 @@ Generate ${numQuestions} questions now.`;
     }
 
     // Validate and format questions
-    const formattedQuestions: Question[] = questions
-      .filter((q) => q && q.text) // Filter out invalid questions
-      .map((q, index) => {
-        const questionText = q.text || `Question ${index + 1} about ${topic}`;
-        const options =
-          Array.isArray(q.options) && q.options.length === 4
-            ? q.options.filter((opt) => opt && opt.trim() !== "") // Filter out empty options
-            : ["Option A", "Option B", "Option C", "Option D"];
+   const formattedQuestions: Question[] = questions.map((q, index) => {
+  const text =
+    typeof q.text === "string" && q.text.trim()
+      ? q.text
+      : `Question ${index + 1} about ${topic} (${difficulty})`;
 
-        // Ensure we have 4 options
-        while (options.length < 4) {
-          options.push(`Option ${String.fromCharCode(65 + options.length)}`);
-        }
 
-        // Convert letter-based correctAnswer (A, B, C, D) to actual option text
-        let correctAnswer = q.correctAnswer || "A";
-        if (
-          typeof correctAnswer === "string" &&
-          /^[A-D]$/i.test(correctAnswer)
-        ) {
-          const letterIndex = correctAnswer.toUpperCase().charCodeAt(0) - 65; // A=0, B=1, C=2, D=3
-          if (
-            letterIndex >= 0 &&
-            letterIndex < options.length &&
-            options[letterIndex]
-          ) {
-            correctAnswer = options[letterIndex];
-          } else {
-            correctAnswer = options[0] || "Option A";
-          }
-        }
+  let options =
+    Array.isArray(q.options) && q.options.length === 4
+      ? q.options.map((o: any, i: number) =>
+          typeof o === "string" && o.trim()
+            ? o
+            : `Option ${String.fromCharCode(65 + i)}`
+        )
+      : ["Option A", "Option B", "Option C", "Option D"];
 
-        return {
-          id: q.id || Math.random().toString(36).substr(2, 9),
-          type: (q.type || "mcq") as QuestionType,
-          text: questionText,
-          options: options.slice(0, 4), // Ensure exactly 4 options
-          correctAnswer: correctAnswer || options[0] || "Option A",
-          points:
-            q.points ||
-            (difficulty === "easy" ? 1 : difficulty === "medium" ? 2 : 3),
-          negativeMarking: q.negativeMarking || 0,
-          difficulty: q.difficulty || difficulty,
-        };
-      });
+  let correctAnswer = q.correctAnswer;
+
+  if (!options.includes(correctAnswer)) {
+    correctAnswer = options[0];
+  }
+
+  return {
+    id: q.id || crypto.randomUUID(),
+    type: "mcq",
+    text,
+    options,
+    correctAnswer,
+    points: Number(q.points) || 1,
+    negativeMarking: Number(q.negativeMarking) || 0,
+    difficulty: q.difficulty || difficulty,
+  };
+});
+
 
     // Ensure we have the requested number of questions
     if (formattedQuestions.length === 0) {
