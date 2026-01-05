@@ -77,9 +77,9 @@ export default function Dashboard() {
           await fetchWithTimeout(
             supabase
               .from("attempts")
-              // don't request the related `quizzes` row here to avoid RLS recursion
+              // fetch quiz title for display in recent results
               .select(
-                "id,quiz_id,user_id,user_name,score,total_points,time_taken,completed_at",
+                "id,quiz_id,user_id,user_name,score,total_points,time_taken,completed_at,quizzes(id,title)",
               )
               .eq("user_id", user.id),
           );
