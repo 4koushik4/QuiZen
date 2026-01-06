@@ -243,9 +243,10 @@ export default function QuizPlayer() {
         score += questionScore;
       });
 
-      // Get user name from user or sessionStorage (guest name)
+      // Get user name: prioritize guest name (from join quiz) over authenticated user name
+      const guestNameFromStorage = sessionStorage.getItem("guest_name");
       const userName =
-        user?.name || sessionStorage.getItem("guest_name") || "Anonymous";
+        guestNameFromStorage || user?.name || "Anonymous";
 
       const attemptData = {
         quiz_id: quiz.id,
