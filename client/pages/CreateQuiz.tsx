@@ -96,6 +96,44 @@ export default function CreateQuiz() {
               </Card>
             </Link>
           </motion.div>
+
+          <motion.div
+            whileHover={{ y: -5 }}
+            transition={{ duration: 0.2 }}
+          >
+            <Link to="/create/import">
+              <Card className="h-full cursor-pointer border-2 transition-colors hover:border-primary">
+                <CardHeader>
+                  <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <Upload className="h-6 w-6" />
+                  </div>
+                  <CardTitle className="text-2xl">Import Questions</CardTitle>
+                  <CardDescription className="text-base">
+                    Upload an Excel file or paste questions. Perfect for bulk imports.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ul className="space-y-2 text-sm text-muted-foreground">
+                    <li className="flex items-center gap-2">
+                      <div className="h-1.5 w-1.5 rounded-full bg-primary" />
+                      Import from Excel (.xlsx)
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <div className="h-1.5 w-1.5 rounded-full bg-primary" />
+                      Paste questions from text
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <div className="h-1.5 w-1.5 rounded-full bg-primary" />
+                      Download template to get started
+                    </li>
+                  </ul>
+                  <div className="mt-8 flex items-center font-semibold text-primary">
+                    Import Questions <ArrowRight className="ml-2 h-4 w-4" />
+                  </div>
+                </CardContent>
+              </Card>
+            </Link>
+          </motion.div>
         </div>
       </div>
     </div>
