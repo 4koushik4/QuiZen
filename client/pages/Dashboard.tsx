@@ -65,7 +65,7 @@ export default function Dashboard() {
             .from("quizzes")
             // avoid selecting related rows here to prevent RLS recursion
             .select(
-              "id,title,description,type,code,is_published,is_global,creator_id,created_at",
+              "id,title,description,type,code,is_published,is_global,creator_id,created_at,questions",
             )
             .eq("creator_id", user.id),
         );
@@ -125,7 +125,7 @@ export default function Dashboard() {
               supabase
                 .from("quizzes")
                 .select(
-                  "id,title,description,type,code,is_published,is_global,creator_id,created_at",
+                  "id,title,description,type,code,is_published,is_global,creator_id,created_at,questions",
                 )
                 .eq("is_global", true)
                 .eq("is_active", true)
