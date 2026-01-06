@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { FileEdit, Brain, ArrowRight, Sparkles } from "lucide-react";
+import { FileEdit, Brain, ArrowRight, Sparkles, Upload } from "lucide-react";
 import { motion } from "framer-motion";
 
 export default function CreateQuiz() {
@@ -14,7 +14,7 @@ export default function CreateQuiz() {
           </p>
         </div>
 
-        <div className="grid gap-8 md:grid-cols-2">
+        <div className="grid gap-8 md:grid-cols-3">
           <motion.div
             whileHover={{ y: -5 }}
             transition={{ duration: 0.2 }}
