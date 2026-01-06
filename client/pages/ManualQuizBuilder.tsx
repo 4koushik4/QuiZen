@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,17 +21,20 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
+  AlertCircle,
 } from "lucide-react";
 import { QuestionEditor } from "@/components/quiz/QuestionEditor";
 import { PowerUpSelector } from "@/components/quiz/PowerUpSelector";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 import { Switch } from "@/components/ui/switch";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 import { supabase } from "@/lib/supabase";
 
 export default function ManualQuizBuilder() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -42,6 +45,24 @@ export default function ManualQuizBuilder() {
   const [enableTimer, setEnableTimer] = useState(false);
   const [isGlobal, setIsGlobal] = useState(false);
   const [powerUps, setPowerUps] = useState<PowerUpConfig[]>([]);
+
+  // Load imported questions from session storage
+  useEffect(() => {
+    const imported = searchParams.get("imported");
+    if (imported === "true") {
+      const stored = sessionStorage.getItem("importedQuestions");
+      if (stored) {
+        try {
+          const importedQuestions = JSON.parse(stored);
+          setQuestions(importedQuestions);
+          sessionStorage.removeItem("importedQuestions");
+          toast.success(`Loaded ${importedQuestions.length} imported questions`);
+        } catch (error) {
+          toast.error("Failed to load imported questions");
+        }
+      }
+    }
+  }, [searchParams]);
 
   const addQuestion = () => {
     const newQuestion: Question = {
