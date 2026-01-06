@@ -245,8 +245,7 @@ export default function QuizPlayer() {
 
       // Get user name: prioritize guest name (from join quiz) over authenticated user name
       const guestNameFromStorage = sessionStorage.getItem("guest_name");
-      const userName =
-        guestNameFromStorage || user?.name || "Anonymous";
+      const userName = guestNameFromStorage || user?.name || "Anonymous";
 
       const attemptData = {
         quiz_id: quiz.id,
