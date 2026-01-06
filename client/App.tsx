@@ -34,6 +34,7 @@ function App() {
                 <Route path="/create" element={<CreateQuiz />} />
                 <Route path="/create/manual" element={<ManualQuizBuilder />} />
                 <Route path="/create/ai" element={<AIQuizGenerator />} />
+                <Route path="/create/import" element={<ImportQuiz />} />
                 <Route path="/edit/:id" element={<EditQuiz />} />
                 <Route path="/join" element={<JoinQuiz />} />
                 <Route path="/dashboard" element={<Dashboard />} />
