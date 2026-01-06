@@ -140,6 +140,12 @@ export default function ManualQuizBuilder() {
           <div className="flex gap-2">
             <Button
               variant="outline"
+              onClick={() => navigate("/create/import")}
+            >
+              Import Questions
+            </Button>
+            <Button
+              variant="outline"
               onClick={() => handleSave(false)}
               disabled={isSaving}
             >
