@@ -3,8 +3,20 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Trash2, GripVertical, CheckCircle2, Circle, Clock } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Trash2,
+  GripVertical,
+  CheckCircle2,
+  Circle,
+  Clock,
+} from "lucide-react";
 import { nanoid } from "nanoid";
 
 interface QuestionEditorProps {
@@ -15,13 +27,19 @@ interface QuestionEditorProps {
   showTimer?: boolean;
 }
 
-export function QuestionEditor({ index, question, onUpdate, onRemove, showTimer = false }: QuestionEditorProps) {
+export function QuestionEditor({
+  index,
+  question,
+  onUpdate,
+  onRemove,
+  showTimer = false,
+}: QuestionEditorProps) {
   const handleTypeChange = (type: QuestionType) => {
     const updated = { ...question, type };
     if (type === "true_false") {
       updated.options = [
         { id: nanoid(9), text: "True" },
-        { id: nanoid(9), text: "False" }
+        { id: nanoid(9), text: "False" },
       ];
       updated.correctAnswer = "True";
     } else if (type === "fill_in_blanks") {
@@ -32,7 +50,7 @@ export function QuestionEditor({ index, question, onUpdate, onRemove, showTimer 
         { id: nanoid(9), text: "" },
         { id: nanoid(9), text: "" },
         { id: nanoid(9), text: "" },
-        { id: nanoid(9), text: "" }
+        { id: nanoid(9), text: "" },
       ];
       updated.correctAnswer = "";
     }
@@ -47,7 +65,10 @@ export function QuestionEditor({ index, question, onUpdate, onRemove, showTimer 
           <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
             {index + 1}
           </div>
-          <Select value={question.type} onValueChange={(v) => handleTypeChange(v as QuestionType)}>
+          <Select
+            value={question.type}
+            onValueChange={(v) => handleTypeChange(v as QuestionType)}
+          >
             <SelectTrigger className="w-[180px]">
               <SelectValue />
             </SelectTrigger>
@@ -59,7 +80,12 @@ export function QuestionEditor({ index, question, onUpdate, onRemove, showTimer 
           </Select>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" onClick={onRemove} className="text-destructive hover:bg-destructive/10">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onRemove}
+            className="text-destructive hover:bg-destructive/10"
+          >
             <Trash2 className="h-4 w-4" />
           </Button>
           <Button variant="ghost" size="icon" className="cursor-grab">
@@ -70,8 +96,8 @@ export function QuestionEditor({ index, question, onUpdate, onRemove, showTimer 
       <CardContent className="space-y-6">
         <div className="space-y-2">
           <Label>Question Text</Label>
-          <Input 
-            placeholder="Enter your question here..." 
+          <Input
+            placeholder="Enter your question here..."
             value={question.text}
             onChange={(e) => onUpdate({ ...question, text: e.target.value })}
           />
@@ -94,20 +120,25 @@ export function QuestionEditor({ index, question, onUpdate, onRemove, showTimer 
                   });
                 }}
               >
-                {Array.isArray(question.correctAnswer) ? "Switch to Single" : "Switch to Multiple"}
+                {Array.isArray(question.correctAnswer)
+                  ? "Switch to Single"
+                  : "Switch to Multiple"}
               </Button>
             </div>
             <div className="grid gap-3">
               {question.options?.map((option, i) => {
                 const isArray = Array.isArray(question.correctAnswer);
                 // Treat empty option text as unselected to avoid accidental matches
-                const isSelected = option.text !== "" && (isArray
-                  ? (question.correctAnswer as string[]).includes(option.id)
-                  : question.correctAnswer === option.id);
+                const isSelected =
+                  option.text !== "" &&
+                  (isArray
+                    ? (question.correctAnswer as string[]).includes(option.id)
+                    : question.correctAnswer === option.id);
 
                 const handleToggle = () => {
                   if (isArray) {
-                    const currentAnswers = (question.correctAnswer as string[]) || [];
+                    const currentAnswers =
+                      (question.correctAnswer as string[]) || [];
                     const newAnswers = isSelected
                       ? currentAnswers.filter((ans) => ans !== option.id)
                       : [...currentAnswers, option.id];
@@ -140,9 +171,14 @@ export function QuestionEditor({ index, question, onUpdate, onRemove, showTimer 
                       placeholder={`Option ${i + 1}`}
                       value={option.text}
                       onChange={(e) => {
-                        const newOptions = [...(question.options || [])] as Option[];
+                        const newOptions = [
+                          ...(question.options || []),
+                        ] as Option[];
                         const prevOptionId = newOptions[i].id;
-                        newOptions[i] = { ...newOptions[i], text: e.target.value };
+                        newOptions[i] = {
+                          ...newOptions[i],
+                          text: e.target.value,
+                        };
                         onUpdate({ ...question, options: newOptions });
                       }}
                     />
@@ -156,14 +192,18 @@ export function QuestionEditor({ index, question, onUpdate, onRemove, showTimer 
         {question.type === "true_false" && (
           <div className="flex gap-4">
             <Button
-              variant={question.correctAnswer === "True" ? "default" : "outline"}
+              variant={
+                question.correctAnswer === "True" ? "default" : "outline"
+              }
               className="flex-1"
               onClick={() => onUpdate({ ...question, correctAnswer: "True" })}
             >
               True
             </Button>
             <Button
-              variant={question.correctAnswer === "False" ? "default" : "outline"}
+              variant={
+                question.correctAnswer === "False" ? "default" : "outline"
+              }
               className="flex-1"
               onClick={() => onUpdate({ ...question, correctAnswer: "False" })}
             >
@@ -175,10 +215,12 @@ export function QuestionEditor({ index, question, onUpdate, onRemove, showTimer 
         {question.type === "fill_in_blanks" && (
           <div className="space-y-2">
             <Label>Correct Answer</Label>
-            <Input 
-              placeholder="Enter the correct answer..." 
+            <Input
+              placeholder="Enter the correct answer..."
               value={question.correctAnswer as string}
-              onChange={(e) => onUpdate({ ...question, correctAnswer: e.target.value })}
+              onChange={(e) =>
+                onUpdate({ ...question, correctAnswer: e.target.value })
+              }
             />
           </div>
         )}
@@ -189,7 +231,9 @@ export function QuestionEditor({ index, question, onUpdate, onRemove, showTimer 
             <Input
               type="number"
               value={question.points}
-              onChange={(e) => onUpdate({ ...question, points: parseInt(e.target.value) || 0 })}
+              onChange={(e) =>
+                onUpdate({ ...question, points: parseInt(e.target.value) || 0 })
+              }
             />
           </div>
           <div className="space-y-2">
@@ -197,12 +241,22 @@ export function QuestionEditor({ index, question, onUpdate, onRemove, showTimer 
             <Input
               type="number"
               value={question.negativeMarking}
-              onChange={(e) => onUpdate({ ...question, negativeMarking: parseFloat(e.target.value) || 0 })}
+              onChange={(e) =>
+                onUpdate({
+                  ...question,
+                  negativeMarking: parseFloat(e.target.value) || 0,
+                })
+              }
             />
           </div>
           <div className="space-y-2">
             <Label className="text-xs">Difficulty</Label>
-            <Select value={question.difficulty} onValueChange={(v) => onUpdate({ ...question, difficulty: v as any })}>
+            <Select
+              value={question.difficulty}
+              onValueChange={(v) =>
+                onUpdate({ ...question, difficulty: v as any })
+              }
+            >
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>

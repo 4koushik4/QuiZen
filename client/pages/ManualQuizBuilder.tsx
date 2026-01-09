@@ -57,7 +57,9 @@ export default function ManualQuizBuilder() {
           const importedQuestions = JSON.parse(stored);
           setQuestions(importedQuestions);
           sessionStorage.removeItem("importedQuestions");
-          toast.success(`Loaded ${importedQuestions.length} imported questions`);
+          toast.success(
+            `Loaded ${importedQuestions.length} imported questions`,
+          );
         } catch (error) {
           toast.error("Failed to load imported questions");
         }
