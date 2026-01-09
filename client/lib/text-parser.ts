@@ -1,4 +1,4 @@
-import { Question } from '@shared/api';
+import { Question, Option } from '@shared/api';
 import { nanoid } from 'nanoid';
 
 export interface TextParseOptions {
