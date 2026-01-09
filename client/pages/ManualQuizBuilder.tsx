@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Question, Quiz, QuizType, QuizMode, PowerUpConfig } from "@shared/api";
+import { nanoid } from "nanoid";
 import {
   Plus,
   Save,
