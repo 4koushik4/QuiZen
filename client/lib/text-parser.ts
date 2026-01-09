@@ -315,12 +315,14 @@ function parseMultilineFormat(text: string): { questions: Question[]; error?: st
  * Get example format for users
  */
 export function getTextFormatExample(): string {
-  return `PIPE-DELIMITED FORMAT (one question per line):
+  return `Paste your questions using one of these formats:
+
+--- PIPE-DELIMITED (one per line) ---
 What is the capital of France?|London|Berlin|Paris|Madrid|Paris
 The Earth is round.|True|False|True
 Water boils at ___________.|100 degrees Celsius
 
-MULTILINE FORMAT (separate questions with blank line):
+--- MULTILINE FORMAT ---
 What is the capital of France?
 A) London
 B) Berlin
