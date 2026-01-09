@@ -90,7 +90,7 @@ export async function parseExcelFile(file: File): Promise<{ questions: Question[
  */
 export function parseExcelRow(row: Record<string, any>, rowNumber: number): { question?: Question; error?: string } {
   const question = String(row['Question'] || row['question'] || '').trim();
-  
+
   if (!question) {
     return { error: 'Question is required' };
   }
@@ -103,7 +103,7 @@ export function parseExcelRow(row: Record<string, any>, rowNumber: number): { qu
     ['Option 4', 'option 4', 'Option4', 'option4'],
   ];
 
-  const options: string[] = [];
+  const optionTexts: string[] = [];
   for (const aliases of optionColumns) {
     let value = '';
     for (const alias of aliases) {
@@ -113,45 +113,59 @@ export function parseExcelRow(row: Record<string, any>, rowNumber: number): { qu
       }
     }
     if (value) {
-      options.push(value);
+      optionTexts.push(value);
     }
   }
 
   // Handle "Correct Option" - could be text or number
   let correctOptionInput = row['Correct Option'] || row['correct option'] || row['correctOption'] || '';
-  
+
   if (!correctOptionInput) {
     return { error: 'Correct Option is required' };
   }
 
   correctOptionInput = String(correctOptionInput).trim();
 
-  // Resolve correct answer
-  let correctAnswer: string | string[] = '';
-  
+  // Resolve correct answer text
+  let correctAnswerText: string = '';
+
   // If it's a number, treat as 1-based index
   const asNumber = parseInt(correctOptionInput, 10);
-  if (!isNaN(asNumber) && asNumber > 0 && asNumber <= options.length) {
-    correctAnswer = options[asNumber - 1];
-  } else if (options.includes(correctOptionInput)) {
+  if (!isNaN(asNumber) && asNumber > 0 && asNumber <= optionTexts.length) {
+    correctAnswerText = optionTexts[asNumber - 1];
+  } else if (optionTexts.includes(correctOptionInput)) {
     // If it matches an option text
-    correctAnswer = correctOptionInput;
+    correctAnswerText = correctOptionInput;
   } else {
-    return { error: `Correct option "${correctOptionInput}" not found in options: ${options.join(', ')}` };
+    return { error: `Correct option "${correctOptionInput}" not found in options: ${optionTexts.join(', ')}` };
   }
 
   // Detect question type if not provided
   let type: 'mcq' | 'true_false' | 'fill_in_blanks' = 'mcq';
   const typeInput = String(row['Type'] || row['type'] || '').toLowerCase();
-  
+
   if (typeInput.includes('true') || typeInput.includes('false')) {
     type = 'true_false';
   } else if (typeInput.includes('fill')) {
     type = 'fill_in_blanks';
-  } else if (options.length === 0) {
+  } else if (optionTexts.length === 0) {
     type = 'fill_in_blanks';
-  } else if (options.length === 2 && (options.some(o => o.toLowerCase() === 'true') && options.some(o => o.toLowerCase() === 'false'))) {
+  } else if (optionTexts.length === 2 && (optionTexts.some(o => o.toLowerCase() === 'true') && optionTexts.some(o => o.toLowerCase() === 'false'))) {
     type = 'true_false';
+  }
+
+  // Create Option objects for MCQ
+  const options: Option[] = [];
+  let correctAnswerId = '';
+
+  if (type !== 'fill_in_blanks') {
+    for (const text of optionTexts) {
+      const optionId = nanoid(9);
+      options.push({ id: optionId, text });
+      if (text === correctAnswerText) {
+        correctAnswerId = optionId;
+      }
+    }
   }
 
   // Extract optional fields
@@ -160,12 +174,23 @@ export function parseExcelRow(row: Record<string, any>, rowNumber: number): { qu
   const difficulty = (String(row['Difficulty'] || row['difficulty'] || 'medium').toLowerCase()) as 'easy' | 'medium' | 'hard';
   const timer = row['Timer'] || row['timer'] ? parseInt(String(row['Timer'] || row['timer']), 10) : undefined;
 
+  // Determine final correct answer based on type
+  let correctAnswer: string | string[];
+  if (type === 'fill_in_blanks') {
+    correctAnswer = correctAnswerText;
+  } else if (type === 'true_false') {
+    correctAnswer = correctAnswerText === 'True' || correctAnswerText === 'true' ? 'True' : 'False';
+  } else {
+    // MCQ - use option ID
+    correctAnswer = correctAnswerId;
+  }
+
   return {
     question: {
       id: nanoid(9),
       type,
       text: question,
-      options: options as any, // Runtime uses strings, but API expects Option[]
+      options,
       correctAnswer,
       points,
       negativeMarking,
