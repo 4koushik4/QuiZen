@@ -19,13 +19,21 @@ export function QuestionEditor({ index, question, onUpdate, onRemove, showTimer 
   const handleTypeChange = (type: QuestionType) => {
     const updated = { ...question, type };
     if (type === "true_false") {
-      updated.options = ["True", "False"];
+      updated.options = [
+        { id: nanoid(9), text: "True" },
+        { id: nanoid(9), text: "False" }
+      ];
       updated.correctAnswer = "True";
     } else if (type === "fill_in_blanks") {
       updated.options = [];
       updated.correctAnswer = "";
     } else {
-      updated.options = ["", "", "", ""];
+      updated.options = [
+        { id: nanoid(9), text: "" },
+        { id: nanoid(9), text: "" },
+        { id: nanoid(9), text: "" },
+        { id: nanoid(9), text: "" }
+      ];
       updated.correctAnswer = "";
     }
     onUpdate(updated);
