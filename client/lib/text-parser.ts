@@ -220,16 +220,19 @@ function parseMultilineFormat(text: string): { questions: Question[]; error?: st
         continue;
       }
 
-      // Match option format: A) text, 1) text, a) text, True, False
-      const optMatch = line.match(/^([A-D]|[a-d]|[1-4]|True|False)\s*[):.-]?\s*(.+)$/);
-      if (optMatch) {
-        optionTexts.push(optMatch[2].trim());
-        optionIndex = i - 1;
-      } else if (line.match(/^Correct\s*[:=]?\s*([A-D]|[a-d]|[1-4]|\w+)/i)) {
+      // Match correct answer first (Correct: A, Correct: B, etc.)
+      if (line.toLowerCase().startsWith('correct')) {
         const match = line.match(/^Correct\s*[:=]?\s*(.+)$/i);
         if (match) {
           correctOptionLabel = match[1].trim();
         }
+        continue;
+      }
+
+      // Match option format: A) text, 1) text, a) text, True, False
+      const optMatch = line.match(/^([A-D]|[a-d]|[1-4]|[Tt]rue|[Ff]alse)\s*[):.\-]?\s*(.+)$/);
+      if (optMatch) {
+        optionTexts.push(optMatch[2].trim());
       }
     }
 
