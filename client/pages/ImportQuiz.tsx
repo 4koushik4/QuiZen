@@ -257,17 +257,31 @@ export default function ImportQuiz() {
                     <div className="flex-1">
                       <p className="font-semibold text-sm">
                         Q{idx + 1}. {q.text}
+                        <span className="ml-2 text-xs font-normal text-muted-foreground">
+                          ({q.type === 'mcq' ? 'MCQ' : q.type === 'true_false' ? 'True/False' : 'Fill in Blanks'})
+                        </span>
                       </p>
                       <div className="mt-2 space-y-1">
-                        {q.options.map((opt, i) => (
-                          <p key={i} className="text-sm ml-4">
-                            {String.fromCharCode(65 + i)}){' '}
-                            {opt}
-                            {opt === q.correctAnswer && (
-                              <span className="ml-2 text-green-600 font-semibold">✓ Correct</span>
-                            )}
+                        {q.type === 'fill_in_blanks' ? (
+                          <p className="text-sm ml-4 text-muted-foreground">
+                            Answer: <span className="font-semibold text-foreground">{q.correctAnswer as string}</span>
                           </p>
-                        ))}
+                        ) : q.type === 'true_false' ? (
+                          <div className="ml-4 space-y-1">
+                            <p className="text-sm">A) True {q.correctAnswer === 'True' && <span className="ml-2 text-green-600 font-semibold">✓</span>}</p>
+                            <p className="text-sm">B) False {q.correctAnswer === 'False' && <span className="ml-2 text-green-600 font-semibold">✓</span>}</p>
+                          </div>
+                        ) : (
+                          q.options.map((opt, i) => (
+                            <p key={opt.id} className="text-sm ml-4">
+                              {String.fromCharCode(65 + i)}){' '}
+                              {opt.text}
+                              {opt.id === q.correctAnswer && (
+                                <span className="ml-2 text-green-600 font-semibold">✓ Correct</span>
+                              )}
+                            </p>
+                          ))
+                        )}
                       </div>
                     </div>
                     <Button
