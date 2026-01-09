@@ -188,14 +188,25 @@ function parseMultilineFormat(text: string): { questions: Question[]; error?: st
 
   for (let blockIdx = 0; blockIdx < blocks.length; blockIdx++) {
     const block = blocks[blockIdx].trim();
-    const lines = block.split('\n');
 
-    if (lines.length < 3) {
-      errors.push(`Block ${blockIdx + 1}: Too few lines`);
+    // Skip comment/header lines
+    if (block.startsWith('---') || block.match(/^(PIPE-DELIMITED|MULTILINE|Paste)/i)) {
       continue;
     }
 
-    const questionText = lines[0];
+    const lines = block.split('\n');
+
+    if (lines.length < 3) {
+      continue; // Skip blocks with too few lines silently
+    }
+
+    const questionText = lines[0].trim();
+
+    // Skip if question text looks like a header/instruction
+    if (questionText.match(/^(---|\[|Example|Format|Note)/i) || questionText.length < 5) {
+      continue;
+    }
+
     const optionTexts: string[] = [];
     let correctOptionLabel = '';
     let optionIndex = -1;
@@ -203,6 +214,11 @@ function parseMultilineFormat(text: string): { questions: Question[]; error?: st
     // Parse options and find correct answer
     for (let i = 1; i < lines.length; i++) {
       const line = lines[i].trim();
+
+      // Skip empty lines and comments
+      if (!line || line.startsWith('---') || line.startsWith('[')) {
+        continue;
+      }
 
       // Match option format: A) text, 1) text, a) text, True, False
       const optMatch = line.match(/^([A-D]|[a-d]|[1-4]|True|False)\s*[):.-]?\s*(.+)$/);
@@ -217,13 +233,13 @@ function parseMultilineFormat(text: string): { questions: Question[]; error?: st
       }
     }
 
+    // Skip blocks without proper structure
     if (optionTexts.length < 2) {
-      errors.push(`Block ${blockIdx + 1}: Need at least 2 options`);
       continue;
     }
 
     if (!correctOptionLabel) {
-      errors.push(`Block ${blockIdx + 1}: No correct answer specified`);
+      errors.push(`Block "${questionText}": No correct answer specified`);
       continue;
     }
 
