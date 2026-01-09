@@ -186,20 +186,33 @@ export default function ImportQuiz() {
                     <strong>Supported Formats:</strong>
                     <div className="mt-2 space-y-2">
                       <div>
-                        <p className="font-semibold text-xs">Pipe-delimited (same line):</p>
+                        <p className="font-semibold text-xs">Pipe-delimited (MCQ):</p>
                         <p className="text-xs font-mono bg-white p-2 rounded border mt-1">
-                          Question|Option1|Option2|Option3|Option4|Correct Option
+                          What is the capital of France?|London|Paris|Berlin|Madrid|Paris
                         </p>
                       </div>
                       <div>
-                        <p className="font-semibold text-xs">Multiline format (with A/B/C/D):</p>
+                        <p className="font-semibold text-xs">Pipe-delimited (True/False):</p>
                         <p className="text-xs font-mono bg-white p-2 rounded border mt-1">
-                          Question text<br/>
-                          A) Option 1<br/>
-                          B) Option 2<br/>
-                          C) Option 3<br/>
-                          D) Option 4<br/>
-                          Correct: C
+                          The Earth is round.|True|False|True
+                        </p>
+                      </div>
+                      <div>
+                        <p className="font-semibold text-xs">Multiline format (MCQ):</p>
+                        <p className="text-xs font-mono bg-white p-2 rounded border mt-1">
+                          What is the capital of France?<br/>
+                          A) London<br/>
+                          B) Paris<br/>
+                          C) Berlin<br/>
+                          D) Madrid<br/>
+                          Correct: B
+                        </p>
+                      </div>
+                      <div>
+                        <p className="font-semibold text-xs">Multiline format (Fill in the Blanks):</p>
+                        <p className="text-xs font-mono bg-white p-2 rounded border mt-1">
+                          The process of water changing from liquid to gas is called ___________.<br/>
+                          Correct: Evaporation
                         </p>
                       </div>
                     </div>
