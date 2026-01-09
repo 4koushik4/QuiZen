@@ -100,61 +100,50 @@ export function QuestionEditor({ index, question, onUpdate, onRemove, showTimer 
             <div className="grid gap-3">
               {question.options?.map((option, i) => {
                 const isArray = Array.isArray(question.correctAnswer);
-                // Treat empty option strings as unselected to avoid accidental matches
-                const isSelected = option !== "" && (isArray
-                  ? (question.correctAnswer as string[]).includes(option)
-                  : question.correctAnswer === option);
+                // Treat empty option text as unselected to avoid accidental matches
+                const isSelected = option.text !== "" && (isArray
+                  ? (question.correctAnswer as string[]).includes(option.id)
+                  : question.correctAnswer === option.id);
 
                 const handleToggle = () => {
                   if (isArray) {
                     const currentAnswers = (question.correctAnswer as string[]) || [];
                     const newAnswers = isSelected
-                      ? currentAnswers.filter((ans) => ans !== option)
-                      : [...currentAnswers, option];
+                      ? currentAnswers.filter((ans) => ans !== option.id)
+                      : [...currentAnswers, option.id];
                     onUpdate({ ...question, correctAnswer: newAnswers });
                   } else {
-                    // for single selection store the option text
-                    if (option === "") return; // don't select empty placeholders
-                    onUpdate({ ...question, correctAnswer: option });
+                    // for single selection store the option id
+                    if (option.text === "") return; // don't select empty placeholders
+                    onUpdate({ ...question, correctAnswer: option.id });
                   }
                 };
 
                 return (
-                  <div key={i} className="flex items-center gap-3">
+                  <div key={option.id} className="flex items-center gap-3">
                     <button
                       type="button"
                       onClick={handleToggle}
                       className={`flex h-6 w-6 items-center justify-center rounded-full border-2 transition-colors ${
-                        isSelected && option !== ""
+                        isSelected && option.text !== ""
                           ? "border-primary bg-primary text-primary-foreground"
                           : "border-muted-foreground/30"
                       }`}
                     >
-                      {isSelected && option !== "" ? (
+                      {isSelected && option.text !== "" ? (
                         <CheckCircle2 className="h-4 w-4" />
                       ) : (
                         <Circle className="h-4 w-4 text-transparent" />
                       )}
                     </button>
-                    <Input 
-                      placeholder={`Option ${i + 1}`} 
-                      value={option}
+                    <Input
+                      placeholder={`Option ${i + 1}`}
+                      value={option.text}
                       onChange={(e) => {
-                        const newOptions = [...(question.options || [])];
-                        const prevOption = newOptions[i];
-                        newOptions[i] = e.target.value;
-                        // Update correctAnswer if this option was selected — match by index to avoid duplicate text issues
-                        let newCorrectAnswer = question.correctAnswer;
-                        if (Array.isArray(newCorrectAnswer)) {
-                          newCorrectAnswer = (newCorrectAnswer as string[]).map((ans) => {
-                            // if the previous option text matched this index, replace it
-                            if (ans === prevOption) return e.target.value;
-                            return ans;
-                          });
-                        } else if (newCorrectAnswer === prevOption) {
-                          newCorrectAnswer = e.target.value;
-                        }
-                        onUpdate({ ...question, options: newOptions, correctAnswer: newCorrectAnswer });
+                        const newOptions = [...(question.options || [])] as Option[];
+                        const prevOptionId = newOptions[i].id;
+                        newOptions[i] = { ...newOptions[i], text: e.target.value };
+                        onUpdate({ ...question, options: newOptions });
                       }}
                     />
                   </div>
