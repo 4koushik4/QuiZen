@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Question, Quiz, QuizType, QuizMode, PowerUpConfig } from "@shared/api";
+import { nanoid } from "nanoid";
 import {
   Plus,
   Save,
@@ -56,7 +57,9 @@ export default function ManualQuizBuilder() {
           const importedQuestions = JSON.parse(stored);
           setQuestions(importedQuestions);
           sessionStorage.removeItem("importedQuestions");
-          toast.success(`Loaded ${importedQuestions.length} imported questions`);
+          toast.success(
+            `Loaded ${importedQuestions.length} imported questions`,
+          );
         } catch (error) {
           toast.error("Failed to load imported questions");
         }
@@ -66,10 +69,15 @@ export default function ManualQuizBuilder() {
 
   const addQuestion = () => {
     const newQuestion: Question = {
-      id: Math.random().toString(36).substr(2, 9),
+      id: nanoid(9),
       type: "mcq",
       text: "",
-      options: ["", "", "", ""],
+      options: [
+        { id: nanoid(9), text: "" },
+        { id: nanoid(9), text: "" },
+        { id: nanoid(9), text: "" },
+        { id: nanoid(9), text: "" },
+      ],
       correctAnswer: "",
       points: 1,
       negativeMarking: 0,
