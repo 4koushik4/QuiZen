@@ -67,10 +67,15 @@ export default function ManualQuizBuilder() {
 
   const addQuestion = () => {
     const newQuestion: Question = {
-      id: Math.random().toString(36).substr(2, 9),
+      id: nanoid(9),
       type: "mcq",
       text: "",
-      options: ["", "", "", ""],
+      options: [
+        { id: nanoid(9), text: "" },
+        { id: nanoid(9), text: "" },
+        { id: nanoid(9), text: "" },
+        { id: nanoid(9), text: "" },
+      ],
       correctAnswer: "",
       points: 1,
       negativeMarking: 0,
