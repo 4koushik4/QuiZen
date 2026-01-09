@@ -88,7 +88,7 @@ function parsePipeDelimited(text: string): { questions: Question[]; error?: stri
     if (!line) continue;
 
     const parts = line.split('|').map(p => p.trim()).filter(p => p);
-    
+
     if (parts.length < 3) {
       errors.push(`Line ${i + 1}: Expected at least Question, 2 options, and correct answer`);
       continue;
@@ -96,25 +96,25 @@ function parsePipeDelimited(text: string): { questions: Question[]; error?: stri
 
     const questionText = parts[0];
     const correctOptionInput = parts[parts.length - 1]; // Last part is correct option
-    const options = parts.slice(1, -1); // Middle parts are options
+    const optionTexts = parts.slice(1, -1); // Middle parts are options
 
-    // Find the correct option
-    let correctAnswer = '';
-    
+    // Find the correct option text
+    let correctAnswerText = '';
+
     // Try by index (1-based)
     const asNumber = parseInt(correctOptionInput, 10);
-    if (!isNaN(asNumber) && asNumber > 0 && asNumber <= options.length) {
-      correctAnswer = options[asNumber - 1];
-    } else if (options.includes(correctOptionInput)) {
-      correctAnswer = correctOptionInput;
+    if (!isNaN(asNumber) && asNumber > 0 && asNumber <= optionTexts.length) {
+      correctAnswerText = optionTexts[asNumber - 1];
+    } else if (optionTexts.includes(correctOptionInput)) {
+      correctAnswerText = correctOptionInput;
     } else {
       // Try to match partially (case-insensitive)
-      const matched = options.find(opt => 
+      const matched = optionTexts.find(opt =>
         opt.toLowerCase().includes(correctOptionInput.toLowerCase()) ||
         correctOptionInput.toLowerCase().includes(opt.toLowerCase())
       );
       if (matched) {
-        correctAnswer = matched;
+        correctAnswerText = matched;
       } else {
         errors.push(`Line ${i + 1}: Correct option "${correctOptionInput}" not found in options`);
         continue;
@@ -123,17 +123,42 @@ function parsePipeDelimited(text: string): { questions: Question[]; error?: stri
 
     // Detect type
     let type: 'mcq' | 'true_false' | 'fill_in_blanks' = 'mcq';
-    if (options.length === 2 && 
-        (options[0].toLowerCase() === 'true' || options[0].toLowerCase() === 'false') &&
-        (options[1].toLowerCase() === 'true' || options[1].toLowerCase() === 'false')) {
+    if (optionTexts.length === 2 &&
+        (optionTexts[0].toLowerCase() === 'true' || optionTexts[0].toLowerCase() === 'false') &&
+        (optionTexts[1].toLowerCase() === 'true' || optionTexts[1].toLowerCase() === 'false')) {
       type = 'true_false';
+    }
+
+    // Create Option objects for MCQ
+    const options: Option[] = [];
+    let correctAnswerId = '';
+
+    if (type !== 'fill_in_blanks') {
+      for (const text of optionTexts) {
+        const optionId = nanoid(9);
+        options.push({ id: optionId, text });
+        if (text === correctAnswerText) {
+          correctAnswerId = optionId;
+        }
+      }
+    }
+
+    // Determine final correct answer based on type
+    let correctAnswer: string | string[];
+    if (type === 'fill_in_blanks') {
+      correctAnswer = correctAnswerText;
+    } else if (type === 'true_false') {
+      correctAnswer = correctAnswerText.toLowerCase() === 'true' ? 'True' : 'False';
+    } else {
+      // MCQ - use option ID
+      correctAnswer = correctAnswerId;
     }
 
     questions.push({
       id: nanoid(9),
       type,
       text: questionText,
-      options: options as any,
+      options,
       correctAnswer,
       points: 1,
       negativeMarking: 0,
