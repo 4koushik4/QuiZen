@@ -139,13 +139,20 @@ export default function ImportQuiz() {
                     <strong>Excel Format:</strong> Your file should have these columns:
                     <ul className="list-disc list-inside mt-2 space-y-1">
                       <li><strong>Question</strong> - Your question text</li>
-                      <li><strong>Option 1, 2, 3, 4</strong> - Answer options</li>
+                      <li><strong>Option 1, 2, 3, 4</strong> - Answer options (leave empty for fill-in-the-blanks)</li>
                       <li><strong>Correct Option</strong> - The correct answer or option number (1-4)</li>
+                      <li><strong>Type</strong> (optional) - Question type: mcq, true_false, or fill_in_blanks (auto-detected if not provided)</li>
                       <li><strong>Points</strong> (optional) - Points for correct answer (default: 1)</li>
-                      <li><strong>Negative Marking</strong> (optional) - Penalty for wrong answer</li>
-                      <li><strong>Difficulty</strong> (optional) - easy, medium, hard</li>
-                      <li><strong>Timer</strong> (optional) - Time in seconds</li>
+                      <li><strong>Negative Marking</strong> (optional) - Penalty for wrong answer (default: 0)</li>
+                      <li><strong>Difficulty</strong> (optional) - easy, medium, or hard (default: medium)</li>
+                      <li><strong>Timer</strong> (optional) - Time in seconds (auto-advance when expired)</li>
                     </ul>
+                    <div className="mt-3 p-2 bg-white rounded border border-blue-200 text-xs space-y-1">
+                      <p><strong>Question Type Guidelines:</strong></p>
+                      <p>• <strong>MCQ:</strong> Provide Option 1-4, auto-detected if 3+ options</p>
+                      <p>• <strong>True/False:</strong> Set Type to "true_false" or provide only "True" and "False" as options</p>
+                      <p>• <strong>Fill in the Blanks:</strong> Set Type to "fill_in_blanks" and leave options empty</p>
+                    </div>
                   </AlertDescription>
                 </Alert>
               </CardContent>
