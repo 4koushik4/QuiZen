@@ -315,11 +315,12 @@ function parseMultilineFormat(text: string): { questions: Question[]; error?: st
  * Get example format for users
  */
 export function getTextFormatExample(): string {
-  return `Example format (pipe-delimited):
+  return `PIPE-DELIMITED FORMAT (one question per line):
 What is the capital of France?|London|Berlin|Paris|Madrid|Paris
-True or False: The Earth is round.|True|False|False
+The Earth is round.|True|False|True
+Water boils at ___________.|100 degrees Celsius
 
-Or multiline format:
+MULTILINE FORMAT (separate questions with blank line):
 What is the capital of France?
 A) London
 B) Berlin
@@ -327,8 +328,11 @@ C) Paris
 D) Madrid
 Correct: C
 
-True or False: The Earth is round.
+The Earth is round.
 A) True
 B) False
-Correct: A`;
+Correct: A
+
+The process of water changing to gas is called ___________.
+Correct: Evaporation`;
 }
