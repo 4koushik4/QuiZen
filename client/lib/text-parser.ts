@@ -196,18 +196,18 @@ function parseMultilineFormat(text: string): { questions: Question[]; error?: st
     }
 
     const questionText = lines[0];
-    const options: string[] = [];
+    const optionTexts: string[] = [];
     let correctOptionLabel = '';
     let optionIndex = -1;
 
     // Parse options and find correct answer
     for (let i = 1; i < lines.length; i++) {
       const line = lines[i].trim();
-      
+
       // Match option format: A) text, 1) text, a) text, True, False
       const optMatch = line.match(/^([A-D]|[a-d]|[1-4]|True|False)\s*[):.-]?\s*(.+)$/);
       if (optMatch) {
-        options.push(optMatch[2].trim());
+        optionTexts.push(optMatch[2].trim());
         optionIndex = i - 1;
       } else if (line.match(/^Correct\s*[:=]?\s*([A-D]|[a-d]|[1-4]|\w+)/i)) {
         const match = line.match(/^Correct\s*[:=]?\s*(.+)$/i);
@@ -217,7 +217,7 @@ function parseMultilineFormat(text: string): { questions: Question[]; error?: st
       }
     }
 
-    if (options.length < 2) {
+    if (optionTexts.length < 2) {
       errors.push(`Block ${blockIdx + 1}: Need at least 2 options`);
       continue;
     }
@@ -227,52 +227,77 @@ function parseMultilineFormat(text: string): { questions: Question[]; error?: st
       continue;
     }
 
-    // Resolve correct answer
-    let correctAnswer = '';
+    // Resolve correct answer text
+    let correctAnswerText = '';
     const corrLower = correctOptionLabel.toLowerCase();
 
     // Try by index/letter
     if (/^[A-D]$/i.test(correctOptionLabel)) {
       const idx = correctOptionLabel.toUpperCase().charCodeAt(0) - 65;
-      if (idx < options.length) {
-        correctAnswer = options[idx];
+      if (idx < optionTexts.length) {
+        correctAnswerText = optionTexts[idx];
       }
     } else if (/^[1-4]$/.test(correctOptionLabel)) {
       const idx = parseInt(correctOptionLabel, 10) - 1;
-      if (idx >= 0 && idx < options.length) {
-        correctAnswer = options[idx];
+      if (idx >= 0 && idx < optionTexts.length) {
+        correctAnswerText = optionTexts[idx];
       }
-    } else if (options.includes(correctOptionLabel)) {
-      correctAnswer = correctOptionLabel;
+    } else if (optionTexts.includes(correctOptionLabel)) {
+      correctAnswerText = correctOptionLabel;
     } else {
       // Try to find by partial match
-      const matched = options.find(opt => 
+      const matched = optionTexts.find(opt =>
         opt.toLowerCase().includes(corrLower) ||
         corrLower.includes(opt.toLowerCase())
       );
       if (matched) {
-        correctAnswer = matched;
+        correctAnswerText = matched;
       }
     }
 
-    if (!correctAnswer) {
+    if (!correctAnswerText) {
       errors.push(`Block ${blockIdx + 1}: Could not resolve correct answer "${correctOptionLabel}"`);
       continue;
     }
 
     // Detect type
     let type: 'mcq' | 'true_false' | 'fill_in_blanks' = 'mcq';
-    if (options.length === 2 && 
-        (options[0].toLowerCase() === 'true' || options[0].toLowerCase() === 'false') &&
-        (options[1].toLowerCase() === 'true' || options[1].toLowerCase() === 'false')) {
+    if (optionTexts.length === 2 &&
+        (optionTexts[0].toLowerCase() === 'true' || optionTexts[0].toLowerCase() === 'false') &&
+        (optionTexts[1].toLowerCase() === 'true' || optionTexts[1].toLowerCase() === 'false')) {
       type = 'true_false';
+    }
+
+    // Create Option objects for MCQ
+    const options: Option[] = [];
+    let correctAnswerId = '';
+
+    if (type !== 'fill_in_blanks') {
+      for (const text of optionTexts) {
+        const optionId = nanoid(9);
+        options.push({ id: optionId, text });
+        if (text === correctAnswerText) {
+          correctAnswerId = optionId;
+        }
+      }
+    }
+
+    // Determine final correct answer based on type
+    let correctAnswer: string | string[];
+    if (type === 'fill_in_blanks') {
+      correctAnswer = correctAnswerText;
+    } else if (type === 'true_false') {
+      correctAnswer = correctAnswerText.toLowerCase() === 'true' ? 'True' : 'False';
+    } else {
+      // MCQ - use option ID
+      correctAnswer = correctAnswerId;
     }
 
     questions.push({
       id: nanoid(9),
       type,
       text: questionText,
-      options: options as any,
+      options,
       correctAnswer,
       points: 1,
       negativeMarking: 0,
