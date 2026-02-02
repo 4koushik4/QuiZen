@@ -16,7 +16,8 @@ export interface User {
 // QUESTION & OPTIONS
 // ==============================
 
-export type QuestionType = "mcq" | "true_false" | "fill_in_blanks";
+export type QuestionType = "mcq" | "true_false" | "fill_in_blanks" | "coding";
+export type ProgrammingLanguage = "python" | "javascript" | "java" | "c" | "cpp";
 
 /**
  * Each option has a stable identity.
@@ -25,6 +26,27 @@ export type QuestionType = "mcq" | "true_false" | "fill_in_blanks";
 export interface Option {
   id: string;
   text: string;
+}
+
+/**
+ * Test case for coding questions
+ */
+export interface TestCase {
+  id: string;
+  input: string; // Input as string (will be passed to stdin)
+  expectedOutput: string; // Expected output
+  isHidden?: boolean; // True = shown to user but not executed, False = shown and executable
+}
+
+/**
+ * Coding question specific interface
+ */
+export interface CodingQuestion {
+  language: ProgrammingLanguage;
+  starterCode: string; // Template code provided to user
+  testCases: TestCase[];
+  timeLimit?: number; // seconds
+  memoryLimit?: number; // MB
 }
 
 export interface Question {
@@ -45,6 +67,7 @@ export interface Question {
    *
    * True/False → "True" | "False"
    * Fill in blanks → exact answer string
+   * Coding → not used (verification happens via test cases)
    */
   correctAnswer: string | string[];
 
@@ -53,6 +76,7 @@ export interface Question {
   timer?: number; // seconds
   difficulty: "easy" | "medium" | "hard";
   referenceImages?: string[]; // Base64 encoded images or image URLs for question context
+  codingConfig?: CodingQuestion; // For coding type questions
 }
 
 // ==============================
