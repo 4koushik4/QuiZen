@@ -119,16 +119,24 @@ export default function Dashboard() {
 
         if (attemptData) {
           setAttempts(
-            attemptData.map((a: any) => ({
-              ...a,
-              quizId: a.quiz_id,
-              userId: a.user_id,
-              userName: a.user_name,
-              totalPoints: a.total_points,
-              timeTaken: a.time_taken,
-              completedAt: a.completed_at,
-              quizTitle: a.quizzes?.title || "Quiz",
-            })),
+            attemptData.map((a: any) => {
+              // Try to get quiz title from relationship, fallback to quiz lookup
+              let quizTitle = a.quizzes?.title;
+              if (!quizTitle && quizData) {
+                const quiz = quizData.find((q: any) => q.id === a.quiz_id);
+                quizTitle = quiz?.title;
+              }
+              return {
+                ...a,
+                quizId: a.quiz_id,
+                userId: a.user_id,
+                userName: a.user_name,
+                totalPoints: a.total_points,
+                timeTaken: a.time_taken,
+                completedAt: a.completed_at,
+                quizTitle: quizTitle || "Quiz",
+              };
+            }),
           );
         }
 
