@@ -247,7 +247,9 @@ IMPORTANT:
 
       // Find the matching option ID (if correctAnswer matches option text, use that option's ID)
       let correctAnswerId = optionObjects[0].id;
-      const matchingOption = optionObjects.find((opt) => opt.text === correctAnswer);
+      const matchingOption = optionObjects.find(
+        (opt) => opt.text === correctAnswer,
+      );
       if (matchingOption) {
         correctAnswerId = matchingOption.id;
       }

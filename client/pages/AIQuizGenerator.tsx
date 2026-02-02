@@ -346,10 +346,22 @@ export default function AIQuizGenerator() {
                         type: "mcq",
                         text: "",
                         options: [
-                          { id: Math.random().toString(36).substr(2, 9), text: "" },
-                          { id: Math.random().toString(36).substr(2, 9), text: "" },
-                          { id: Math.random().toString(36).substr(2, 9), text: "" },
-                          { id: Math.random().toString(36).substr(2, 9), text: "" },
+                          {
+                            id: Math.random().toString(36).substr(2, 9),
+                            text: "",
+                          },
+                          {
+                            id: Math.random().toString(36).substr(2, 9),
+                            text: "",
+                          },
+                          {
+                            id: Math.random().toString(36).substr(2, 9),
+                            text: "",
+                          },
+                          {
+                            id: Math.random().toString(36).substr(2, 9),
+                            text: "",
+                          },
                         ],
                         correctAnswer: "",
                         points: 1,

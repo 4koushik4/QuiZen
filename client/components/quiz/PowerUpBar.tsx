@@ -50,12 +50,14 @@ export function PowerUpBar({
   streakCount,
   streakLevel,
 }: PowerUpBarProps) {
-  const enabledPowerUps = availablePowerUps.filter(p => p.enabled);
-  const [disposingPowerUps, setDisposingPowerUps] = useState<Set<PowerUpType>>(new Set());
+  const enabledPowerUps = availablePowerUps.filter((p) => p.enabled);
+  const [disposingPowerUps, setDisposingPowerUps] = useState<Set<PowerUpType>>(
+    new Set(),
+  );
 
   // Track which power-ups just got used and animate them out
   useEffect(() => {
-    enabledPowerUps.forEach(powerUp => {
+    enabledPowerUps.forEach((powerUp) => {
       const maxUses = powerUp.maxUses ?? 1;
       const currentUses = usedCount[powerUp.type] || 0;
 
@@ -67,7 +69,7 @@ export function PowerUpBar({
 
         // Keep the animation visible for 600ms then remove
         setTimeout(() => {
-          setDisposingPowerUps(prev => {
+          setDisposingPowerUps((prev) => {
             const updated = new Set(prev);
             updated.delete(powerUp.type);
             return updated;
@@ -86,7 +88,10 @@ export function PowerUpBar({
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold">Power-ups</h3>
         {streakCount > 0 && (
-          <Badge variant="outline" className="bg-red-500/10 border-red-200 dark:border-red-800">
+          <Badge
+            variant="outline"
+            className="bg-red-500/10 border-red-200 dark:border-red-800"
+          >
             🔥 Streak: {streakLevel}
           </Badge>
         )}
@@ -94,7 +99,7 @@ export function PowerUpBar({
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
         <AnimatePresence mode="popLayout">
-          {enabledPowerUps.map(powerUp => {
+          {enabledPowerUps.map((powerUp) => {
             const isAvailable = canUse(powerUp.type);
             const used = usedCount[powerUp.type];
             const isDisposing = disposingPowerUps.has(powerUp.type);
@@ -125,7 +130,7 @@ export function PowerUpBar({
                     isDisposing && "pointer-events-none",
                     isAvailable && !isDisposing
                       ? POWER_UP_COLORS[powerUp.type]
-                      : "bg-muted opacity-50 cursor-not-allowed"
+                      : "bg-muted opacity-50 cursor-not-allowed",
                   )}
                   title={powerUp.description}
                 >
@@ -154,12 +159,24 @@ export function PowerUpBar({
       <div className="text-xs text-muted-foreground space-y-1">
         <p className="font-semibold">How to use:</p>
         <ul className="list-disc list-inside space-y-0.5">
-          <li><strong>2x:</strong> Double your points if you answer correctly</li>
-          <li><strong>50:50:</strong> Remove 2 wrong options</li>
-          <li><strong>Time Freeze:</strong> Pause timer for 5 seconds</li>
-          <li><strong>Second Chance:</strong> Retry after a wrong answer</li>
-          <li><strong>Accuracy Shield:</strong> No negative marking</li>
-          <li><strong>Streak:</strong> 5 correct answers = 50% bonus points</li>
+          <li>
+            <strong>2x:</strong> Double your points if you answer correctly
+          </li>
+          <li>
+            <strong>50:50:</strong> Remove 2 wrong options
+          </li>
+          <li>
+            <strong>Time Freeze:</strong> Pause timer for 5 seconds
+          </li>
+          <li>
+            <strong>Second Chance:</strong> Retry after a wrong answer
+          </li>
+          <li>
+            <strong>Accuracy Shield:</strong> No negative marking
+          </li>
+          <li>
+            <strong>Streak:</strong> 5 correct answers = 50% bonus points
+          </li>
         </ul>
       </div>
     </div>

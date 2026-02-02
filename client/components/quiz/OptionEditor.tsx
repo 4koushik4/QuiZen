@@ -33,7 +33,12 @@ export function OptionEditor({
         placeholder="Option text..."
         className="flex-1"
       />
-      <Button variant="ghost" size="icon" onClick={onRemove} className="text-destructive">
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={onRemove}
+        className="text-destructive"
+      >
         <Trash2 className="h-4 w-4" />
       </Button>
     </div>

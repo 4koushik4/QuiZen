@@ -17,7 +17,12 @@ export interface User {
 // ==============================
 
 export type QuestionType = "mcq" | "true_false" | "fill_in_blanks" | "coding";
-export type ProgrammingLanguage = "python" | "javascript" | "java" | "c" | "cpp";
+export type ProgrammingLanguage =
+  | "python"
+  | "javascript"
+  | "java"
+  | "c"
+  | "cpp";
 
 /**
  * Each option has a stable identity.

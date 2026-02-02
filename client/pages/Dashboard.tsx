@@ -84,11 +84,7 @@ export default function Dashboard() {
         if (user.role === "student") {
           // Students see their own attempts
           attemptQuery = attemptQuery.eq("user_id", user.id);
-        } else if (
-          user.role === "teacher" &&
-          quizData &&
-          quizData.length > 0
-        ) {
+        } else if (user.role === "teacher" && quizData && quizData.length > 0) {
           // Teachers see submissions on their created quizzes
           const quizIds = quizData.map((q: any) => q.id);
           attemptQuery = attemptQuery.in("quiz_id", quizIds);

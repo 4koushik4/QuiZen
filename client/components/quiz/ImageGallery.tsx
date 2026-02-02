@@ -73,7 +73,9 @@ export function ImageGallery({ images }: ImageGalleryProps) {
                   <button
                     onClick={() =>
                       setSelectedIndex(
-                        selectedIndex === 0 ? images.length - 1 : selectedIndex - 1
+                        selectedIndex === 0
+                          ? images.length - 1
+                          : selectedIndex - 1,
                       )
                     }
                     className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-12 text-white hover:text-gray-300 transition-colors"
@@ -83,7 +85,9 @@ export function ImageGallery({ images }: ImageGalleryProps) {
                   <button
                     onClick={() =>
                       setSelectedIndex(
-                        selectedIndex === images.length - 1 ? 0 : selectedIndex + 1
+                        selectedIndex === images.length - 1
+                          ? 0
+                          : selectedIndex + 1,
                       )
                     }
                     className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-12 text-white hover:text-gray-300 transition-colors"

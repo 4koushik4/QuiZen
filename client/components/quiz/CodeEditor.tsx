@@ -74,10 +74,13 @@ export function CodeEditor({
   isSubmitting = false,
 }: CodeEditorProps) {
   const codeRef = useRef<HTMLTextAreaElement>(null);
-  const [currentCode, setCurrentCode] = useState(starterCode || LANGUAGE_TEMPLATES[language]);
+  const [currentCode, setCurrentCode] = useState(
+    starterCode || LANGUAGE_TEMPLATES[language],
+  );
   const [isRunning, setIsRunning] = useState(false);
   const [testResults, setTestResults] = useState<any>(null);
-  const [selectedLanguage, setSelectedLanguage] = useState<ProgrammingLanguage>(language);
+  const [selectedLanguage, setSelectedLanguage] =
+    useState<ProgrammingLanguage>(language);
 
   const handleCodeChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const newCode = e.target.value;
@@ -142,16 +145,21 @@ export function CodeEditor({
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <CardTitle>Code Editor</CardTitle>
-              <Select value={selectedLanguage} onValueChange={handleLanguageChange}>
+              <Select
+                value={selectedLanguage}
+                onValueChange={handleLanguageChange}
+              >
                 <SelectTrigger className="w-[200px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {(Object.keys(LANGUAGE_NAMES) as ProgrammingLanguage[]).map((lang) => (
-                    <SelectItem key={lang} value={lang}>
-                      {LANGUAGE_NAMES[lang]}
-                    </SelectItem>
-                  ))}
+                  {(Object.keys(LANGUAGE_NAMES) as ProgrammingLanguage[]).map(
+                    (lang) => (
+                      <SelectItem key={lang} value={lang}>
+                        {LANGUAGE_NAMES[lang]}
+                      </SelectItem>
+                    ),
+                  )}
                 </SelectContent>
               </Select>
             </div>
@@ -217,7 +225,9 @@ export function CodeEditor({
           </CardHeader>
           <CardContent className="space-y-3 max-h-96 overflow-y-auto">
             {testCases.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No test cases available</p>
+              <p className="text-sm text-muted-foreground">
+                No test cases available
+              </p>
             ) : (
               testCases.map((testCase, idx) => (
                 <motion.div
@@ -229,13 +239,17 @@ export function CodeEditor({
                 >
                   <div className="font-semibold">Test Case {idx + 1}</div>
                   <div>
-                    <div className="text-xs font-medium text-muted-foreground">Input:</div>
+                    <div className="text-xs font-medium text-muted-foreground">
+                      Input:
+                    </div>
                     <div className="bg-muted p-2 rounded font-mono text-xs whitespace-pre-wrap break-words">
                       {testCase.input || "(empty)"}
                     </div>
                   </div>
                   <div>
-                    <div className="text-xs font-medium text-muted-foreground">Expected:</div>
+                    <div className="text-xs font-medium text-muted-foreground">
+                      Expected:
+                    </div>
                     <div className="bg-muted p-2 rounded font-mono text-xs whitespace-pre-wrap break-words">
                       {testCase.expectedOutput}
                     </div>
@@ -253,7 +267,9 @@ export function CodeEditor({
                       }`}
                     >
                       <div className="font-semibold">
-                        {testResults.results[idx].passed ? "✓ PASSED" : "✗ FAILED"}
+                        {testResults.results[idx].passed
+                          ? "✓ PASSED"
+                          : "✗ FAILED"}
                       </div>
                       {testResults.results[idx].actualOutput && (
                         <div className="mt-1 font-mono bg-black/20 p-1 rounded">
@@ -261,7 +277,9 @@ export function CodeEditor({
                         </div>
                       )}
                       {testResults.results[idx].error && (
-                        <div className="mt-1 font-mono text-xs">{testResults.results[idx].error}</div>
+                        <div className="mt-1 font-mono text-xs">
+                          {testResults.results[idx].error}
+                        </div>
                       )}
                     </motion.div>
                   )}

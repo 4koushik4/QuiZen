@@ -455,10 +455,9 @@ export default function QuizPlayer() {
           return !correctAnswers.includes(optId);
         });
 
-        const toRemove = wrongOptions.slice(
-          0,
-          Math.min(2, wrongOptions.length),
-        ).map((opt) => (typeof opt === "string" ? opt : opt?.id));
+        const toRemove = wrongOptions
+          .slice(0, Math.min(2, wrongOptions.length))
+          .map((opt) => (typeof opt === "string" ? opt : opt?.id));
 
         setRemovedOptions({
           ...removedOptions,
@@ -569,8 +568,10 @@ export default function QuizPlayer() {
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                   {currentQuestion.options?.map((option, i) => {
                     // Handle both Option objects and string options for backward compatibility
-                    const optionId = typeof option === "string" ? option : option?.id;
-                    const optionText = typeof option === "string" ? option : option?.text;
+                    const optionId =
+                      typeof option === "string" ? option : option?.id;
+                    const optionText =
+                      typeof option === "string" ? option : option?.text;
 
                     const isRemoved = (
                       removedOptions[currentQuestion.id] || []

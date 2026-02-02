@@ -35,7 +35,8 @@ interface TestResult {
 }
 
 export const handleExecuteCode: RequestHandler = async (req, res) => {
-  const { code, language, testCases, questionId }: ExecuteCodeRequest = req.body;
+  const { code, language, testCases, questionId }: ExecuteCodeRequest =
+    req.body;
 
   // Validation
   if (!code || !language || !testCases || !Array.isArray(testCases)) {
