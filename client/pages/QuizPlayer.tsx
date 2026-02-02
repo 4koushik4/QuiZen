@@ -449,12 +449,12 @@ export default function QuizPlayer() {
           ? currentQuestion.correctAnswer
           : [currentQuestion.correctAnswer];
         const wrongOptions = options.filter(
-          (opt) => !correctAnswers.includes(opt),
+          (opt) => !correctAnswers.includes(opt.id),
         );
         const toRemove = wrongOptions.slice(
           0,
           Math.min(2, wrongOptions.length),
-        );
+        ).map((opt) => opt.id);
         setRemovedOptions({
           ...removedOptions,
           [currentQuestion.id]: toRemove,
