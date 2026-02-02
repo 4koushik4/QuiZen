@@ -121,6 +121,23 @@ export interface Quiz {
 // ATTEMPTS & RESPONSES
 // ==============================
 
+export interface CodeSubmission {
+  code: string;
+  language: ProgrammingLanguage;
+  testResults?: {
+    passed: number;
+    total: number;
+    results: Array<{
+      testCaseId: string;
+      passed: boolean;
+      input: string;
+      expectedOutput: string;
+      actualOutput?: string;
+      error?: string;
+    }>;
+  };
+}
+
 export interface Attempt {
   id: string;
   quizId: string;
@@ -138,8 +155,10 @@ export interface Attempt {
    * MCQ multiple → option.id[]
    * True/False → "True" | "False"
    * Fill blanks → string
+   * Coding → JSON stringified CodeSubmission
    */
   responses: Record<string, string | string[]>;
+  codeSubmissions?: Record<string, CodeSubmission>; // Coding question submissions
 }
 
 // ==============================
