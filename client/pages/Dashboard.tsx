@@ -73,16 +73,27 @@ export default function Dashboard() {
         if (quizError) console.error("Error fetching quizzes:", quizError);
         console.debug("Fetched quizzes:", quizData);
 
-        const { data: attemptData, error: attemptError } =
-          await fetchWithTimeout(
-            supabase
-              .from("attempts")
-              // fetch quiz title for display in recent results
-              .select(
-                "id,quiz_id,user_id,user_name,score,total_points,time_taken,completed_at,quizzes(id,title)",
-              )
-              .eq("user_id", user.id),
+        // For students: get their own attempts
+        // For teachers: get submissions on their quizzes
+        let attemptQuery = supabase
+          .from("attempts")
+          .select(
+            "id,quiz_id,user_id,user_name,score,total_points,time_taken,completed_at,quizzes(id,title)"
           );
+
+        if (user.role === "student") {
+          attemptQuery = attemptQuery.eq("user_id", user.id);
+        } else if (user.role === "teacher") {
+          // Get attempts on quizzes created by this teacher
+          attemptQuery = attemptQuery.in(
+            "quiz_id",
+            quizData?.map((q: any) => q.id) || [],
+          );
+        }
+        // For official/admin: get all attempts (no filter)
+
+        const { data: attemptData, error: attemptError } =
+          await fetchWithTimeout(attemptQuery);
 
         if (attemptError)
           console.error("Error fetching attempts:", attemptError);
