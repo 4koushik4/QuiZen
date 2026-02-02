@@ -264,7 +264,18 @@ export default function Dashboard() {
               title="Average Score"
               value={
                 attempts.length > 0
-                  ? `${Math.round((attempts.reduce((acc, a) => acc + a.score / a.totalPoints, 0) / attempts.length) * 100)}%`
+                  ? (() => {
+                      const validAttempts = attempts.filter(
+                        (a) => a.totalPoints && a.totalPoints > 0,
+                      );
+                      if (validAttempts.length === 0) return "N/A";
+                      const avg =
+                        validAttempts.reduce(
+                          (acc, a) => acc + (a.score / a.totalPoints) * 100,
+                          0,
+                        ) / validAttempts.length;
+                      return `${Math.round(avg)}%`;
+                    })()
                   : "N/A"
               }
               icon={<BarChart3 className="h-5 w-5 text-green-500" />}
@@ -273,7 +284,18 @@ export default function Dashboard() {
               title="Best Score"
               value={
                 attempts.length > 0
-                  ? `${Math.round(Math.max(...attempts.map((a) => (a.score / a.totalPoints) * 100)))}%`
+                  ? (() => {
+                      const validAttempts = attempts.filter(
+                        (a) => a.totalPoints && a.totalPoints > 0,
+                      );
+                      if (validAttempts.length === 0) return "N/A";
+                      const maxScore = Math.max(
+                        ...validAttempts.map(
+                          (a) => (a.score / a.totalPoints) * 100,
+                        ),
+                      );
+                      return `${Math.round(maxScore)}%`;
+                    })()
                   : "N/A"
               }
               icon={<CheckCircle2 className="h-5 w-5 text-purple-500" />}
@@ -282,7 +304,11 @@ export default function Dashboard() {
               title="Avg Time/Quiz"
               value={
                 attempts.length > 0
-                  ? `${Math.round(attempts.reduce((acc, a) => acc + a.time_taken, 0) / attempts.length / 60)} min`
+                  ? `${Math.round(
+                      attempts.reduce((acc, a) => acc + (a.timeTaken || 0), 0) /
+                        attempts.length /
+                        60,
+                    )} min`
                   : "N/A"
               }
               icon={<Clock className="h-5 w-5 text-orange-500" />}
