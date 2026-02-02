@@ -345,7 +345,12 @@ export default function AIQuizGenerator() {
                         id: Math.random().toString(36).substr(2, 9),
                         type: "mcq",
                         text: "",
-                        options: ["", "", "", ""],
+                        options: [
+                          { id: Math.random().toString(36).substr(2, 9), text: "" },
+                          { id: Math.random().toString(36).substr(2, 9), text: "" },
+                          { id: Math.random().toString(36).substr(2, 9), text: "" },
+                          { id: Math.random().toString(36).substr(2, 9), text: "" },
+                        ],
                         correctAnswer: "",
                         points: 1,
                         negativeMarking: 0,
