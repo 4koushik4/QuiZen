@@ -52,6 +52,7 @@ export interface Question {
   negativeMarking: number;
   timer?: number; // seconds
   difficulty: "easy" | "medium" | "hard";
+  referenceImages?: string[]; // Base64 encoded images or image URLs for question context
 }
 
 // ==============================
