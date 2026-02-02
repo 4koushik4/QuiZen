@@ -448,13 +448,18 @@ export default function QuizPlayer() {
         const correctAnswers = Array.isArray(currentQuestion.correctAnswer)
           ? currentQuestion.correctAnswer
           : [currentQuestion.correctAnswer];
-        const wrongOptions = options.filter(
-          (opt) => !correctAnswers.includes(opt.id),
-        );
+
+        // Handle both string and Option object formats
+        const wrongOptions = options.filter((opt) => {
+          const optId = typeof opt === "string" ? opt : opt?.id;
+          return !correctAnswers.includes(optId);
+        });
+
         const toRemove = wrongOptions.slice(
           0,
           Math.min(2, wrongOptions.length),
-        ).map((opt) => opt.id);
+        ).map((opt) => (typeof opt === "string" ? opt : opt?.id));
+
         setRemovedOptions({
           ...removedOptions,
           [currentQuestion.id]: toRemove,
