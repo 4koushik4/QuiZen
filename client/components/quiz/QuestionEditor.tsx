@@ -37,6 +37,45 @@ export function QuestionEditor({
   onRemove,
   showTimer = false,
 }: QuestionEditorProps) {
+  const [imageUploadError, setImageUploadError] = useState<string>("");
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      setImageUploadError("Image size must be less than 5MB");
+      return;
+    }
+
+    // Validate file type
+    if (!file.type.startsWith("image/")) {
+      setImageUploadError("Please select a valid image file");
+      return;
+    }
+
+    setImageUploadError("");
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const base64 = e.target?.result as string;
+      const currentImages = question.referenceImages || [];
+      onUpdate({ ...question, referenceImages: [...currentImages, base64] });
+    };
+    reader.readAsDataURL(file);
+
+    // Reset input
+    e.target.value = "";
+  };
+
+  const handleRemoveImage = (index: number) => {
+    const currentImages = question.referenceImages || [];
+    onUpdate({
+      ...question,
+      referenceImages: currentImages.filter((_, i) => i !== index),
+    });
+  };
+
   const handleTypeChange = (type: QuestionType) => {
     const updated = { ...question, type };
     if (type === "true_false") {
