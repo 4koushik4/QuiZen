@@ -16,8 +16,11 @@ import {
   CheckCircle2,
   Circle,
   Clock,
+  ImagePlus,
+  X,
 } from "lucide-react";
 import { nanoid } from "nanoid";
+import { useState } from "react";
 
 interface QuestionEditorProps {
   index: number;
