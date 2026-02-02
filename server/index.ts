@@ -35,6 +35,7 @@ export async function createServer() {
 
   app.get("/api/demo", handleDemo);
   app.post("/api/generate-quiz", handleGenerateQuiz);
+  app.post("/api/execute-code", handleExecuteCode);
 
   return app;
 }
