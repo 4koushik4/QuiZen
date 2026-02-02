@@ -355,7 +355,7 @@ export default function Dashboard() {
             />
             <StatsCard
               title="Active Users"
-              value={new Set(attempts.map((a) => a.user_id)).size}
+              value={new Set(attempts.map((a) => a.userId)).size}
               icon={<BarChart3 className="h-5 w-5 text-purple-500" />}
             />
             <StatsCard
