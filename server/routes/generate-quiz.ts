@@ -1,5 +1,6 @@
 import { RequestHandler } from "express";
-import { Question, QuestionType } from "@shared/api";
+import { Question, QuestionType, Option } from "@shared/api";
+import { nanoid } from "nanoid";
 
 interface QuizGenerationRequest {
   topic: string;
