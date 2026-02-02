@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Copy, Eye, Hourglass, RotateCcw, Shield, Flame } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { motion, AnimatePresence } from "framer-motion";
+import { useState, useEffect } from "react";
 
 const POWER_UP_ICONS: Record<PowerUpType, React.ReactNode> = {
   "2x": <Copy className="h-4 w-4" />,
