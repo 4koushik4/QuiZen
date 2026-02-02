@@ -219,19 +219,25 @@ IMPORTANT:
           : null) ||
         `Question ${index + 1}`;
 
-      // Ensure options are valid
-      let options = [];
+      // Ensure options are valid (as strings first)
+      let optionTexts: string[] = [];
       if (Array.isArray(q.options) && q.options.length >= 4) {
-        options = q.options
+        optionTexts = q.options
           .slice(0, 4)
           .map((o: any) => (typeof o === "string" ? o.trim() : String(o)))
           .filter((o: string) => o.length > 0);
       }
 
       // Fallback options if needed
-      if (options.length < 4) {
-        options = ["Option A", "Option B", "Option C", "Option D"];
+      if (optionTexts.length < 4) {
+        optionTexts = ["Option A", "Option B", "Option C", "Option D"];
       }
+
+      // Convert string options to Option objects with IDs
+      const optionObjects: Option[] = optionTexts.map((text) => ({
+        id: nanoid(9),
+        text,
+      }));
 
       // Ensure correctAnswer is valid
       let correctAnswer = q.correctAnswer;
@@ -239,17 +245,19 @@ IMPORTANT:
         correctAnswer = correctAnswer.trim();
       }
 
-      // If correctAnswer doesn't match an option, use first option
-      if (!options.includes(correctAnswer)) {
-        correctAnswer = options[0];
+      // Find the matching option ID (if correctAnswer matches option text, use that option's ID)
+      let correctAnswerId = optionObjects[0].id;
+      const matchingOption = optionObjects.find((opt) => opt.text === correctAnswer);
+      if (matchingOption) {
+        correctAnswerId = matchingOption.id;
       }
 
       return {
         id: q.id || `q${index + 1}`,
         type: "mcq" as QuestionType,
         text: text || `Question ${index + 1}`,
-        options,
-        correctAnswer,
+        options: optionObjects,
+        correctAnswer: correctAnswerId,
         points: Number(q.points) || 1,
         negativeMarking: Number(q.negativeMarking) || 0,
         difficulty: q.difficulty || difficulty,
