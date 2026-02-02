@@ -145,6 +145,55 @@ export function QuestionEditor({
           />
         </div>
 
+        <div className="space-y-3 border-t pt-4">
+          <Label className="flex items-center gap-2">
+            <ImagePlus className="h-4 w-4" />
+            Reference Images (Optional)
+          </Label>
+          <p className="text-xs text-muted-foreground">
+            Add images to help students understand the question context
+          </p>
+
+          {/* Image Preview Grid */}
+          {question.referenceImages && question.referenceImages.length > 0 && (
+            <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+              {question.referenceImages.map((img, i) => (
+                <div key={i} className="relative group">
+                  <img
+                    src={img}
+                    alt={`Reference ${i + 1}`}
+                    className="h-24 w-24 object-cover rounded-lg border border-muted-foreground/30"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveImage(i)}
+                    className="absolute -top-2 -right-2 bg-destructive text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Upload Input */}
+          <div className="flex items-center gap-3">
+            <Input
+              type="file"
+              accept="image/*"
+              onChange={handleImageUpload}
+              className="flex-1"
+            />
+            <span className="text-xs text-muted-foreground whitespace-nowrap">
+              Max 5MB
+            </span>
+          </div>
+
+          {imageUploadError && (
+            <p className="text-xs text-destructive">{imageUploadError}</p>
+          )}
+        </div>
+
         {question.type === "mcq" && (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
