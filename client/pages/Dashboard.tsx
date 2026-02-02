@@ -78,7 +78,8 @@ export default function Dashboard() {
           .from("attempts")
           .select(
             "id,quiz_id,user_id,user_name,score,total_points,time_taken,completed_at,quizzes(id,title)",
-          );
+          )
+          .order("completed_at", { ascending: false });
 
         if (user.role === "student") {
           // Students see their own attempts
