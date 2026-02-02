@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import { usePowerUps } from "@/hooks/use-power-ups";
 import { PowerUpBar } from "@/components/quiz/PowerUpBar";
+import { ImageGallery } from "@/components/quiz/ImageGallery";
 
 import { supabase } from "@/lib/supabase";
 
