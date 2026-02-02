@@ -563,9 +563,13 @@ export default function QuizPlayer() {
               {currentQuestion.type === "mcq" && (
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                   {currentQuestion.options?.map((option, i) => {
+                    // Handle both Option objects and string options for backward compatibility
+                    const optionId = typeof option === "string" ? option : option?.id;
+                    const optionText = typeof option === "string" ? option : option?.text;
+
                     const isRemoved = (
                       removedOptions[currentQuestion.id] || []
-                    ).includes(option.id);
+                    ).includes(optionId);
                     if (isRemoved) return null; // Hide removed options
 
                     const isMultiple = Array.isArray(
@@ -574,8 +578,8 @@ export default function QuizPlayer() {
                     const currentResponse = responses[currentQuestion.id];
                     const isSelected = isMultiple
                       ? Array.isArray(currentResponse) &&
-                        currentResponse.includes(option.id)
-                      : currentResponse === option.id;
+                        currentResponse.includes(optionId)
+                      : currentResponse === optionId;
 
                     return (
                       <motion.div
@@ -587,13 +591,13 @@ export default function QuizPlayer() {
                         <Button
                           variant={isSelected ? "default" : "outline"}
                           className="h-32 w-full flex flex-col items-center justify-center gap-2 p-4 text-center transition-all"
-                          onClick={() => handleSelect(option.id)}
+                          onClick={() => handleSelect(optionId)}
                         >
                           <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-current text-xs font-bold shrink-0">
                             {String.fromCharCode(65 + i)}
                           </span>
                           <span className="text-sm font-medium leading-snug break-words line-clamp-3">
-                            {option.text}
+                            {optionText}
                           </span>
                           {isMultiple && isSelected && (
                             <CheckCircle2 className="h-4 w-4" />
