@@ -543,6 +543,11 @@ export default function QuizPlayer() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
+              {/* Reference Images */}
+              {currentQuestion.referenceImages && (
+                <ImageGallery images={currentQuestion.referenceImages} />
+              )}
+
               {/* Power-ups Bar */}
               {(quiz?.powerUps || []).some((p) => p.enabled) && (
                 <PowerUpBar
@@ -556,11 +561,11 @@ export default function QuizPlayer() {
               )}
 
               {currentQuestion.type === "mcq" && (
-                <div className="grid gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                   {currentQuestion.options?.map((option, i) => {
                     const isRemoved = (
                       removedOptions[currentQuestion.id] || []
-                    ).includes(option);
+                    ).includes(option.id);
                     if (isRemoved) return null; // Hide removed options
 
                     const isMultiple = Array.isArray(
@@ -569,24 +574,32 @@ export default function QuizPlayer() {
                     const currentResponse = responses[currentQuestion.id];
                     const isSelected = isMultiple
                       ? Array.isArray(currentResponse) &&
-                        currentResponse.includes(option)
-                      : currentResponse === option;
+                        currentResponse.includes(option.id)
+                      : currentResponse === option.id;
 
                     return (
-                      <Button
+                      <motion.div
                         key={i}
-                        variant={isSelected ? "default" : "outline"}
-                        className="h-auto min-h-[60px] justify-start px-6 py-4 text-left text-lg"
-                        onClick={() => handleSelect(option)}
+                        initial={{ opacity: 0, scale: 0.9 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ delay: i * 0.05 }}
                       >
-                        <span className="mr-4 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-current text-sm font-bold">
-                          {String.fromCharCode(65 + i)}
-                        </span>
-                        {option}
-                        {isMultiple && isSelected && (
-                          <CheckCircle2 className="ml-auto h-5 w-5" />
-                        )}
-                      </Button>
+                        <Button
+                          variant={isSelected ? "default" : "outline"}
+                          className="h-32 w-full flex flex-col items-center justify-center gap-2 p-4 text-center transition-all"
+                          onClick={() => handleSelect(option.id)}
+                        >
+                          <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-current text-xs font-bold shrink-0">
+                            {String.fromCharCode(65 + i)}
+                          </span>
+                          <span className="text-sm font-medium leading-snug break-words line-clamp-3">
+                            {option.text}
+                          </span>
+                          {isMultiple && isSelected && (
+                            <CheckCircle2 className="h-4 w-4" />
+                          )}
+                        </Button>
+                      </motion.div>
                     );
                   })}
                 </div>
