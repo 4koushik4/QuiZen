@@ -136,6 +136,7 @@ export function QuestionEditor({
               <SelectItem value="mcq">Multiple Choice</SelectItem>
               <SelectItem value="true_false">True / False</SelectItem>
               <SelectItem value="fill_in_blanks">Fill in the Blanks</SelectItem>
+              <SelectItem value="coding">Coding</SelectItem>
             </SelectContent>
           </Select>
         </div>
