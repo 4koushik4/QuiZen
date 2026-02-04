@@ -128,14 +128,17 @@ export interface Quiz {
   description: string;
   type: QuizType;
   mode: QuizMode;
-  examFormat: ExamFormat; // quiz, code, definition, multiple_choice
+  examFormat: ExamFormat; // quiz, code, definition_terminology, multiple_test_exam
   creatorId: string;
-  questions: Question[];
+  questions: Question[]; // For quiz and code exams
+  definitionQuestions?: DefinitionQuestion[]; // For definition & terminology exams
+  multiTestExamTypes?: MultiTestExamType; // For multiple test exams - which types included
   createdAt: string;
   isPublished: boolean;
   isActive?: boolean; // Runtime control: false = teacher stopped quiz
   isGlobal?: boolean; // Visible to all users automatically
-  code?: string; // live quiz join code
+  joinCode?: string; // Unique join code for students
+  code?: string; // Deprecated: use joinCode instead
   powerUps?: PowerUpConfig[]; // Available power-ups for this quiz
 }
 
