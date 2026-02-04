@@ -653,6 +653,19 @@ export default function QuizPlayer() {
                   />
                 </div>
               )}
+
+              {currentQuestion.type === "coding" &&
+                currentQuestion.codingConfig && (
+                  <CodeEditor
+                    question={currentQuestion}
+                    onCodeSubmit={(code) => {
+                      setResponses({
+                        ...responses,
+                        [currentQuestion.id]: code,
+                      });
+                    }}
+                  />
+                )}
             </CardContent>
           </Card>
         </motion.div>
