@@ -88,6 +88,23 @@ export function QuestionEditor({
     } else if (type === "fill_in_blanks") {
       updated.options = [];
       updated.correctAnswer = "";
+    } else if (type === "coding") {
+      updated.codingConfig = {
+        language: "python",
+        starterCode: "",
+        testCases: [
+          {
+            id: nanoid(9),
+            input: "",
+            expectedOutput: "",
+            isHidden: false,
+          },
+        ],
+        timeLimit: 30,
+        memoryLimit: 256,
+      };
+      updated.options = [];
+      updated.correctAnswer = "";
     } else {
       updated.options = [
         { id: nanoid(9), text: "" },
