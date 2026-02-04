@@ -57,12 +57,14 @@ export default function QuizExamDashboard() {
       setIsLoading(true);
       const { data, error } = await supabase
         .from("quizzes")
-        .select("*")
+        .select("id,title,description,type,mode,code,is_published,is_global,is_active,creator_id,created_at,questions")
         .eq("creator_id", user?.id)
-        .eq("exam_format", "quiz")
         .order("created_at", { ascending: false });
 
-      if (error) throw error;
+      if (error) {
+        console.error("Database error:", error);
+        throw error;
+      }
 
       if (data) {
         setQuizzes(
@@ -73,14 +75,14 @@ export default function QuizExamDashboard() {
             isActive: q.is_active ?? true,
             isGlobal: q.is_global ?? false,
             createdAt: q.created_at,
-            joinCode: q.join_code || q.code,
-            examFormat: q.exam_format,
+            joinCode: q.code,
+            examFormat: "quiz", // Default to quiz for now
           }))
         );
       }
-    } catch (error) {
-      console.error("Error fetching quizzes:", error);
-      toast.error("Failed to load quizzes");
+    } catch (error: any) {
+      console.error("Error fetching quizzes:", error?.message || error);
+      toast.error("Failed to load quizzes: " + (error?.message || "Unknown error"));
     } finally {
       setIsLoading(false);
     }
