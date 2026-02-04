@@ -164,7 +164,19 @@ export default function Results() {
         <CardContent className="space-y-6">
           {quiz.questions.map((q, i) => {
             const userResponse = attempt.responses[q.id];
-            const isCorrect = userResponse === q.correctAnswer;
+            const codeSubmission = attempt.codeSubmissions?.[q.id];
+
+            let isCorrect = false;
+            if (q.type === "coding" && codeSubmission?.testResults) {
+              // For coding questions, check if all tests passed
+              const passedTests = codeSubmission.testResults.results.filter(
+                (tr) => tr.passed,
+              ).length;
+              isCorrect = passedTests === codeSubmission.testResults.total;
+            } else {
+              // For other questions, compare responses
+              isCorrect = userResponse === q.correctAnswer;
+            }
 
             return (
               <div key={q.id} className="border-b pb-6 last:border-0 last:pb-0">
@@ -178,26 +190,105 @@ export default function Results() {
                   >
                     {i + 1}
                   </div>
-                  <div className="space-y-2">
+                  <div className="space-y-2 flex-1">
                     <p className="font-medium">{q.text}</p>
-                    <div className="grid gap-2">
-                      <div
-                        className={`rounded-lg p-3 text-sm ${
-                          isCorrect
-                            ? "bg-green-900/30 border border-green-700 text-green-100"
-                            : "bg-red-900/30 border border-red-700 text-red-100"
-                        }`}
-                      >
-                        <span className="font-semibold">Your Answer:</span>{" "}
-                        {userResponse || "No answer"}
-                      </div>
-                      {!isCorrect && (
-                        <div className="rounded-lg p-3 text-sm bg-green-900/30 border border-green-700 text-green-100">
-                          <span className="font-semibold">Correct Answer:</span>{" "}
-                          {q.correctAnswer as string}
+
+                    {/* Coding Question Results */}
+                    {q.type === "coding" && codeSubmission ? (
+                      <div className="space-y-2">
+                        <div className="rounded-lg p-3 text-sm bg-muted">
+                          <span className="font-semibold">Language:</span>{" "}
+                          {codeSubmission.language}
                         </div>
-                      )}
-                    </div>
+
+                        {codeSubmission.testResults && (
+                          <div className="space-y-2">
+                            <div className="rounded-lg p-3 text-sm bg-muted">
+                              <span className="font-semibold">Test Results:</span>{" "}
+                              {codeSubmission.testResults.passed}/
+                              {codeSubmission.testResults.total} tests passed
+                            </div>
+
+                            {/* Individual Test Results */}
+                            {codeSubmission.testResults.results.map(
+                              (result, idx) => (
+                                <div
+                                  key={idx}
+                                  className={`rounded-lg p-3 text-sm ${
+                                    result.passed
+                                      ? "bg-green-900/30 border border-green-700 text-green-100"
+                                      : "bg-red-900/30 border border-red-700 text-red-100"
+                                  }`}
+                                >
+                                  <p className="font-semibold">
+                                    Test Case {idx + 1}:{" "}
+                                    {result.passed ? "✓ Passed" : "✗ Failed"}
+                                  </p>
+                                  <p className="text-xs mt-1">
+                                    <span className="font-semibold">Input:</span>{" "}
+                                    {result.input}
+                                  </p>
+                                  <p className="text-xs">
+                                    <span className="font-semibold">
+                                      Expected:
+                                    </span>{" "}
+                                    {result.expectedOutput}
+                                  </p>
+                                  {result.actualOutput !== undefined && (
+                                    <p className="text-xs">
+                                      <span className="font-semibold">
+                                        Actual:
+                                      </span>{" "}
+                                      {result.actualOutput}
+                                    </p>
+                                  )}
+                                  {result.error && (
+                                    <p className="text-xs text-red-200 mt-1">
+                                      <span className="font-semibold">
+                                        Error:
+                                      </span>{" "}
+                                      {result.error}
+                                    </p>
+                                  )}
+                                </div>
+                              ),
+                            )}
+                          </div>
+                        )}
+
+                        {/* Code Submission */}
+                        <div className="rounded-lg p-3 bg-muted/50 border border-muted-foreground/20">
+                          <p className="font-semibold text-sm mb-2">
+                            Your Code:
+                          </p>
+                          <pre className="text-xs overflow-auto max-h-40 p-2 bg-black/20 rounded">
+                            {codeSubmission.code}
+                          </pre>
+                        </div>
+                      </div>
+                    ) : (
+                      /* Non-Coding Question Results */
+                      <div className="grid gap-2">
+                        <div
+                          className={`rounded-lg p-3 text-sm ${
+                            isCorrect
+                              ? "bg-green-900/30 border border-green-700 text-green-100"
+                              : "bg-red-900/30 border border-red-700 text-red-100"
+                          }`}
+                        >
+                          <span className="font-semibold">Your Answer:</span>{" "}
+                          {userResponse || "No answer"}
+                        </div>
+                        {!isCorrect && (
+                          <div className="rounded-lg p-3 text-sm bg-green-900/30 border border-green-700 text-green-100">
+                            <span className="font-semibold">
+                              Correct Answer:
+                            </span>{" "}
+                            {q.correctAnswer as string}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
