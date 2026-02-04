@@ -18,6 +18,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { usePowerUps } from "@/hooks/use-power-ups";
 import { PowerUpBar } from "@/components/quiz/PowerUpBar";
 import { ImageGallery } from "@/components/quiz/ImageGallery";
+import { CodeEditor } from "@/components/quiz/CodeEditor";
 
 import { supabase } from "@/lib/supabase";
 
