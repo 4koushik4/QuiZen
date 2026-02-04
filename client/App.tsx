@@ -20,6 +20,13 @@ import { Toaster } from "@/components/ui/sonner";
 import Privacy from "@/pages/privacy";
 import Terms from "@/pages/terms";
 import Reports from "@/pages/Reports";
+import ExamDashboard from "@/pages/ExamDashboard";
+import QuizExamDashboard from "@/pages/exam-dashboards/QuizExamDashboard";
+import CodeExamDashboard from "@/pages/exam-dashboards/CodeExamDashboard";
+import DefinitionExamDashboard from "@/pages/exam-dashboards/DefinitionExamDashboard";
+import MultipleTestExamDashboard from "@/pages/exam-dashboards/MultipleTestExamDashboard";
+import JoinExamPage from "@/pages/JoinExamPage";
+import DefinitionExamPlayer from "@/pages/DefinitionExamPlayer";
 function App() {
   return (
     <ThemeProvider>
