@@ -174,72 +174,101 @@ export default function QuizPlayer() {
       let score = 0;
       quiz.questions.forEach((q, qIndex) => {
         const response = responses[q.id];
-        const correctAnswer = q.correctAnswer;
         let questionScore = 0;
         let isCorrect = false;
 
-        if (Array.isArray(correctAnswer)) {
-          // Multiple correct answers
-          const responseArray = Array.isArray(response) ? response : [response];
-          const correctSet = new Set(correctAnswer);
-          const responseSet = new Set(
-            responseArray.filter(
-              (r) => r !== undefined && r !== null && r !== "",
-            ),
-          );
-
-          // Check if all correct answers are selected and no incorrect ones
-          const allCorrect = correctAnswer.every((ans) => responseSet.has(ans));
-          const noIncorrect = responseArray.every(
-            (r) => !r || correctSet.has(r),
-          );
-
+        // Handle coding questions separately
+        if (q.type === "coding" && q.codingConfig) {
+          const codeResponse = response as any;
+          // If response contains test results, calculate score based on passed tests
           if (
-            allCorrect &&
-            noIncorrect &&
-            responseSet.size === correctSet.size
+            codeResponse &&
+            codeResponse.testResults &&
+            Array.isArray(codeResponse.testResults)
           ) {
-            isCorrect = true;
-            questionScore = q.points;
-          } else if (response !== undefined) {
-            // Wrong answer - check for Accuracy Shield
-            if (
-              powerUpHook.state.used.accuracy_shield > 0 &&
-              responses[`shield_${q.id}`]
-            ) {
-              // Shield protects this question
-              questionScore = 0; // No negative marking
-            } else {
-              questionScore = -q.negativeMarking;
-            }
+            const passedTests = codeResponse.testResults.filter(
+              (tr: any) => tr.passed,
+            ).length;
+            const totalTests = codeResponse.testResults.length;
+            const passPercentage = (passedTests / totalTests) * 100;
+            // Award points based on percentage of tests passed
+            questionScore = (passPercentage / 100) * q.points;
+            isCorrect = passedTests === totalTests;
+          } else {
+            // No submission or no test results yet
+            questionScore = 0;
           }
         } else {
-          // Single correct answer
-          if (response === correctAnswer) {
-            isCorrect = true;
-            questionScore = q.points;
-          } else if (response !== undefined) {
-            // Wrong answer - check for Accuracy Shield
+          // Handle non-coding questions
+          const correctAnswer = q.correctAnswer;
+
+          if (Array.isArray(correctAnswer)) {
+            // Multiple correct answers
+            const responseArray = Array.isArray(response)
+              ? response
+              : [response];
+            const correctSet = new Set(correctAnswer);
+            const responseSet = new Set(
+              responseArray.filter(
+                (r) => r !== undefined && r !== null && r !== "",
+              ),
+            );
+
+            // Check if all correct answers are selected and no incorrect ones
+            const allCorrect = correctAnswer.every((ans) =>
+              responseSet.has(ans),
+            );
+            const noIncorrect = responseArray.every(
+              (r) => !r || correctSet.has(r),
+            );
+
             if (
-              powerUpHook.state.used.accuracy_shield > 0 &&
-              responses[`shield_${q.id}`]
+              allCorrect &&
+              noIncorrect &&
+              responseSet.size === correctSet.size
             ) {
-              // Shield protects this question
-              questionScore = 0; // No negative marking
-            } else {
-              questionScore = -q.negativeMarking;
+              isCorrect = true;
+              questionScore = q.points;
+            } else if (response !== undefined) {
+              // Wrong answer - check for Accuracy Shield
+              if (
+                powerUpHook.state.used.accuracy_shield > 0 &&
+                responses[`shield_${q.id}`]
+              ) {
+                // Shield protects this question
+                questionScore = 0; // No negative marking
+              } else {
+                questionScore = -q.negativeMarking;
+              }
+            }
+          } else {
+            // Single correct answer
+            if (response === correctAnswer) {
+              isCorrect = true;
+              questionScore = q.points;
+            } else if (response !== undefined) {
+              // Wrong answer - check for Accuracy Shield
+              if (
+                powerUpHook.state.used.accuracy_shield > 0 &&
+                responses[`shield_${q.id}`]
+              ) {
+                // Shield protects this question
+                questionScore = 0; // No negative marking
+              } else {
+                questionScore = -q.negativeMarking;
+              }
             }
           }
-        }
 
-        // Apply 2x multiplier if used for this question
-        if (isCorrect && responses[`2x_${q.id}`]) {
-          questionScore *= 2;
-        }
+          // Apply 2x multiplier if used for this question
+          if (isCorrect && responses[`2x_${q.id}`]) {
+            questionScore *= 2;
+          }
 
-        // Apply streak bonus if applicable
-        if (isCorrect) {
-          questionScore *= powerUpHook.getStreakBonus();
+          // Apply streak bonus if applicable
+          if (isCorrect) {
+            questionScore *= powerUpHook.getStreakBonus();
+          }
         }
 
         score += questionScore;
