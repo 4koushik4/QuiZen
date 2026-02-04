@@ -40,9 +40,14 @@ export function Header() {
             Join Quiz
           </Link>
           {user && (
-            <Link to="/dashboard" className="transition-colors hover:text-primary">
-              Dashboard
-            </Link>
+            <>
+              <Link to="/exams" className="transition-colors hover:text-primary">
+                Assessment Center
+              </Link>
+              <Link to="/dashboard" className="transition-colors hover:text-primary">
+                Dashboard
+              </Link>
+            </>
           )}
         </nav>
 
