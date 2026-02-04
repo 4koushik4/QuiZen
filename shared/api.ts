@@ -54,6 +54,20 @@ export interface CodingQuestion {
   memoryLimit?: number; // MB
 }
 
+/**
+ * Definition & Terminology question
+ */
+export interface DefinitionQuestion {
+  id: string;
+  type: "definition_terminology";
+  text: string; // Question prompt
+  modelAnswer?: string; // Teacher's model answer for reference
+  keywords?: string[]; // Keywords to match in student answer
+  points: number;
+  difficulty: "easy" | "medium" | "hard";
+  referenceImages?: string[];
+}
+
 export interface Question {
   id: string;
   type: QuestionType;
