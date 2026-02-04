@@ -278,6 +278,26 @@ export default function QuizPlayer() {
       const guestNameFromStorage = sessionStorage.getItem("guest_name");
       const userName = guestNameFromStorage || user?.name || "Anonymous";
 
+      // Separate code submissions from regular responses
+      const codeSubmissions: Record<string, any> = {};
+      const cleanedResponses: Record<string, any> = {};
+
+      Object.entries(responses).forEach(([key, value]) => {
+        if (key.includes("2x_") || key.includes("shield_")) {
+          // Skip power-up tracking keys
+          return;
+        }
+
+        const question = quiz.questions.find((q) => q.id === key);
+        if (question?.type === "coding") {
+          // Store code submission separately
+          codeSubmissions[key] = value;
+        } else {
+          // Store regular response
+          cleanedResponses[key] = value;
+        }
+      });
+
       const attemptData = {
         quiz_id: quiz.id,
         user_id: user && !user.isGuest ? user.id : null,
@@ -285,7 +305,9 @@ export default function QuizPlayer() {
         score,
         total_points: quiz.questions.reduce((acc, q) => acc + q.points, 0),
         time_taken: Math.floor((Date.now() - startTime) / 1000),
-        responses,
+        responses: cleanedResponses,
+        code_submissions:
+          Object.keys(codeSubmissions).length > 0 ? codeSubmissions : null,
       };
 
       let attemptId;
