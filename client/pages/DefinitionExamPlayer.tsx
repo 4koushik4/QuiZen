@@ -7,12 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { Label } from "@/components/ui/label";
-import {
-  Timer,
-  ArrowRight,
-  CheckCircle2,
-  Loader2,
-} from "lucide-react";
+import { Timer, ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import { Quiz, DefinitionQuestion } from "@shared/api";
@@ -106,12 +101,11 @@ export default function DefinitionExamPlayer() {
         if (studentAnswer.trim()) {
           // Simple keyword matching: count how many keywords are present
           const matchedKeywords = keywords.filter((kw) =>
-            studentAnswer.toLowerCase().includes(kw.toLowerCase())
+            studentAnswer.toLowerCase().includes(kw.toLowerCase()),
           ).length;
 
-          const matchPercentage = keywords.length > 0 
-            ? (matchedKeywords / keywords.length) * 100 
-            : 0;
+          const matchPercentage =
+            keywords.length > 0 ? (matchedKeywords / keywords.length) * 100 : 0;
 
           // Award points based on keyword match percentage
           if (matchPercentage >= 50) {
@@ -123,10 +117,11 @@ export default function DefinitionExamPlayer() {
         }
       });
 
-      const totalPoints = exam.definitionQuestions?.reduce(
-        (acc, q) => acc + (q.points || 1),
-        0
-      ) || 0;
+      const totalPoints =
+        exam.definitionQuestions?.reduce(
+          (acc, q) => acc + (q.points || 1),
+          0,
+        ) || 0;
 
       const attemptData = {
         quiz_id: exam.id,
@@ -221,9 +216,7 @@ export default function DefinitionExamPlayer() {
         >
           <Card className="border-2 mb-8">
             <CardHeader>
-              <CardTitle className="text-2xl">
-                {currentQuestion.text}
-              </CardTitle>
+              <CardTitle className="text-2xl">{currentQuestion.text}</CardTitle>
               {currentQuestion.difficulty && (
                 <p className="text-sm text-muted-foreground mt-2">
                   Difficulty: {currentQuestion.difficulty}
@@ -238,13 +231,14 @@ export default function DefinitionExamPlayer() {
                   Your answer will be evaluated based on key concepts and
                   terminology.
                 </p>
-                {currentQuestion.keywords && currentQuestion.keywords.length > 0 && (
-                  <div className="mt-2">
-                    <p className="text-xs opacity-75">
-                      Expected keywords: {currentQuestion.keywords.join(", ")}
-                    </p>
-                  </div>
-                )}
+                {currentQuestion.keywords &&
+                  currentQuestion.keywords.length > 0 && (
+                    <div className="mt-2">
+                      <p className="text-xs opacity-75">
+                        Expected keywords: {currentQuestion.keywords.join(", ")}
+                      </p>
+                    </div>
+                  )}
               </div>
 
               {/* Answer textarea */}

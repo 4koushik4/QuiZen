@@ -1,4 +1,9 @@
-import { Question, QuestionType, Option, ProgrammingLanguage } from "@shared/api";
+import {
+  Question,
+  QuestionType,
+  Option,
+  ProgrammingLanguage,
+} from "@shared/api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -458,7 +463,7 @@ export function QuestionEditor({
                           const updatedConfig = {
                             ...question.codingConfig!,
                             testCases: question.codingConfig!.testCases.filter(
-                              (tc) => tc.id !== testCase.id
+                              (tc) => tc.id !== testCase.id,
                             ),
                           };
                           onUpdate({
@@ -483,7 +488,7 @@ export function QuestionEditor({
                               question.codingConfig!.testCases.map((tc) =>
                                 tc.id === testCase.id
                                   ? { ...tc, input: e.target.value }
-                                  : tc
+                                  : tc,
                               );
                             const updatedConfig = {
                               ...question.codingConfig!,
@@ -507,7 +512,7 @@ export function QuestionEditor({
                               question.codingConfig!.testCases.map((tc) =>
                                 tc.id === testCase.id
                                   ? { ...tc, expectedOutput: e.target.value }
-                                  : tc
+                                  : tc,
                               );
                             const updatedConfig = {
                               ...question.codingConfig!,
@@ -532,7 +537,7 @@ export function QuestionEditor({
                             question.codingConfig!.testCases.map((tc) =>
                               tc.id === testCase.id
                                 ? { ...tc, isHidden: e.target.checked }
-                                : tc
+                                : tc,
                             );
                           const updatedConfig = {
                             ...question.codingConfig!,

@@ -55,7 +55,9 @@ export default function DefinitionExamDashboard() {
       setIsLoading(true);
       const { data, error } = await supabase
         .from("quizzes")
-        .select("id,title,description,type,mode,code,is_published,is_global,is_active,creator_id,created_at,questions")
+        .select(
+          "id,title,description,type,mode,code,is_published,is_global,is_active,creator_id,created_at,questions",
+        )
         .eq("creator_id", user?.id)
         .order("created_at", { ascending: false });
 
@@ -76,12 +78,14 @@ export default function DefinitionExamDashboard() {
             joinCode: q.code,
             examFormat: "definition_terminology",
             definitionQuestions: q.definition_questions || [],
-          }))
+          })),
         );
       }
     } catch (error: any) {
       console.error("Error fetching exams:", error?.message || error);
-      toast.error("Failed to load exams: " + (error?.message || "Unknown error"));
+      toast.error(
+        "Failed to load exams: " + (error?.message || "Unknown error"),
+      );
     } finally {
       setIsLoading(false);
     }
@@ -117,12 +121,10 @@ export default function DefinitionExamDashboard() {
 
       setExams(
         exams.map((q) =>
-          q.id === exam.id ? { ...q, isGlobal: !q.isGlobal } : q
-        )
+          q.id === exam.id ? { ...q, isGlobal: !q.isGlobal } : q,
+        ),
       );
-      toast.success(
-        `Exam is now ${!exam.isGlobal ? "global" : "private"}`
-      );
+      toast.success(`Exam is now ${!exam.isGlobal ? "global" : "private"}`);
     } catch (error) {
       console.error("Error toggling global:", error);
       toast.error("Failed to update exam visibility");
@@ -140,12 +142,10 @@ export default function DefinitionExamDashboard() {
 
       setExams(
         exams.map((q) =>
-          q.id === exam.id ? { ...q, isActive: !q.isActive } : q
-        )
+          q.id === exam.id ? { ...q, isActive: !q.isActive } : q,
+        ),
       );
-      toast.success(
-        `Exam ${!exam.isActive ? "restarted" : "stopped"}`
-      );
+      toast.success(`Exam ${!exam.isActive ? "restarted" : "stopped"}`);
     } catch (error) {
       console.error("Error toggling active:", error);
       toast.error("Failed to update exam status");
@@ -158,7 +158,7 @@ export default function DefinitionExamDashboard() {
   };
 
   const filteredExams = exams.filter((q) =>
-    q.title.toLowerCase().includes(searchTerm.toLowerCase())
+    q.title.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
   return (
@@ -193,9 +193,7 @@ export default function DefinitionExamDashboard() {
               className="pl-10"
             />
           </div>
-          <Button
-            onClick={() => navigate("/create?type=definition")}
-          >
+          <Button onClick={() => navigate("/create?type=definition")}>
             <Plus className="mr-2 h-4 w-4" />
             Create Exam
           </Button>
@@ -220,10 +218,7 @@ export default function DefinitionExamDashboard() {
       ) : (
         <div className="grid gap-4">
           {filteredExams.map((exam) => (
-            <Card
-              key={exam.id}
-              className="hover:shadow-lg transition-shadow"
-            >
+            <Card key={exam.id} className="hover:shadow-lg transition-shadow">
               <CardContent className="pt-6">
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex-1">
@@ -267,8 +262,7 @@ export default function DefinitionExamDashboard() {
                         {exam.definitionQuestions?.length || 0} questions
                       </span>
                       <span>
-                        Created{" "}
-                        {new Date(exam.createdAt).toLocaleDateString()}
+                        Created {new Date(exam.createdAt).toLocaleDateString()}
                       </span>
                     </div>
                   </div>
@@ -278,9 +272,7 @@ export default function DefinitionExamDashboard() {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() =>
-                        navigate(`/exam/${exam.id}/analytics`)
-                      }
+                      onClick={() => navigate(`/exam/${exam.id}/analytics`)}
                     >
                       Analytics
                     </Button>
@@ -301,9 +293,7 @@ export default function DefinitionExamDashboard() {
                           Edit
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          onClick={() =>
-                            handleToggleActive(exam)
-                          }
+                          onClick={() => handleToggleActive(exam)}
                         >
                           {exam.isActive ? (
                             <>
@@ -318,19 +308,13 @@ export default function DefinitionExamDashboard() {
                           )}
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          onClick={() =>
-                            handleToggleGlobal(exam)
-                          }
+                          onClick={() => handleToggleGlobal(exam)}
                         >
                           <Globe className="mr-2 h-4 w-4" />
-                          {exam.isGlobal
-                            ? "Make Private"
-                            : "Make Global"}
+                          {exam.isGlobal ? "Make Private" : "Make Global"}
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          onClick={() =>
-                            handleDelete(exam.id)
-                          }
+                          onClick={() => handleDelete(exam.id)}
                           className="text-red-600"
                         >
                           <Trash2 className="mr-2 h-4 w-4" />

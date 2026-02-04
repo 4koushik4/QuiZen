@@ -104,8 +104,14 @@ export interface Question {
 
 export type QuizType = "practice" | "test" | "interview";
 export type QuizMode = "live" | "assignment";
-export type ExamFormat = "quiz" | "code" | "definition_terminology" | "multiple_test_exam";
-export type MultiTestExamType = Array<"quiz" | "code" | "definition_terminology">;
+export type ExamFormat =
+  | "quiz"
+  | "code"
+  | "definition_terminology"
+  | "multiple_test_exam";
+export type MultiTestExamType = Array<
+  "quiz" | "code" | "definition_terminology"
+>;
 
 export type PowerUpType =
   | "2x"

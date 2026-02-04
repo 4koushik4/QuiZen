@@ -204,7 +204,9 @@ export default function Results() {
                         {codeSubmission.testResults && (
                           <div className="space-y-2">
                             <div className="rounded-lg p-3 text-sm bg-muted">
-                              <span className="font-semibold">Test Results:</span>{" "}
+                              <span className="font-semibold">
+                                Test Results:
+                              </span>{" "}
                               {codeSubmission.testResults.passed}/
                               {codeSubmission.testResults.total} tests passed
                             </div>
@@ -225,7 +227,9 @@ export default function Results() {
                                     {result.passed ? "✓ Passed" : "✗ Failed"}
                                   </p>
                                   <p className="text-xs mt-1">
-                                    <span className="font-semibold">Input:</span>{" "}
+                                    <span className="font-semibold">
+                                      Input:
+                                    </span>{" "}
                                     {result.input}
                                   </p>
                                   <p className="text-xs">

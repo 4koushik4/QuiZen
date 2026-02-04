@@ -34,7 +34,12 @@ export default function ExamDashboard() {
 
           if (!error && data) {
             // For now, count all quizzes as "quiz" type since exam_format doesn't exist yet
-            const counts = { quiz: data.length, code: 0, definition_terminology: 0, multiple_test_exam: 0 };
+            const counts = {
+              quiz: data.length,
+              code: 0,
+              definition_terminology: 0,
+              multiple_test_exam: 0,
+            };
             setExamStats(counts);
           }
         } else {
@@ -46,7 +51,12 @@ export default function ExamDashboard() {
 
           if (!error && data) {
             // For now, count all attempts as "quiz" type
-            const counts = { quiz: data.length, code: 0, definition_terminology: 0, multiple_test_exam: 0 };
+            const counts = {
+              quiz: data.length,
+              code: 0,
+              definition_terminology: 0,
+              multiple_test_exam: 0,
+            };
             setExamStats(counts);
           }
         }
@@ -74,7 +84,8 @@ export default function ExamDashboard() {
     {
       id: "quiz",
       title: "Quiz",
-      description: "Multiple choice, true/false, and fill-in-the-blank questions",
+      description:
+        "Multiple choice, true/false, and fill-in-the-blank questions",
       icon: <ListTodo className="h-12 w-12 text-blue-500" />,
       color: "bg-blue-50 hover:bg-blue-100",
       borderColor: "border-blue-200",
@@ -99,7 +110,9 @@ export default function ExamDashboard() {
       color: "bg-purple-50 hover:bg-purple-100",
       borderColor: "border-purple-200",
       count: examStats.definition_terminology,
-      navigateTo: isTeacher ? "/exam-dashboard/definition" : "/exam-browse/definition",
+      navigateTo: isTeacher
+        ? "/exam-dashboard/definition"
+        : "/exam-browse/definition",
     },
     {
       id: "multiple_test_exam",
@@ -109,7 +122,9 @@ export default function ExamDashboard() {
       color: "bg-orange-50 hover:bg-orange-100",
       borderColor: "border-orange-200",
       count: examStats.multiple_test_exam,
-      navigateTo: isTeacher ? "/exam-dashboard/multiple" : "/exam-browse/multiple",
+      navigateTo: isTeacher
+        ? "/exam-dashboard/multiple"
+        : "/exam-browse/multiple",
     },
   ];
 

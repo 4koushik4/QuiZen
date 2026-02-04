@@ -57,7 +57,9 @@ export default function QuizExamDashboard() {
       setIsLoading(true);
       const { data, error } = await supabase
         .from("quizzes")
-        .select("id,title,description,type,mode,code,is_published,is_global,is_active,creator_id,created_at,questions")
+        .select(
+          "id,title,description,type,mode,code,is_published,is_global,is_active,creator_id,created_at,questions",
+        )
         .eq("creator_id", user?.id)
         .order("created_at", { ascending: false });
 
@@ -77,12 +79,14 @@ export default function QuizExamDashboard() {
             createdAt: q.created_at,
             joinCode: q.code,
             examFormat: "quiz", // Default to quiz for now
-          }))
+          })),
         );
       }
     } catch (error: any) {
       console.error("Error fetching quizzes:", error?.message || error);
-      toast.error("Failed to load quizzes: " + (error?.message || "Unknown error"));
+      toast.error(
+        "Failed to load quizzes: " + (error?.message || "Unknown error"),
+      );
     } finally {
       setIsLoading(false);
     }
@@ -118,12 +122,10 @@ export default function QuizExamDashboard() {
 
       setQuizzes(
         quizzes.map((q) =>
-          q.id === quiz.id ? { ...q, isGlobal: !q.isGlobal } : q
-        )
+          q.id === quiz.id ? { ...q, isGlobal: !q.isGlobal } : q,
+        ),
       );
-      toast.success(
-        `Quiz is now ${!quiz.isGlobal ? "global" : "private"}`
-      );
+      toast.success(`Quiz is now ${!quiz.isGlobal ? "global" : "private"}`);
     } catch (error) {
       console.error("Error toggling global:", error);
       toast.error("Failed to update quiz visibility");
@@ -141,12 +143,10 @@ export default function QuizExamDashboard() {
 
       setQuizzes(
         quizzes.map((q) =>
-          q.id === quiz.id ? { ...q, isActive: !q.isActive } : q
-        )
+          q.id === quiz.id ? { ...q, isActive: !q.isActive } : q,
+        ),
       );
-      toast.success(
-        `Quiz ${!quiz.isActive ? "restarted" : "stopped"}`
-      );
+      toast.success(`Quiz ${!quiz.isActive ? "restarted" : "stopped"}`);
     } catch (error) {
       console.error("Error toggling active:", error);
       toast.error("Failed to update quiz status");
@@ -159,7 +159,7 @@ export default function QuizExamDashboard() {
   };
 
   const filteredQuizzes = quizzes.filter((q) =>
-    q.title.toLowerCase().includes(searchTerm.toLowerCase())
+    q.title.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
   return (
@@ -217,10 +217,7 @@ export default function QuizExamDashboard() {
       ) : (
         <div className="grid gap-4">
           {filteredQuizzes.map((quiz) => (
-            <Card
-              key={quiz.id}
-              className="hover:shadow-lg transition-shadow"
-            >
+            <Card key={quiz.id} className="hover:shadow-lg transition-shadow">
               <CardContent className="pt-6">
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex-1">
@@ -260,12 +257,9 @@ export default function QuizExamDashboard() {
 
                     {/* Stats */}
                     <div className="flex gap-4 text-sm text-muted-foreground">
+                      <span>{quiz.questions?.length || 0} questions</span>
                       <span>
-                        {quiz.questions?.length || 0} questions
-                      </span>
-                      <span>
-                        Created{" "}
-                        {new Date(quiz.createdAt).toLocaleDateString()}
+                        Created {new Date(quiz.createdAt).toLocaleDateString()}
                       </span>
                     </div>
                   </div>
@@ -275,9 +269,7 @@ export default function QuizExamDashboard() {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() =>
-                        navigate(`/quiz/${quiz.id}/submissions`)
-                      }
+                      onClick={() => navigate(`/quiz/${quiz.id}/submissions`)}
                     >
                       Analytics
                     </Button>
@@ -290,17 +282,13 @@ export default function QuizExamDashboard() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem
-                          onClick={() =>
-                            navigate(`/edit-quiz/${quiz.id}`)
-                          }
+                          onClick={() => navigate(`/edit-quiz/${quiz.id}`)}
                         >
                           <Edit2 className="mr-2 h-4 w-4" />
                           Edit
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          onClick={() =>
-                            handleToggleActive(quiz)
-                          }
+                          onClick={() => handleToggleActive(quiz)}
                         >
                           {quiz.isActive ? (
                             <>
@@ -315,19 +303,13 @@ export default function QuizExamDashboard() {
                           )}
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          onClick={() =>
-                            handleToggleGlobal(quiz)
-                          }
+                          onClick={() => handleToggleGlobal(quiz)}
                         >
                           <Globe className="mr-2 h-4 w-4" />
-                          {quiz.isGlobal
-                            ? "Make Private"
-                            : "Make Global"}
+                          {quiz.isGlobal ? "Make Private" : "Make Global"}
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          onClick={() =>
-                            handleDelete(quiz.id)
-                          }
+                          onClick={() => handleDelete(quiz.id)}
                           className="text-red-600"
                         >
                           <Trash2 className="mr-2 h-4 w-4" />
