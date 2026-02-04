@@ -29,35 +29,29 @@ export default function ExamDashboard() {
           // Teachers see their created exams
           const { data, error } = await supabase
             .from("quizzes")
-            .select("exam_format")
+            .select("id")
             .eq("creator_id", user.id);
 
           if (!error && data) {
-            const counts = { quiz: 0, code: 0, definition_terminology: 0, multiple_test_exam: 0 };
-            data.forEach((q: any) => {
-              counts[q.exam_format as keyof typeof counts]++;
-            });
+            // For now, count all quizzes as "quiz" type since exam_format doesn't exist yet
+            const counts = { quiz: data.length, code: 0, definition_terminology: 0, multiple_test_exam: 0 };
             setExamStats(counts);
           }
         } else {
           // Students see their attempts
           const { data, error } = await supabase
             .from("attempts")
-            .select("quizzes(exam_format)")
+            .select("id")
             .eq("user_id", user.id);
 
           if (!error && data) {
-            const counts = { quiz: 0, code: 0, definition_terminology: 0, multiple_test_exam: 0 };
-            data.forEach((a: any) => {
-              if (a.quizzes?.exam_format) {
-                counts[a.quizzes.exam_format as keyof typeof counts]++;
-              }
-            });
+            // For now, count all attempts as "quiz" type
+            const counts = { quiz: data.length, code: 0, definition_terminology: 0, multiple_test_exam: 0 };
             setExamStats(counts);
           }
         }
-      } catch (error) {
-        console.error("Error fetching stats:", error);
+      } catch (error: any) {
+        console.error("Error fetching stats:", error?.message || error);
       } finally {
         setIsLoading(false);
       }
