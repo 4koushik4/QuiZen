@@ -567,19 +567,21 @@ export function QuestionEditor({
               }
             />
           </div>
-          <div className="space-y-2">
-            <Label className="text-xs">Negative Marking</Label>
-            <Input
-              type="number"
-              value={question.negativeMarking}
-              onChange={(e) =>
-                onUpdate({
-                  ...question,
-                  negativeMarking: parseFloat(e.target.value) || 0,
-                })
-              }
-            />
-          </div>
+          {question.type !== "coding" && (
+            <div className="space-y-2">
+              <Label className="text-xs">Negative Marking</Label>
+              <Input
+                type="number"
+                value={question.negativeMarking}
+                onChange={(e) =>
+                  onUpdate({
+                    ...question,
+                    negativeMarking: parseFloat(e.target.value) || 0,
+                  })
+                }
+              />
+            </div>
+          )}
           <div className="space-y-2">
             <Label className="text-xs">Difficulty</Label>
             <Select
