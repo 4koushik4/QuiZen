@@ -55,12 +55,14 @@ export default function CodeExamDashboard() {
       setIsLoading(true);
       const { data, error } = await supabase
         .from("quizzes")
-        .select("*")
+        .select("id,title,description,type,mode,code,is_published,is_global,is_active,creator_id,created_at,questions")
         .eq("creator_id", user?.id)
-        .eq("exam_format", "code")
         .order("created_at", { ascending: false });
 
-      if (error) throw error;
+      if (error) {
+        console.error("Database error:", error);
+        throw error;
+      }
 
       if (data) {
         setExams(
@@ -71,14 +73,14 @@ export default function CodeExamDashboard() {
             isActive: q.is_active ?? true,
             isGlobal: q.is_global ?? false,
             createdAt: q.created_at,
-            joinCode: q.join_code || q.code,
-            examFormat: q.exam_format,
+            joinCode: q.code,
+            examFormat: "code",
           }))
         );
       }
-    } catch (error) {
-      console.error("Error fetching exams:", error);
-      toast.error("Failed to load exams");
+    } catch (error: any) {
+      console.error("Error fetching exams:", error?.message || error);
+      toast.error("Failed to load exams: " + (error?.message || "Unknown error"));
     } finally {
       setIsLoading(false);
     }
