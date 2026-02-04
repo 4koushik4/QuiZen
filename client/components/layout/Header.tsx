@@ -69,6 +69,9 @@ export function Header() {
                   </div>
                 </div>
                 <DropdownMenuItem asChild>
+                  <Link to="/exams">Assessment Center</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
                   <Link to="/dashboard">Dashboard</Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem
