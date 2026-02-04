@@ -90,6 +90,7 @@ export interface Question {
 
 export type QuizType = "practice" | "test" | "interview";
 export type QuizMode = "live" | "assignment";
+export type ExamFormat = "quiz" | "code" | "definition" | "multiple_choice";
 
 export type PowerUpType =
   | "2x"
@@ -112,6 +113,7 @@ export interface Quiz {
   description: string;
   type: QuizType;
   mode: QuizMode;
+  examFormat: ExamFormat; // quiz, code, definition, multiple_choice
   creatorId: string;
   questions: Question[];
   createdAt: string;
