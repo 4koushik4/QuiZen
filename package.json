@@ -11,9 +11,7 @@
     ]
   },
   "scripts": {
-    "dev": "node dev-server.js",
-    "dev:vite": "vite",
-    "dev:server": "tsx server/node-build.ts",
+    "dev": "vite",
     "build": "npm run build:client && npm run build:server",
     "build:client": "vite build",
     "build:server": "vite build --config vite.config.server.ts",
