@@ -17,7 +17,7 @@ const expressProcess = spawn(isWindows ? "pnpm.cmd" : "pnpm", ["tsx", "server/no
 
 // Give Express a moment to start, then start Vite
 setTimeout(() => {
-  const viteProcess = spawn(isWindows ? "pnpm.cmd" : "pnpm", ["run", "dev:vite"], {
+  const viteProcess = spawn(isWindows ? "pnpm.cmd" : "pnpm", ["exec", "vite"], {
     stdio: "inherit",
     shell: isWindows,
   });
