@@ -1,9 +1,10 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
+import apiPlugin from "./vite-plugin-api";
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [apiPlugin(), react()],
 
   resolve: {
     alias: {
