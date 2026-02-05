@@ -96,7 +96,13 @@ export default function CodingProblemEditor({
   const onSubmit = async (data: Problem) => {
     try {
       setIsSaving(true);
-      await onSave(data);
+      // Include test cases in the problem data if they exist
+      const problemWithTestCases = {
+        ...data,
+        public_test_cases: publicTestCases,
+        hidden_test_cases: hiddenTestCases,
+      };
+      await onSave(problemWithTestCases as any);
     } catch (error: any) {
       toast.error(error.message || "Failed to save problem");
     } finally {
