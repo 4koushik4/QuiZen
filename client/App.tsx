@@ -56,32 +56,16 @@ function App() {
                 <Route path="/terms" element={<Terms />} />
 
                 {/* Exam Dashboard Routes */}
-                <Route path="/exams" element={<ExamDashboard />} />
-                <Route
-                  path="/exam-dashboard/quiz"
-                  element={<QuizExamDashboard />}
-                />
-                <Route
-                  path="/exam-dashboard/code"
-                  element={<CodeExamDashboard />}
-                />
-                <Route
-                  path="/exam-dashboard/definition"
-                  element={<DefinitionExamDashboard />}
-                />
-                <Route
-                  path="/exam-dashboard/multiple"
-                  element={<MultipleTestExamDashboard />}
-                />
+                <Route path="/exam-dashboard/quiz" element={<QuizExamDashboard />} />
+                <Route path="/exam-dashboard/code" element={<CodeExamDashboard />} />
+                <Route path="/exam-dashboard/definition" element={<DefinitionExamDashboard />} />
+                <Route path="/exam-dashboard/multiple" element={<MultipleTestExamDashboard />} />
 
                 {/* Student Join Routes */}
                 <Route path="/join-exam" element={<JoinExamPage />} />
 
                 {/* Exam Player Routes */}
-                <Route
-                  path="/definition-exam/:id"
-                  element={<DefinitionExamPlayer />}
-                />
+                <Route path="/definition-exam/:id" element={<DefinitionExamPlayer />} />
 
                 <Route path="*" element={<NotFound />} />
               </Routes>
