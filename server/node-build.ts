@@ -12,10 +12,14 @@ const port = process.env.PORT || 3000;
 const distPath = path.join(__dirname, "../spa");
 
 async function startServer() {
+  console.log("Creating Express server...");
   const app = await createServer();
+  console.log("Express server created successfully");
 
   // Serve static files
+  console.log("Adding static file middleware...");
   app.use(express.static(distPath));
+  console.log("Static file middleware added");
 
   // Handle React Router - serve index.html for all non-API routes
   app.get("*", (req, res) => {
