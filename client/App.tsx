@@ -61,26 +61,59 @@ function App() {
                 <Route path="/terms" element={<Terms />} />
 
                 {/* Exam Dashboard Routes */}
-                <Route path="/exam-dashboard/quiz" element={<QuizExamDashboard />} />
-                <Route path="/exam-dashboard/code" element={<CodeExamDashboard />} />
-                <Route path="/exam-dashboard/definition" element={<DefinitionExamDashboard />} />
-                <Route path="/exam-dashboard/multiple" element={<MultipleTestExamDashboard />} />
+                <Route
+                  path="/exam-dashboard/quiz"
+                  element={<QuizExamDashboard />}
+                />
+                <Route
+                  path="/exam-dashboard/code"
+                  element={<CodeExamDashboard />}
+                />
+                <Route
+                  path="/exam-dashboard/definition"
+                  element={<DefinitionExamDashboard />}
+                />
+                <Route
+                  path="/exam-dashboard/multiple"
+                  element={<MultipleTestExamDashboard />}
+                />
 
                 {/* Student Join Routes */}
                 <Route path="/join-exam" element={<JoinExamPage />} />
 
                 {/* Exam Player Routes */}
-                <Route path="/definition-exam/:id" element={<DefinitionExamPlayer />} />
+                <Route
+                  path="/definition-exam/:id"
+                  element={<DefinitionExamPlayer />}
+                />
 
                 {/* Advanced Coding Exam Routes */}
-                <Route path="/coding-tests" element={<CodingTestManagement />} />
-                <Route path="/coding-tests/create" element={<CreateCodingTest />} />
-                <Route path="/coding-tests/:id/edit" element={<CreateCodingTest />} />
-                <Route path="/coding-tests/:id/analytics" element={<CodingAnalytics />} />
+                <Route
+                  path="/coding-tests"
+                  element={<CodingTestManagement />}
+                />
+                <Route
+                  path="/coding-tests/create"
+                  element={<CreateCodingTest />}
+                />
+                <Route
+                  path="/coding-tests/:id/edit"
+                  element={<CreateCodingTest />}
+                />
+                <Route
+                  path="/coding-tests/:id/analytics"
+                  element={<CodingAnalytics />}
+                />
 
                 {/* Student Advanced Coding Routes */}
-                <Route path="/join-coding-test" element={<StudentJoinCodingTest />} />
-                <Route path="/coding-exam/:code" element={<CodingExamPlayer />} />
+                <Route
+                  path="/join-coding-test"
+                  element={<StudentJoinCodingTest />}
+                />
+                <Route
+                  path="/coding-exam/:code"
+                  element={<CodingExamPlayer />}
+                />
 
                 <Route path="*" element={<NotFound />} />
               </Routes>

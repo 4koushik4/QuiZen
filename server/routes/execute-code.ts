@@ -39,7 +39,8 @@ interface TestResult {
 }
 
 export const handleExecuteCode: RequestHandler = async (req, res) => {
-  const { code, language, testCases, questionId }: ExecuteCodeRequest = req.body;
+  const { code, language, testCases, questionId }: ExecuteCodeRequest =
+    req.body;
 
   if (!code || !language || !testCases || !Array.isArray(testCases)) {
     return res.status(400).json({ error: "Invalid request" });
@@ -47,7 +48,7 @@ export const handleExecuteCode: RequestHandler = async (req, res) => {
 
   const results: TestResult[] = [];
   let passed = 0;
-  
+
   const timestamp = Date.now();
   const requestId = nanoid(6);
   const fileExt = {
@@ -59,7 +60,10 @@ export const handleExecuteCode: RequestHandler = async (req, res) => {
   }[language];
 
   // For Java, we MUST use Solution.java to match public class Solution
-  const fileName = language === "java" ? `Solution_${requestId}.java` : `code_${requestId}${fileExt}`;
+  const fileName =
+    language === "java"
+      ? `Solution_${requestId}.java`
+      : `code_${requestId}${fileExt}`;
   const filePath = path.join(TEMP_DIR, fileName);
   const baseName = fileName.split(".")[0];
 
@@ -76,9 +80,13 @@ export const handleExecuteCode: RequestHandler = async (req, res) => {
         await writeFile(renamedPath, code);
         await execAsync(`javac Solution.java`, { cwd: TEMP_DIR });
       } else if (language === "c") {
-        await execAsync(`gcc "${fileName}" -o "${baseName}.out"`, { cwd: TEMP_DIR });
+        await execAsync(`gcc "${fileName}" -o "${baseName}.out"`, {
+          cwd: TEMP_DIR,
+        });
       } else if (language === "cpp") {
-        await execAsync(`g++ "${fileName}" -o "${baseName}.out"`, { cwd: TEMP_DIR });
+        await execAsync(`g++ "${fileName}" -o "${baseName}.out"`, {
+          cwd: TEMP_DIR,
+        });
       }
     } catch (compileError: any) {
       return res.json({
@@ -86,12 +94,12 @@ export const handleExecuteCode: RequestHandler = async (req, res) => {
         total: testCases.length,
         status: "CE",
         error: "Compilation Error: " + compileError.message,
-        results: testCases.map(tc => ({
+        results: testCases.map((tc) => ({
           testCaseId: tc.id,
           passed: false,
           status: "CE",
-          isHidden: tc.isHidden
-        }))
+          isHidden: tc.isHidden,
+        })),
       });
     }
 
@@ -99,7 +107,7 @@ export const handleExecuteCode: RequestHandler = async (req, res) => {
     for (const testCase of testCases) {
       const timeLimit = testCase.timeLimit || 2000;
       let command = "";
-      
+
       // Prepare stdin file to handle multiline input correctly
       const stdinPath = path.join(TEMP_DIR, `stdin_${requestId}.txt`);
       await writeFile(stdinPath, testCase.input);
@@ -122,12 +130,12 @@ export const handleExecuteCode: RequestHandler = async (req, res) => {
 
       const start = Date.now();
       try {
-        const { stdout, stderr } = await execAsync(command, { 
+        const { stdout, stderr } = await execAsync(command, {
           cwd: TEMP_DIR,
           timeout: timeLimit,
-          maxBuffer: 1024 * 1024 * 10 // 10MB buffer
+          maxBuffer: 1024 * 1024 * 10, // 10MB buffer
         });
-        
+
         const timeTaken = Date.now() - start;
         const actualOutput = stdout.trim();
         const expectedOutput = testCase.expectedOutput.trim();
@@ -144,7 +152,7 @@ export const handleExecuteCode: RequestHandler = async (req, res) => {
           error: stderr || undefined,
           status: isPassed ? "AC" : "WA",
           timeTaken,
-          isHidden: testCase.isHidden
+          isHidden: testCase.isHidden,
         });
       } catch (execError: any) {
         const timeTaken = Date.now() - start;
@@ -157,15 +165,19 @@ export const handleExecuteCode: RequestHandler = async (req, res) => {
           testCaseId: testCase.id,
           passed: false,
           input: testCase.isHidden ? "[Hidden]" : testCase.input,
-          expectedOutput: testCase.isHidden ? "[Hidden]" : testCase.expectedOutput,
+          expectedOutput: testCase.isHidden
+            ? "[Hidden]"
+            : testCase.expectedOutput,
           status,
           error: execError.message,
-          isHidden: testCase.isHidden
+          isHidden: testCase.isHidden,
         });
       }
-      
+
       // Cleanup stdin
-      try { await unlink(stdinPath); } catch (e) {}
+      try {
+        await unlink(stdinPath);
+      } catch (e) {}
     }
 
     // Cleanup files
@@ -174,10 +186,12 @@ export const handleExecuteCode: RequestHandler = async (req, res) => {
         filePath,
         path.join(TEMP_DIR, `${baseName}.out`),
         path.join(TEMP_DIR, "Solution.class"),
-        path.join(TEMP_DIR, "Solution.java")
+        path.join(TEMP_DIR, "Solution.java"),
       ];
       for (const f of files) {
-        try { if (fs.existsSync(f)) await unlink(f); } catch (e) {}
+        try {
+          if (fs.existsSync(f)) await unlink(f);
+        } catch (e) {}
       }
     };
     await cleanup();
@@ -188,7 +202,6 @@ export const handleExecuteCode: RequestHandler = async (req, res) => {
       results,
       language,
     });
-
   } catch (error: any) {
     console.error("Code execution error:", error);
     return res.status(500).json({ error: "Execution Engine Error" });

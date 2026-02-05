@@ -51,7 +51,7 @@ export default function CodingAnalytics() {
   const fetchData = async () => {
     try {
       setIsLoading(true);
-      
+
       // Fetch test details
       const { data: testData, error: testError } = await supabase
         .from("coding_tests")
@@ -65,16 +65,17 @@ export default function CodingAnalytics() {
       // Fetch submissions
       const { data: subData, error: subError } = await supabase
         .from("coding_submissions")
-        .select(`
+        .select(
+          `
           *,
           user:user_id (name, email)
-        `)
+        `,
+        )
         .eq("test_id", id)
         .order("total_score", { ascending: false });
 
       if (subError) throw subError;
       setSubmissions(subData || []);
-
     } catch (error: any) {
       toast.error("Failed to load analytics: " + error.message);
     } finally {
@@ -85,18 +86,28 @@ export default function CodingAnalytics() {
   const exportCSV = () => {
     if (!submissions.length) return;
 
-    const headers = ["Rank", "Name", "Email", "Score", "Completion Status", "Time Taken (mins)", "Submitted At"];
+    const headers = [
+      "Rank",
+      "Name",
+      "Email",
+      "Score",
+      "Completion Status",
+      "Time Taken (mins)",
+      "Submitted At",
+    ];
     const csvContent = [
       headers.join(","),
-      ...submissions.map((s, idx) => [
-        idx + 1,
-        s.user.name,
-        s.user.email,
-        s.total_score,
-        s.status,
-        Math.round(s.time_taken / 60),
-        new Date(s.created_at).toLocaleString()
-      ].join(","))
+      ...submissions.map((s, idx) =>
+        [
+          idx + 1,
+          s.user.name,
+          s.user.email,
+          s.total_score,
+          s.status,
+          Math.round(s.time_taken / 60),
+          new Date(s.created_at).toLocaleString(),
+        ].join(","),
+      ),
     ].join("\n");
 
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
@@ -121,24 +132,43 @@ export default function CodingAnalytics() {
   if (!test) return <div>Test not found</div>;
 
   const totalParticipants = submissions.length;
-  const avgScore = submissions.length 
-    ? (submissions.reduce((acc, s) => acc + s.total_score, 0) / totalParticipants).toFixed(1)
+  const avgScore = submissions.length
+    ? (
+        submissions.reduce((acc, s) => acc + s.total_score, 0) /
+        totalParticipants
+      ).toFixed(1)
     : 0;
   const completionRate = submissions.length
-    ? Math.round((submissions.filter(s => s.status === "completed").length / totalParticipants) * 100)
+    ? Math.round(
+        (submissions.filter((s) => s.status === "completed").length /
+          totalParticipants) *
+          100,
+      )
     : 0;
 
   return (
     <div className="container py-8 max-w-6xl">
       <div className="flex items-center gap-4 mb-8">
-        <Button variant="ghost" size="icon" onClick={() => navigate("/coding-tests")}>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => navigate("/coding-tests")}
+        >
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div className="flex-1">
-          <h1 className="text-3xl font-bold tracking-tight">{test.title} - Analytics</h1>
-          <p className="text-muted-foreground">Performance and engagement metrics</p>
+          <h1 className="text-3xl font-bold tracking-tight">
+            {test.title} - Analytics
+          </h1>
+          <p className="text-muted-foreground">
+            Performance and engagement metrics
+          </p>
         </div>
-        <Button onClick={exportCSV} variant="outline" disabled={submissions.length === 0}>
+        <Button
+          onClick={exportCSV}
+          variant="outline"
+          disabled={submissions.length === 0}
+        >
           <Download className="mr-2 h-4 w-4" /> Export CSV
         </Button>
       </div>
@@ -146,7 +176,9 @@ export default function CodingAnalytics() {
       <div className="grid gap-6 md:grid-cols-4 mb-8">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Participants</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Participants
+            </CardTitle>
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -155,16 +187,22 @@ export default function CodingAnalytics() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Average Score</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Average Score
+            </CardTitle>
             <Trophy className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{avgScore} / {test.total_marks || test.totalMarks}</div>
+            <div className="text-2xl font-bold">
+              {avgScore} / {test.total_marks || test.totalMarks}
+            </div>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Completion Rate</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Completion Rate
+            </CardTitle>
             <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -173,7 +211,9 @@ export default function CodingAnalytics() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Time Limit</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Time Limit
+            </CardTitle>
             <Clock className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -185,7 +225,9 @@ export default function CodingAnalytics() {
       <Card>
         <CardHeader>
           <CardTitle>Rank List</CardTitle>
-          <CardDescription>Performance breakdown of all participants</CardDescription>
+          <CardDescription>
+            Performance breakdown of all participants
+          </CardDescription>
         </CardHeader>
         <CardContent>
           {submissions.length === 0 ? (
@@ -207,11 +249,15 @@ export default function CodingAnalytics() {
               <TableBody>
                 {submissions.map((s, idx) => (
                   <TableRow key={s.id}>
-                    <TableCell className="text-center font-bold">#{idx + 1}</TableCell>
+                    <TableCell className="text-center font-bold">
+                      #{idx + 1}
+                    </TableCell>
                     <TableCell>
                       <div>
                         <div className="font-medium">{s.user.name}</div>
-                        <div className="text-xs text-muted-foreground">{s.user.email}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {s.user.email}
+                        </div>
                       </div>
                     </TableCell>
                     <TableCell className="text-center font-mono font-bold text-primary">

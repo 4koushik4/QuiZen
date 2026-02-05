@@ -2,10 +2,23 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, ArrowLeft, AlertCircle, Info, Clock, Trophy } from "lucide-react";
+import {
+  Loader2,
+  ArrowLeft,
+  AlertCircle,
+  Info,
+  Clock,
+  Trophy,
+} from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 
@@ -49,7 +62,9 @@ export default function StudentJoinCodingTest() {
     if (!test || !user) return;
 
     if (test.status !== "live") {
-      toast.error("This test is not live yet. Please wait for the instructor to start it.");
+      toast.error(
+        "This test is not live yet. Please wait for the instructor to start it.",
+      );
       return;
     }
 
@@ -93,7 +108,12 @@ export default function StudentJoinCodingTest() {
 
   return (
     <div className="container max-w-2xl py-12">
-      <Button variant="ghost" size="sm" onClick={() => navigate("/dashboard")} className="mb-8">
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={() => navigate("/dashboard")}
+        className="mb-8"
+      >
         <ArrowLeft className="mr-2 h-4 w-4" /> Back to Dashboard
       </Button>
 
@@ -101,7 +121,10 @@ export default function StudentJoinCodingTest() {
         <Card>
           <CardHeader>
             <CardTitle className="text-2xl">Join Coding Test</CardTitle>
-            <CardDescription>Enter the unique code provided by your teacher to begin your assessment.</CardDescription>
+            <CardDescription>
+              Enter the unique code provided by your teacher to begin your
+              assessment.
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleLookup} className="space-y-6">
@@ -124,8 +147,16 @@ export default function StudentJoinCodingTest() {
                 />
               </div>
 
-              <Button type="submit" className="w-full h-12 text-lg" disabled={isLoading || joinCode.length < 6}>
-                {isLoading ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : "Verify Code"}
+              <Button
+                type="submit"
+                className="w-full h-12 text-lg"
+                disabled={isLoading || joinCode.length < 6}
+              >
+                {isLoading ? (
+                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                ) : (
+                  "Verify Code"
+                )}
               </Button>
             </form>
           </CardContent>
@@ -134,21 +165,27 @@ export default function StudentJoinCodingTest() {
         <Card className="border-2 border-primary/20">
           <CardHeader className="bg-primary/5">
             <CardTitle className="text-3xl">{test.title}</CardTitle>
-            <CardDescription className="text-base">{test.description}</CardDescription>
+            <CardDescription className="text-base">
+              {test.description}
+            </CardDescription>
           </CardHeader>
           <CardContent className="p-8">
             <div className="grid grid-cols-2 gap-6 mb-8">
               <div className="flex items-center gap-3 p-4 rounded-xl bg-muted/50">
                 <Clock className="h-6 w-6 text-primary" />
                 <div>
-                  <p className="text-xs text-muted-foreground uppercase font-bold tracking-wider">Duration</p>
+                  <p className="text-xs text-muted-foreground uppercase font-bold tracking-wider">
+                    Duration
+                  </p>
                   <p className="text-lg font-bold">{test.duration} Minutes</p>
                 </div>
               </div>
               <div className="flex items-center gap-3 p-4 rounded-xl bg-muted/50">
                 <Trophy className="h-6 w-6 text-primary" />
                 <div>
-                  <p className="text-xs text-muted-foreground uppercase font-bold tracking-wider">Total Marks</p>
+                  <p className="text-xs text-muted-foreground uppercase font-bold tracking-wider">
+                    Total Marks
+                  </p>
                   <p className="text-lg font-bold">{test.total_marks} Marks</p>
                 </div>
               </div>
@@ -162,23 +199,40 @@ export default function StudentJoinCodingTest() {
                 <li>Once you start, the timer cannot be paused.</li>
                 <li>Do not switch tabs or minimize the window (proctored).</li>
                 <li>Copy-paste is restricted in the editor.</li>
-                <li>Your code will be automatically submitted when the timer ends.</li>
-                <li>Ensure a stable internet connection throughout the test.</li>
+                <li>
+                  Your code will be automatically submitted when the timer ends.
+                </li>
+                <li>
+                  Ensure a stable internet connection throughout the test.
+                </li>
               </ul>
             </div>
 
             <div className="flex gap-4">
-              <Button variant="outline" className="flex-1 h-12" onClick={() => setTest(null)}>
+              <Button
+                variant="outline"
+                className="flex-1 h-12"
+                onClick={() => setTest(null)}
+              >
                 Change Code
               </Button>
-              <Button className="flex-1 h-12 text-lg" onClick={handleStart} disabled={isLoading}>
-                {isLoading ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : "Start Assessment"}
+              <Button
+                className="flex-1 h-12 text-lg"
+                onClick={handleStart}
+                disabled={isLoading}
+              >
+                {isLoading ? (
+                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                ) : (
+                  "Start Assessment"
+                )}
               </Button>
             </div>
-            
+
             {test.status !== "live" && (
               <p className="text-center mt-4 text-sm text-destructive font-medium">
-                Test is currently {test.status}. You can only join when it is Live.
+                Test is currently {test.status}. You can only join when it is
+                Live.
               </p>
             )}
           </CardContent>

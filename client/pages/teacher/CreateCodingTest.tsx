@@ -31,14 +31,16 @@ export default function CreateCodingTest() {
 
   const [isLoading, setIsLoading] = useState(isEditing);
   const [isSaving, setIsSaving] = useState(false);
-  
+
   const [testData, setTestData] = useState<Partial<CodingTest>>({
     title: "",
     description: "",
     duration: 60,
     totalMarks: 100,
     startTime: new Date().toISOString().slice(0, 16),
-    endTime: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 16),
+    endTime: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+      .toISOString()
+      .slice(0, 16),
     attemptLimit: 1,
     joinCode: nanoid(6).toUpperCase(),
     status: "draft",
@@ -70,7 +72,7 @@ export default function CreateCodingTest() {
         .single();
 
       if (error) throw error;
-      
+
       setTestData({
         ...data,
         creatorId: data.creator_id,
@@ -135,7 +137,7 @@ export default function CreateCodingTest() {
     // Validate problems
     for (const p of testData.problems) {
       if (!p.title || !p.statement) {
-        toast.error(`Problem "${p.title || 'Untitled'}" is missing details`);
+        toast.error(`Problem "${p.title || "Untitled"}" is missing details`);
         return;
       }
       if (p.testCases.length === 0) {
@@ -169,9 +171,7 @@ export default function CreateCodingTest() {
         if (error) throw error;
         toast.success("Coding test updated successfully");
       } else {
-        const { error } = await supabase
-          .from("coding_tests")
-          .insert([payload]);
+        const { error } = await supabase.from("coding_tests").insert([payload]);
         if (error) throw error;
         toast.success("Coding test created successfully");
       }
@@ -195,7 +195,11 @@ export default function CreateCodingTest() {
     <div className="container py-8 max-w-5xl">
       <div className="flex items-center justify-between mb-8">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => navigate("/coding-tests")}>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => navigate("/coding-tests")}
+          >
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <h1 className="text-3xl font-bold tracking-tight">
@@ -207,7 +211,11 @@ export default function CreateCodingTest() {
             Cancel
           </Button>
           <Button onClick={handleSave} disabled={isSaving}>
-            {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+            {isSaving ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Save className="mr-2 h-4 w-4" />
+            )}
             {isEditing ? "Update Test" : "Save Test"}
           </Button>
         </div>
@@ -227,7 +235,9 @@ export default function CreateCodingTest() {
                   id="title"
                   placeholder="e.g., Mid-Term Programming Assessment"
                   value={testData.title}
-                  onChange={(e) => setTestData({ ...testData, title: e.target.value })}
+                  onChange={(e) =>
+                    setTestData({ ...testData, title: e.target.value })
+                  }
                 />
               </div>
               <div className="space-y-2">
@@ -236,7 +246,9 @@ export default function CreateCodingTest() {
                   id="description"
                   placeholder="Instructions and details for students..."
                   value={testData.description}
-                  onChange={(e) => setTestData({ ...testData, description: e.target.value })}
+                  onChange={(e) =>
+                    setTestData({ ...testData, description: e.target.value })
+                  }
                 />
               </div>
             </CardContent>
@@ -253,7 +265,9 @@ export default function CreateCodingTest() {
 
             {testData.problems?.length === 0 ? (
               <div className="p-12 border-2 border-dashed rounded-xl text-center">
-                <p className="text-muted-foreground mb-4">No problems added yet.</p>
+                <p className="text-muted-foreground mb-4">
+                  No problems added yet.
+                </p>
                 <Button variant="outline" onClick={addProblem}>
                   Add Your First Problem
                 </Button>
@@ -288,7 +302,12 @@ export default function CreateCodingTest() {
                 <Input
                   type="number"
                   value={testData.duration}
-                  onChange={(e) => setTestData({ ...testData, duration: parseInt(e.target.value) || 0 })}
+                  onChange={(e) =>
+                    setTestData({
+                      ...testData,
+                      duration: parseInt(e.target.value) || 0,
+                    })
+                  }
                 />
               </div>
 
@@ -298,7 +317,9 @@ export default function CreateCodingTest() {
                   <Input
                     type="datetime-local"
                     value={testData.startTime}
-                    onChange={(e) => setTestData({ ...testData, startTime: e.target.value })}
+                    onChange={(e) =>
+                      setTestData({ ...testData, startTime: e.target.value })
+                    }
                   />
                 </div>
                 <div className="space-y-2">
@@ -306,7 +327,9 @@ export default function CreateCodingTest() {
                   <Input
                     type="datetime-local"
                     value={testData.endTime}
-                    onChange={(e) => setTestData({ ...testData, endTime: e.target.value })}
+                    onChange={(e) =>
+                      setTestData({ ...testData, endTime: e.target.value })
+                    }
                   />
                 </div>
               </div>
@@ -317,15 +340,33 @@ export default function CreateCodingTest() {
                   type="number"
                   min="1"
                   value={testData.attemptLimit}
-                  onChange={(e) => setTestData({ ...testData, attemptLimit: parseInt(e.target.value) || 1 })}
+                  onChange={(e) =>
+                    setTestData({
+                      ...testData,
+                      attemptLimit: parseInt(e.target.value) || 1,
+                    })
+                  }
                 />
               </div>
 
               <div className="p-4 bg-muted/50 rounded-lg space-y-2">
-                <Label className="text-xs uppercase font-bold text-muted-foreground">Join Code</Label>
+                <Label className="text-xs uppercase font-bold text-muted-foreground">
+                  Join Code
+                </Label>
                 <div className="flex items-center justify-between">
-                  <span className="text-2xl font-mono font-bold">{testData.joinCode}</span>
-                  <Button variant="ghost" size="sm" onClick={() => setTestData({ ...testData, joinCode: nanoid(6).toUpperCase() })}>
+                  <span className="text-2xl font-mono font-bold">
+                    {testData.joinCode}
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() =>
+                      setTestData({
+                        ...testData,
+                        joinCode: nanoid(6).toUpperCase(),
+                      })
+                    }
+                  >
                     Regenerate
                   </Button>
                 </div>
@@ -335,46 +376,64 @@ export default function CreateCodingTest() {
                 <h4 className="font-bold flex items-center gap-2">
                   <Shield className="h-4 w-4" /> Strict Controls
                 </h4>
-                
+
                 <div className="flex items-center justify-between">
                   <div className="space-y-0.5">
                     <Label>Restrict Copy-Paste</Label>
-                    <p className="text-xs text-muted-foreground">Prevent students from pasting code</p>
+                    <p className="text-xs text-muted-foreground">
+                      Prevent students from pasting code
+                    </p>
                   </div>
                   <Switch
                     checked={testData.settings?.copyPasteRestricted}
-                    onCheckedChange={(v) => setTestData({
-                      ...testData,
-                      settings: { ...testData.settings!, copyPasteRestricted: v }
-                    })}
+                    onCheckedChange={(v) =>
+                      setTestData({
+                        ...testData,
+                        settings: {
+                          ...testData.settings!,
+                          copyPasteRestricted: v,
+                        },
+                      })
+                    }
                   />
                 </div>
 
                 <div className="flex items-center justify-between">
                   <div className="space-y-0.5">
                     <Label>Tab Switch Detection</Label>
-                    <p className="text-xs text-muted-foreground">Monitor and warn on tab switching</p>
+                    <p className="text-xs text-muted-foreground">
+                      Monitor and warn on tab switching
+                    </p>
                   </div>
                   <Switch
                     checked={testData.settings?.tabSwitchDetection}
-                    onCheckedChange={(v) => setTestData({
-                      ...testData,
-                      settings: { ...testData.settings!, tabSwitchDetection: v }
-                    })}
+                    onCheckedChange={(v) =>
+                      setTestData({
+                        ...testData,
+                        settings: {
+                          ...testData.settings!,
+                          tabSwitchDetection: v,
+                        },
+                      })
+                    }
                   />
                 </div>
 
                 <div className="flex items-center justify-between">
                   <div className="space-y-0.5">
                     <Label>Lock After Start</Label>
-                    <p className="text-xs text-muted-foreground">Prevent problem editing once test starts</p>
+                    <p className="text-xs text-muted-foreground">
+                      Prevent problem editing once test starts
+                    </p>
                   </div>
                   <Switch
                     checked={testData.settings?.lockAfterStart}
-                    onCheckedChange={(v) => setTestData({
-                      ...testData,
-                      settings: { ...testData.settings!, lockAfterStart: v }
-                    })}
+                    onCheckedChange={(v) =>
+                      setTestData({
+                        ...testData,
+                        settings: { ...testData.settings!, lockAfterStart: v },
+                      })
+                    }
                   />
                 </div>
               </div>
@@ -382,11 +441,19 @@ export default function CreateCodingTest() {
               <div className="pt-4 border-t">
                 <div className="flex items-center gap-2 p-3 bg-blue-50 text-blue-800 rounded-lg text-xs">
                   <AlertCircle className="h-4 w-4 shrink-0" />
-                  <p>Total marks will be calculated automatically based on individual problem marks.</p>
+                  <p>
+                    Total marks will be calculated automatically based on
+                    individual problem marks.
+                  </p>
                 </div>
                 <div className="mt-4 text-center">
-                  <span className="text-sm font-medium text-muted-foreground">Total Marks: </span>
-                  <span className="text-xl font-bold">{testData.problems?.reduce((acc, p) => acc + p.marks, 0) || 0}</span>
+                  <span className="text-sm font-medium text-muted-foreground">
+                    Total Marks:{" "}
+                  </span>
+                  <span className="text-xl font-bold">
+                    {testData.problems?.reduce((acc, p) => acc + p.marks, 0) ||
+                      0}
+                  </span>
                 </div>
               </div>
             </CardContent>
