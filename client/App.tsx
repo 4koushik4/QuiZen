@@ -27,6 +27,11 @@ import DefinitionExamDashboard from "@/pages/exam-dashboards/DefinitionExamDashb
 import MultipleTestExamDashboard from "@/pages/exam-dashboards/MultipleTestExamDashboard";
 import JoinExamPage from "@/pages/JoinExamPage";
 import DefinitionExamPlayer from "@/pages/DefinitionExamPlayer";
+import CodingTestManagement from "@/pages/teacher/CodingTestManagement";
+import CreateCodingTest from "@/pages/teacher/CreateCodingTest";
+import CodingAnalytics from "@/pages/teacher/CodingAnalytics";
+import StudentJoinCodingTest from "@/pages/student/StudentJoinCodingTest";
+import CodingExamPlayer from "@/pages/student/CodingExamPlayer";
 function App() {
   return (
     <ThemeProvider>
@@ -66,6 +71,16 @@ function App() {
 
                 {/* Exam Player Routes */}
                 <Route path="/definition-exam/:id" element={<DefinitionExamPlayer />} />
+
+                {/* Advanced Coding Exam Routes */}
+                <Route path="/coding-tests" element={<CodingTestManagement />} />
+                <Route path="/coding-tests/create" element={<CreateCodingTest />} />
+                <Route path="/coding-tests/:id/edit" element={<CreateCodingTest />} />
+                <Route path="/coding-tests/:id/analytics" element={<CodingAnalytics />} />
+
+                {/* Student Advanced Coding Routes */}
+                <Route path="/join-coding-test" element={<StudentJoinCodingTest />} />
+                <Route path="/coding-exam/:code" element={<CodingExamPlayer />} />
 
                 <Route path="*" element={<NotFound />} />
               </Routes>
