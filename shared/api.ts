@@ -41,6 +41,8 @@ export interface TestCase {
   input: string; // Input as string (will be passed to stdin)
   expectedOutput: string; // Expected output
   isHidden?: boolean; // True = shown to user but not executed, False = shown and executable
+  timeLimit?: number; // ms
+  memoryLimit?: number; // MB
 }
 
 /**
@@ -66,6 +68,48 @@ export interface DefinitionQuestion {
   points: number;
   difficulty: "easy" | "medium" | "hard";
   referenceImages?: string[];
+}
+
+/**
+ * Advanced Coding Problem
+ */
+export interface CodingProblem {
+  id: string;
+  title: string;
+  statement: string;
+  inputFormat: string;
+  outputFormat: string;
+  constraints: string;
+  sampleInput: string;
+  sampleOutput: string;
+  difficulty: "easy" | "medium" | "hard";
+  marks: number;
+  allowedLanguages: ProgrammingLanguage[];
+  testCases: TestCase[];
+}
+
+/**
+ * Advanced Coding Test
+ */
+export interface CodingTest {
+  id: string;
+  title: string;
+  description: string;
+  duration: number; // minutes
+  totalMarks: number;
+  startTime: string;
+  endTime: string;
+  attemptLimit: number;
+  joinCode: string;
+  creatorId: string;
+  status: "draft" | "scheduled" | "live" | "paused" | "completed";
+  problems: CodingProblem[];
+  settings: {
+    copyPasteRestricted: boolean;
+    tabSwitchDetection: boolean;
+    lockAfterStart: boolean;
+  };
+  createdAt: string;
 }
 
 export interface Question {
