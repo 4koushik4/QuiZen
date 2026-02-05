@@ -4,10 +4,10 @@ import { exec } from "child_process";
 import { promisify } from "util";
 import * as fs from "fs";
 import * as path from "path";
+import { nanoid } from "nanoid";
 
 const execAsync = promisify(exec);
 const writeFile = promisify(fs.writeFile);
-const readFile = promisify(fs.readFile);
 const unlink = promisify(fs.unlink);
 
 // Temporary directory for code execution
@@ -32,127 +32,165 @@ interface TestResult {
   expectedOutput: string;
   actualOutput?: string;
   error?: string;
+  status: "AC" | "WA" | "TLE" | "MLE" | "RE" | "CE";
+  timeTaken?: number;
+  memoryUsed?: number;
+  isHidden?: boolean;
 }
 
 export const handleExecuteCode: RequestHandler = async (req, res) => {
-  const { code, language, testCases, questionId }: ExecuteCodeRequest =
-    req.body;
+  const { code, language, testCases, questionId }: ExecuteCodeRequest = req.body;
 
-  // Validation
   if (!code || !language || !testCases || !Array.isArray(testCases)) {
-    return res.status(400).json({
-      error: "Invalid request",
-      details: "code, language, and testCases are required",
-    });
+    return res.status(400).json({ error: "Invalid request" });
   }
 
   const results: TestResult[] = [];
   let passed = 0;
-  const total = testCases.length;
+  
+  const timestamp = Date.now();
+  const requestId = nanoid(6);
+  const fileExt = {
+    python: ".py",
+    javascript: ".js",
+    java: ".java",
+    c: ".c",
+    cpp: ".cpp",
+  }[language];
+
+  // For Java, we MUST use Solution.java to match public class Solution
+  const fileName = language === "java" ? `Solution_${requestId}.java` : `code_${requestId}${fileExt}`;
+  const filePath = path.join(TEMP_DIR, fileName);
+  const baseName = fileName.split(".")[0];
 
   try {
-    // Generate unique filename
-    const timestamp = Date.now();
-    const fileExt = {
-      python: ".py",
-      javascript: ".js",
-      java: ".java",
-      c: ".c",
-      cpp: ".cpp",
-    }[language];
-
-    const fileName = `code_${questionId}_${timestamp}${fileExt}`;
-    const filePath = path.join(TEMP_DIR, fileName);
-
     // Write code to file
     await writeFile(filePath, code);
 
-    // Execute for each test case
+    // Compilation step (if needed)
+    try {
+      if (language === "java") {
+        // We need to rename the file to Solution.java temporarily or change class name
+        // For simplicity, let's assume class is Solution
+        const renamedPath = path.join(TEMP_DIR, "Solution.java");
+        await writeFile(renamedPath, code);
+        await execAsync(`javac Solution.java`, { cwd: TEMP_DIR });
+      } else if (language === "c") {
+        await execAsync(`gcc "${fileName}" -o "${baseName}.out"`, { cwd: TEMP_DIR });
+      } else if (language === "cpp") {
+        await execAsync(`g++ "${fileName}" -o "${baseName}.out"`, { cwd: TEMP_DIR });
+      }
+    } catch (compileError: any) {
+      return res.json({
+        passed: 0,
+        total: testCases.length,
+        status: "CE",
+        error: "Compilation Error: " + compileError.message,
+        results: testCases.map(tc => ({
+          testCaseId: tc.id,
+          passed: false,
+          status: "CE",
+          isHidden: tc.isHidden
+        }))
+      });
+    }
+
+    // Execution step
     for (const testCase of testCases) {
+      const timeLimit = testCase.timeLimit || 2000;
+      let command = "";
+      
+      // Prepare stdin file to handle multiline input correctly
+      const stdinPath = path.join(TEMP_DIR, `stdin_${requestId}.txt`);
+      await writeFile(stdinPath, testCase.input);
+
+      switch (language) {
+        case "python":
+          command = `python3 "${fileName}" < "stdin_${requestId}.txt"`;
+          break;
+        case "javascript":
+          command = `node "${fileName}" < "stdin_${requestId}.txt"`;
+          break;
+        case "java":
+          command = `java Solution < "stdin_${requestId}.txt"`;
+          break;
+        case "c":
+        case "cpp":
+          command = `./"${baseName}.out" < "stdin_${requestId}.txt"`;
+          break;
+      }
+
+      const start = Date.now();
       try {
-        let command = "";
-        let timeout = 10000; // 10 seconds
-
-        switch (language) {
-          case "python":
-            command = `echo "${testCase.input}" | python3 "${filePath}"`;
-            break;
-
-          case "javascript":
-            command = `echo "${testCase.input}" | node "${filePath}"`;
-            break;
-
-          case "java":
-            // Compile first
-            const className = "Main";
-            const javaFilePath = filePath.replace(".java", ".java");
-            const compiledPath = path.join(TEMP_DIR, `${className}.class`);
-            await execAsync(`javac "${javaFilePath}"`, { cwd: TEMP_DIR });
-            command = `echo "${testCase.input}" | java -cp "${TEMP_DIR}" ${className}`;
-            break;
-
-          case "c":
-            const cExe = filePath.replace(".c", "");
-            await execAsync(`gcc "${filePath}" -o "${cExe}"`);
-            command = `echo "${testCase.input}" | "${cExe}"`;
-            break;
-
-          case "cpp":
-            const cppExe = filePath.replace(".cpp", "");
-            await execAsync(`g++ "${filePath}" -o "${cppExe}"`);
-            command = `echo "${testCase.input}" | "${cppExe}"`;
-            break;
-        }
-
-        // Execute with timeout
-        const { stdout, stderr } = await execAsync(command, { timeout });
+        const { stdout, stderr } = await execAsync(command, { 
+          cwd: TEMP_DIR,
+          timeout: timeLimit,
+          maxBuffer: 1024 * 1024 * 10 // 10MB buffer
+        });
+        
+        const timeTaken = Date.now() - start;
         const actualOutput = stdout.trim();
         const expectedOutput = testCase.expectedOutput.trim();
+        const isPassed = actualOutput === expectedOutput;
 
-        const testPassed = actualOutput === expectedOutput;
-
-        if (testPassed) {
-          passed++;
-        }
+        if (isPassed) passed++;
 
         results.push({
           testCaseId: testCase.id,
-          passed: testPassed,
-          input: testCase.input,
-          expectedOutput,
-          actualOutput,
+          passed: isPassed,
+          input: testCase.isHidden ? "[Hidden]" : testCase.input,
+          expectedOutput: testCase.isHidden ? "[Hidden]" : expectedOutput,
+          actualOutput: testCase.isHidden ? "[Hidden]" : actualOutput,
           error: stderr || undefined,
+          status: isPassed ? "AC" : "WA",
+          timeTaken,
+          isHidden: testCase.isHidden
         });
       } catch (execError: any) {
+        const timeTaken = Date.now() - start;
+        let status: TestResult["status"] = "RE";
+        if (execError.killed && timeTaken >= timeLimit) {
+          status = "TLE";
+        }
+
         results.push({
           testCaseId: testCase.id,
           passed: false,
-          input: testCase.input,
-          expectedOutput: testCase.expectedOutput,
-          error:
-            execError.message || "Execution failed (timeout or runtime error)",
+          input: testCase.isHidden ? "[Hidden]" : testCase.input,
+          expectedOutput: testCase.isHidden ? "[Hidden]" : testCase.expectedOutput,
+          status,
+          error: execError.message,
+          isHidden: testCase.isHidden
         });
       }
+      
+      // Cleanup stdin
+      try { await unlink(stdinPath); } catch (e) {}
     }
 
-    // Cleanup
-    try {
-      await unlink(filePath);
-    } catch (e) {
-      // Ignore cleanup errors
-    }
+    // Cleanup files
+    const cleanup = async () => {
+      const files = [
+        filePath,
+        path.join(TEMP_DIR, `${baseName}.out`),
+        path.join(TEMP_DIR, "Solution.class"),
+        path.join(TEMP_DIR, "Solution.java")
+      ];
+      for (const f of files) {
+        try { if (fs.existsSync(f)) await unlink(f); } catch (e) {}
+      }
+    };
+    await cleanup();
 
     return res.json({
       passed,
-      total,
+      total: testCases.length,
       results,
       language,
     });
+
   } catch (error: any) {
     console.error("Code execution error:", error);
-    return res.status(500).json({
-      error: "Code execution failed",
-      details: error.message || "Unknown error",
-    });
+    return res.status(500).json({ error: "Execution Engine Error" });
   }
 };
