@@ -311,13 +311,14 @@ export default function CodingProblemEditor({
           <Tabs defaultValue="public" className="w-full">
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="public">
-                Public Test Cases ({testCases.length})
+                Public Test Cases ({publicTestCases.length})
               </TabsTrigger>
-              <TabsTrigger value="hidden">Hidden Test Cases (Soon)</TabsTrigger>
+              <TabsTrigger value="hidden">Hidden Test Cases ({hiddenTestCases.length})</TabsTrigger>
             </TabsList>
 
+            {/* PUBLIC TEST CASES */}
             <TabsContent value="public" className="space-y-4 mt-4">
-              {showNewTestCase && (
+              {showNewTestCase === "public" && (
                 <Card>
                   <CardContent className="p-4 space-y-4">
                     <div>
@@ -377,11 +378,11 @@ export default function CodingProblemEditor({
                       </div>
                     </div>
                     <div className="flex gap-2">
-                      <Button onClick={addTestCase} size="sm">
+                      <Button onClick={() => addTestCase("public")} size="sm">
                         Add
                       </Button>
                       <Button
-                        onClick={() => setShowNewTestCase(false)}
+                        onClick={() => setShowNewTestCase(null)}
                         variant="outline"
                         size="sm"
                       >
@@ -392,22 +393,22 @@ export default function CodingProblemEditor({
                 </Card>
               )}
 
-              {!showNewTestCase && (
+              {showNewTestCase !== "public" && (
                 <Button
-                  onClick={() => setShowNewTestCase(true)}
+                  onClick={() => setShowNewTestCase("public")}
                   variant="outline"
                   className="w-full gap-2"
                   type="button"
                 >
                   <Plus className="h-4 w-4" />
-                  Add Test Case
+                  Add Public Test Case
                 </Button>
               )}
 
-              {testCases.length > 0 && (
+              {publicTestCases.length > 0 && (
                 <div className="space-y-2">
-                  {testCases.map((tc, index) => (
-                    <Card key={index}>
+                  {publicTestCases.map((tc, index) => (
+                    <Card key={`pub-${index}`}>
                       <CardContent className="p-3 text-sm space-y-2">
                         <div className="flex justify-between items-start">
                           <span className="font-semibold">Test {index + 1}</span>
@@ -440,11 +441,136 @@ export default function CodingProblemEditor({
               )}
             </TabsContent>
 
-            <TabsContent value="hidden" className="mt-4">
-              <p className="text-sm text-muted-foreground">
-                Hidden test case feature coming soon. For now, use public test
-                cases for evaluation.
-              </p>
+            {/* HIDDEN TEST CASES */}
+            <TabsContent value="hidden" className="space-y-4 mt-4">
+              {showNewTestCase === "hidden" && (
+                <Card>
+                  <CardContent className="p-4 space-y-4">
+                    <div>
+                      <Label>Input</Label>
+                      <Textarea
+                        value={newTestCase.input}
+                        onChange={(e) =>
+                          setNewTestCase({
+                            ...newTestCase,
+                            input: e.target.value,
+                          })
+                        }
+                        placeholder="Test input..."
+                        rows={3}
+                      />
+                    </div>
+                    <div>
+                      <Label>Expected Output</Label>
+                      <Textarea
+                        value={newTestCase.expected_output}
+                        onChange={(e) =>
+                          setNewTestCase({
+                            ...newTestCase,
+                            expected_output: e.target.value,
+                          })
+                        }
+                        placeholder="Expected output..."
+                        rows={3}
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label>Time Limit (ms)</Label>
+                        <Input
+                          type="number"
+                          value={newTestCase.time_limit_ms}
+                          onChange={(e) =>
+                            setNewTestCase({
+                              ...newTestCase,
+                              time_limit_ms: Number(e.target.value),
+                            })
+                          }
+                        />
+                      </div>
+                      <div>
+                        <Label>Memory Limit (MB)</Label>
+                        <Input
+                          type="number"
+                          value={newTestCase.memory_limit_mb}
+                          onChange={(e) =>
+                            setNewTestCase({
+                              ...newTestCase,
+                              memory_limit_mb: Number(e.target.value),
+                            })
+                          }
+                        />
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button onClick={() => addTestCase("hidden")} size="sm">
+                        Add
+                      </Button>
+                      <Button
+                        onClick={() => setShowNewTestCase(null)}
+                        variant="outline"
+                        size="sm"
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {showNewTestCase !== "hidden" && (
+                <Button
+                  onClick={() => setShowNewTestCase("hidden")}
+                  variant="outline"
+                  className="w-full gap-2"
+                  type="button"
+                >
+                  <Plus className="h-4 w-4" />
+                  Add Hidden Test Case
+                </Button>
+              )}
+
+              {hiddenTestCases.length > 0 && (
+                <div className="space-y-2">
+                  {hiddenTestCases.map((tc, index) => (
+                    <Card key={`hidden-${index}`}>
+                      <CardContent className="p-3 text-sm space-y-2">
+                        <div className="flex justify-between items-start">
+                          <span className="font-semibold">Hidden Test {index + 1}</span>
+                          <Button
+                            onClick={() => setDeleteTestCase(tc)}
+                            variant="ghost"
+                            size="sm"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 font-mono text-xs">
+                          <div>
+                            <span className="text-muted-foreground">Input:</span>
+                            <pre className="bg-muted p-1 rounded mt-1 overflow-auto max-h-24">
+                              {tc.input}
+                            </pre>
+                          </div>
+                          <div>
+                            <span className="text-muted-foreground">Output:</span>
+                            <pre className="bg-muted p-1 rounded mt-1 overflow-auto max-h-24">
+                              {tc.expected_output}
+                            </pre>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+
+              <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 rounded-lg p-3">
+                <p className="text-xs text-blue-700 dark:text-blue-200">
+                  <strong>ℹ️ Hidden Test Cases:</strong> These are not shown to students
+                  during the exam. They are used for final evaluation and scoring.
+                </p>
+              </div>
             </TabsContent>
           </Tabs>
 
