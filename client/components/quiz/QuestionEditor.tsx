@@ -1,4 +1,9 @@
-import { Question, QuestionType, Option } from "@shared/api";
+import {
+  Question,
+  QuestionType,
+  Option,
+  ProgrammingLanguage,
+} from "@shared/api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,8 +21,12 @@ import {
   CheckCircle2,
   Circle,
   Clock,
+  ImagePlus,
+  X,
+  Plus,
 } from "lucide-react";
 import { nanoid } from "nanoid";
+import { useState } from "react";
 
 interface QuestionEditorProps {
   index: number;
@@ -34,6 +43,45 @@ export function QuestionEditor({
   onRemove,
   showTimer = false,
 }: QuestionEditorProps) {
+  const [imageUploadError, setImageUploadError] = useState<string>("");
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      setImageUploadError("Image size must be less than 5MB");
+      return;
+    }
+
+    // Validate file type
+    if (!file.type.startsWith("image/")) {
+      setImageUploadError("Please select a valid image file");
+      return;
+    }
+
+    setImageUploadError("");
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const base64 = e.target?.result as string;
+      const currentImages = question.referenceImages || [];
+      onUpdate({ ...question, referenceImages: [...currentImages, base64] });
+    };
+    reader.readAsDataURL(file);
+
+    // Reset input
+    e.target.value = "";
+  };
+
+  const handleRemoveImage = (index: number) => {
+    const currentImages = question.referenceImages || [];
+    onUpdate({
+      ...question,
+      referenceImages: currentImages.filter((_, i) => i !== index),
+    });
+  };
+
   const handleTypeChange = (type: QuestionType) => {
     const updated = { ...question, type };
     if (type === "true_false") {
@@ -43,6 +91,23 @@ export function QuestionEditor({
       ];
       updated.correctAnswer = "True";
     } else if (type === "fill_in_blanks") {
+      updated.options = [];
+      updated.correctAnswer = "";
+    } else if (type === "coding") {
+      updated.codingConfig = {
+        language: "python",
+        starterCode: "",
+        testCases: [
+          {
+            id: nanoid(9),
+            input: "",
+            expectedOutput: "",
+            isHidden: false,
+          },
+        ],
+        timeLimit: 30,
+        memoryLimit: 256,
+      };
       updated.options = [];
       updated.correctAnswer = "";
     } else {
@@ -76,6 +141,7 @@ export function QuestionEditor({
               <SelectItem value="mcq">Multiple Choice</SelectItem>
               <SelectItem value="true_false">True / False</SelectItem>
               <SelectItem value="fill_in_blanks">Fill in the Blanks</SelectItem>
+              <SelectItem value="coding">Coding</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -101,6 +167,55 @@ export function QuestionEditor({
             value={question.text}
             onChange={(e) => onUpdate({ ...question, text: e.target.value })}
           />
+        </div>
+
+        <div className="space-y-3 border-t pt-4">
+          <Label className="flex items-center gap-2">
+            <ImagePlus className="h-4 w-4" />
+            Reference Images (Optional)
+          </Label>
+          <p className="text-xs text-muted-foreground">
+            Add images to help students understand the question context
+          </p>
+
+          {/* Image Preview Grid */}
+          {question.referenceImages && question.referenceImages.length > 0 && (
+            <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+              {question.referenceImages.map((img, i) => (
+                <div key={i} className="relative group">
+                  <img
+                    src={img}
+                    alt={`Reference ${i + 1}`}
+                    className="h-24 w-24 object-cover rounded-lg border border-muted-foreground/30"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveImage(i)}
+                    className="absolute -top-2 -right-2 bg-destructive text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Upload Input */}
+          <div className="flex items-center gap-3">
+            <Input
+              type="file"
+              accept="image/*"
+              onChange={handleImageUpload}
+              className="flex-1"
+            />
+            <span className="text-xs text-muted-foreground whitespace-nowrap">
+              Max 5MB
+            </span>
+          </div>
+
+          {imageUploadError && (
+            <p className="text-xs text-destructive">{imageUploadError}</p>
+          )}
         </div>
 
         {question.type === "mcq" && (
@@ -225,6 +340,227 @@ export function QuestionEditor({
           </div>
         )}
 
+        {question.type === "coding" && question.codingConfig && (
+          <div className="space-y-4 border-t pt-4">
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
+              <div className="space-y-2">
+                <Label>Programming Language</Label>
+                <Select
+                  value={question.codingConfig.language}
+                  onValueChange={(lang) => {
+                    const updatedConfig = {
+                      ...question.codingConfig!,
+                      language: lang as ProgrammingLanguage,
+                    };
+                    onUpdate({ ...question, codingConfig: updatedConfig });
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="python">Python</SelectItem>
+                    <SelectItem value="javascript">JavaScript</SelectItem>
+                    <SelectItem value="java">Java</SelectItem>
+                    <SelectItem value="c">C</SelectItem>
+                    <SelectItem value="cpp">C++</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label className="flex items-center gap-1">
+                  <Clock className="h-3 w-3" />
+                  Time Limit (seconds)
+                </Label>
+                <Input
+                  type="number"
+                  min="10"
+                  value={question.codingConfig.timeLimit}
+                  onChange={(e) => {
+                    const updatedConfig = {
+                      ...question.codingConfig!,
+                      timeLimit: parseInt(e.target.value) || 30,
+                    };
+                    onUpdate({ ...question, codingConfig: updatedConfig });
+                  }}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Memory Limit (MB)</Label>
+                <Input
+                  type="number"
+                  min="32"
+                  value={question.codingConfig.memoryLimit}
+                  onChange={(e) => {
+                    const updatedConfig = {
+                      ...question.codingConfig!,
+                      memoryLimit: parseInt(e.target.value) || 256,
+                    };
+                    onUpdate({ ...question, codingConfig: updatedConfig });
+                  }}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Starter Code</Label>
+              <textarea
+                placeholder="Write starter code here..."
+                value={question.codingConfig.starterCode}
+                onChange={(e) => {
+                  const updatedConfig = {
+                    ...question.codingConfig!,
+                    starterCode: e.target.value,
+                  };
+                  onUpdate({ ...question, codingConfig: updatedConfig });
+                }}
+                className="w-full h-32 p-3 border rounded-md font-mono text-sm bg-muted/30 focus:outline-none focus:ring-2 focus:ring-primary"
+              />
+            </div>
+
+            <div className="space-y-3 border-t pt-4">
+              <div className="flex items-center justify-between">
+                <Label>Test Cases</Label>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const newTestCase = {
+                      id: nanoid(9),
+                      input: "",
+                      expectedOutput: "",
+                      isHidden: false,
+                    };
+                    const updatedConfig = {
+                      ...question.codingConfig!,
+                      testCases: [
+                        ...question.codingConfig!.testCases,
+                        newTestCase,
+                      ],
+                    };
+                    onUpdate({ ...question, codingConfig: updatedConfig });
+                  }}
+                >
+                  <Plus className="h-4 w-4 mr-1" />
+                  Add Test Case
+                </Button>
+              </div>
+
+              <div className="space-y-3 max-h-64 overflow-y-auto">
+                {question.codingConfig.testCases.map((testCase, idx) => (
+                  <div
+                    key={testCase.id}
+                    className="p-3 border rounded-lg space-y-2 bg-muted/20"
+                  >
+                    <div className="flex items-center justify-between">
+                      <Label className="text-sm">Test Case {idx + 1}</Label>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => {
+                          const updatedConfig = {
+                            ...question.codingConfig!,
+                            testCases: question.codingConfig!.testCases.filter(
+                              (tc) => tc.id !== testCase.id,
+                            ),
+                          };
+                          onUpdate({
+                            ...question,
+                            codingConfig: updatedConfig,
+                          });
+                        }}
+                        className="h-6 w-6 text-destructive hover:bg-destructive/10"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <Label className="text-xs">Input</Label>
+                        <textarea
+                          placeholder="Enter test input..."
+                          value={testCase.input}
+                          onChange={(e) => {
+                            const updatedTestCases =
+                              question.codingConfig!.testCases.map((tc) =>
+                                tc.id === testCase.id
+                                  ? { ...tc, input: e.target.value }
+                                  : tc,
+                              );
+                            const updatedConfig = {
+                              ...question.codingConfig!,
+                              testCases: updatedTestCases,
+                            };
+                            onUpdate({
+                              ...question,
+                              codingConfig: updatedConfig,
+                            });
+                          }}
+                          className="w-full h-16 p-2 border rounded-md font-mono text-xs focus:outline-none focus:ring-2 focus:ring-primary"
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs">Expected Output</Label>
+                        <textarea
+                          placeholder="Enter expected output..."
+                          value={testCase.expectedOutput}
+                          onChange={(e) => {
+                            const updatedTestCases =
+                              question.codingConfig!.testCases.map((tc) =>
+                                tc.id === testCase.id
+                                  ? { ...tc, expectedOutput: e.target.value }
+                                  : tc,
+                              );
+                            const updatedConfig = {
+                              ...question.codingConfig!,
+                              testCases: updatedTestCases,
+                            };
+                            onUpdate({
+                              ...question,
+                              codingConfig: updatedConfig,
+                            });
+                          }}
+                          className="w-full h-16 p-2 border rounded-md font-mono text-xs focus:outline-none focus:ring-2 focus:ring-primary"
+                        />
+                      </div>
+                    </div>
+
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={testCase.isHidden}
+                        onChange={(e) => {
+                          const updatedTestCases =
+                            question.codingConfig!.testCases.map((tc) =>
+                              tc.id === testCase.id
+                                ? { ...tc, isHidden: e.target.checked }
+                                : tc,
+                            );
+                          const updatedConfig = {
+                            ...question.codingConfig!,
+                            testCases: updatedTestCases,
+                          };
+                          onUpdate({
+                            ...question,
+                            codingConfig: updatedConfig,
+                          });
+                        }}
+                        className="w-4 h-4 rounded border-gray-300"
+                      />
+                      <span className="text-xs text-muted-foreground">
+                        Hide test case (not shown to students)
+                      </span>
+                    </label>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
         <div className="grid grid-cols-2 gap-4 pt-4 border-t md:grid-cols-4">
           <div className="space-y-2">
             <Label className="text-xs">Points</Label>
@@ -236,19 +572,21 @@ export function QuestionEditor({
               }
             />
           </div>
-          <div className="space-y-2">
-            <Label className="text-xs">Negative Marking</Label>
-            <Input
-              type="number"
-              value={question.negativeMarking}
-              onChange={(e) =>
-                onUpdate({
-                  ...question,
-                  negativeMarking: parseFloat(e.target.value) || 0,
-                })
-              }
-            />
-          </div>
+          {question.type !== "coding" && (
+            <div className="space-y-2">
+              <Label className="text-xs">Negative Marking</Label>
+              <Input
+                type="number"
+                value={question.negativeMarking}
+                onChange={(e) =>
+                  onUpdate({
+                    ...question,
+                    negativeMarking: parseFloat(e.target.value) || 0,
+                  })
+                }
+              />
+            </div>
+          )}
           <div className="space-y-2">
             <Label className="text-xs">Difficulty</Label>
             <Select

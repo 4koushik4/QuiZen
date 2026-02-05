@@ -4,6 +4,7 @@ import express from "express";
 import cors from "cors";
 import { handleDemo } from "./routes/demo";
 import { handleGenerateQuiz } from "./routes/generate-quiz";
+import { handleExecuteCode } from "./routes/execute-code";
 
 export async function createServer() {
   // Load dotenv at runtime to avoid bundlers pulling it into ESM build step
@@ -34,6 +35,7 @@ export async function createServer() {
 
   app.get("/api/demo", handleDemo);
   app.post("/api/generate-quiz", handleGenerateQuiz);
+  app.post("/api/execute-code", handleExecuteCode);
 
   return app;
 }

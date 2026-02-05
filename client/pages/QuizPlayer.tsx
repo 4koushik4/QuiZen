@@ -17,6 +17,8 @@ import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import { usePowerUps } from "@/hooks/use-power-ups";
 import { PowerUpBar } from "@/components/quiz/PowerUpBar";
+import { ImageGallery } from "@/components/quiz/ImageGallery";
+import { CodeEditor } from "@/components/quiz/CodeEditor";
 
 import { supabase } from "@/lib/supabase";
 
@@ -172,72 +174,101 @@ export default function QuizPlayer() {
       let score = 0;
       quiz.questions.forEach((q, qIndex) => {
         const response = responses[q.id];
-        const correctAnswer = q.correctAnswer;
         let questionScore = 0;
         let isCorrect = false;
 
-        if (Array.isArray(correctAnswer)) {
-          // Multiple correct answers
-          const responseArray = Array.isArray(response) ? response : [response];
-          const correctSet = new Set(correctAnswer);
-          const responseSet = new Set(
-            responseArray.filter(
-              (r) => r !== undefined && r !== null && r !== "",
-            ),
-          );
-
-          // Check if all correct answers are selected and no incorrect ones
-          const allCorrect = correctAnswer.every((ans) => responseSet.has(ans));
-          const noIncorrect = responseArray.every(
-            (r) => !r || correctSet.has(r),
-          );
-
+        // Handle coding questions separately
+        if (q.type === "coding" && q.codingConfig) {
+          const codeResponse = response as any;
+          // If response contains test results, calculate score based on passed tests
           if (
-            allCorrect &&
-            noIncorrect &&
-            responseSet.size === correctSet.size
+            codeResponse &&
+            codeResponse.testResults &&
+            Array.isArray(codeResponse.testResults)
           ) {
-            isCorrect = true;
-            questionScore = q.points;
-          } else if (response !== undefined) {
-            // Wrong answer - check for Accuracy Shield
-            if (
-              powerUpHook.state.used.accuracy_shield > 0 &&
-              responses[`shield_${q.id}`]
-            ) {
-              // Shield protects this question
-              questionScore = 0; // No negative marking
-            } else {
-              questionScore = -q.negativeMarking;
-            }
+            const passedTests = codeResponse.testResults.filter(
+              (tr: any) => tr.passed,
+            ).length;
+            const totalTests = codeResponse.testResults.length;
+            const passPercentage = (passedTests / totalTests) * 100;
+            // Award points based on percentage of tests passed
+            questionScore = (passPercentage / 100) * q.points;
+            isCorrect = passedTests === totalTests;
+          } else {
+            // No submission or no test results yet
+            questionScore = 0;
           }
         } else {
-          // Single correct answer
-          if (response === correctAnswer) {
-            isCorrect = true;
-            questionScore = q.points;
-          } else if (response !== undefined) {
-            // Wrong answer - check for Accuracy Shield
+          // Handle non-coding questions
+          const correctAnswer = q.correctAnswer;
+
+          if (Array.isArray(correctAnswer)) {
+            // Multiple correct answers
+            const responseArray = Array.isArray(response)
+              ? response
+              : [response];
+            const correctSet = new Set(correctAnswer);
+            const responseSet = new Set(
+              responseArray.filter(
+                (r) => r !== undefined && r !== null && r !== "",
+              ),
+            );
+
+            // Check if all correct answers are selected and no incorrect ones
+            const allCorrect = correctAnswer.every((ans) =>
+              responseSet.has(ans),
+            );
+            const noIncorrect = responseArray.every(
+              (r) => !r || correctSet.has(r),
+            );
+
             if (
-              powerUpHook.state.used.accuracy_shield > 0 &&
-              responses[`shield_${q.id}`]
+              allCorrect &&
+              noIncorrect &&
+              responseSet.size === correctSet.size
             ) {
-              // Shield protects this question
-              questionScore = 0; // No negative marking
-            } else {
-              questionScore = -q.negativeMarking;
+              isCorrect = true;
+              questionScore = q.points;
+            } else if (response !== undefined) {
+              // Wrong answer - check for Accuracy Shield
+              if (
+                powerUpHook.state.used.accuracy_shield > 0 &&
+                responses[`shield_${q.id}`]
+              ) {
+                // Shield protects this question
+                questionScore = 0; // No negative marking
+              } else {
+                questionScore = -q.negativeMarking;
+              }
+            }
+          } else {
+            // Single correct answer
+            if (response === correctAnswer) {
+              isCorrect = true;
+              questionScore = q.points;
+            } else if (response !== undefined) {
+              // Wrong answer - check for Accuracy Shield
+              if (
+                powerUpHook.state.used.accuracy_shield > 0 &&
+                responses[`shield_${q.id}`]
+              ) {
+                // Shield protects this question
+                questionScore = 0; // No negative marking
+              } else {
+                questionScore = -q.negativeMarking;
+              }
             }
           }
-        }
 
-        // Apply 2x multiplier if used for this question
-        if (isCorrect && responses[`2x_${q.id}`]) {
-          questionScore *= 2;
-        }
+          // Apply 2x multiplier if used for this question
+          if (isCorrect && responses[`2x_${q.id}`]) {
+            questionScore *= 2;
+          }
 
-        // Apply streak bonus if applicable
-        if (isCorrect) {
-          questionScore *= powerUpHook.getStreakBonus();
+          // Apply streak bonus if applicable
+          if (isCorrect) {
+            questionScore *= powerUpHook.getStreakBonus();
+          }
         }
 
         score += questionScore;
@@ -247,6 +278,26 @@ export default function QuizPlayer() {
       const guestNameFromStorage = sessionStorage.getItem("guest_name");
       const userName = guestNameFromStorage || user?.name || "Anonymous";
 
+      // Separate code submissions from regular responses
+      const codeSubmissions: Record<string, any> = {};
+      const cleanedResponses: Record<string, any> = {};
+
+      Object.entries(responses).forEach(([key, value]) => {
+        if (key.includes("2x_") || key.includes("shield_")) {
+          // Skip power-up tracking keys
+          return;
+        }
+
+        const question = quiz.questions.find((q) => q.id === key);
+        if (question?.type === "coding") {
+          // Store code submission separately
+          codeSubmissions[key] = value;
+        } else {
+          // Store regular response
+          cleanedResponses[key] = value;
+        }
+      });
+
       const attemptData = {
         quiz_id: quiz.id,
         user_id: user && !user.isGuest ? user.id : null,
@@ -254,7 +305,9 @@ export default function QuizPlayer() {
         score,
         total_points: quiz.questions.reduce((acc, q) => acc + q.points, 0),
         time_taken: Math.floor((Date.now() - startTime) / 1000),
-        responses,
+        responses: cleanedResponses,
+        code_submissions:
+          Object.keys(codeSubmissions).length > 0 ? codeSubmissions : null,
       };
 
       let attemptId;
@@ -447,13 +500,17 @@ export default function QuizPlayer() {
         const correctAnswers = Array.isArray(currentQuestion.correctAnswer)
           ? currentQuestion.correctAnswer
           : [currentQuestion.correctAnswer];
-        const wrongOptions = options.filter(
-          (opt) => !correctAnswers.includes(opt),
-        );
-        const toRemove = wrongOptions.slice(
-          0,
-          Math.min(2, wrongOptions.length),
-        );
+
+        // Handle both string and Option object formats
+        const wrongOptions = options.filter((opt) => {
+          const optId = typeof opt === "string" ? opt : opt?.id;
+          return !correctAnswers.includes(optId);
+        });
+
+        const toRemove = wrongOptions
+          .slice(0, Math.min(2, wrongOptions.length))
+          .map((opt) => (typeof opt === "string" ? opt : opt?.id));
+
         setRemovedOptions({
           ...removedOptions,
           [currentQuestion.id]: toRemove,
@@ -542,6 +599,11 @@ export default function QuizPlayer() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
+              {/* Reference Images */}
+              {currentQuestion.referenceImages && (
+                <ImageGallery images={currentQuestion.referenceImages} />
+              )}
+
               {/* Power-ups Bar */}
               {(quiz?.powerUps || []).some((p) => p.enabled) && (
                 <PowerUpBar
@@ -555,11 +617,17 @@ export default function QuizPlayer() {
               )}
 
               {currentQuestion.type === "mcq" && (
-                <div className="grid gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                   {currentQuestion.options?.map((option, i) => {
+                    // Handle both Option objects and string options for backward compatibility
+                    const optionId =
+                      typeof option === "string" ? option : option?.id;
+                    const optionText =
+                      typeof option === "string" ? option : option?.text;
+
                     const isRemoved = (
                       removedOptions[currentQuestion.id] || []
-                    ).includes(option);
+                    ).includes(optionId);
                     if (isRemoved) return null; // Hide removed options
 
                     const isMultiple = Array.isArray(
@@ -568,24 +636,32 @@ export default function QuizPlayer() {
                     const currentResponse = responses[currentQuestion.id];
                     const isSelected = isMultiple
                       ? Array.isArray(currentResponse) &&
-                        currentResponse.includes(option)
-                      : currentResponse === option;
+                        currentResponse.includes(optionId)
+                      : currentResponse === optionId;
 
                     return (
-                      <Button
+                      <motion.div
                         key={i}
-                        variant={isSelected ? "default" : "outline"}
-                        className="h-auto min-h-[60px] justify-start px-6 py-4 text-left text-lg"
-                        onClick={() => handleSelect(option)}
+                        initial={{ opacity: 0, scale: 0.9 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ delay: i * 0.05 }}
                       >
-                        <span className="mr-4 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-current text-sm font-bold">
-                          {String.fromCharCode(65 + i)}
-                        </span>
-                        {option}
-                        {isMultiple && isSelected && (
-                          <CheckCircle2 className="ml-auto h-5 w-5" />
-                        )}
-                      </Button>
+                        <Button
+                          variant={isSelected ? "default" : "outline"}
+                          className="h-32 w-full flex flex-col items-center justify-center gap-2 p-4 text-center transition-all"
+                          onClick={() => handleSelect(optionId)}
+                        >
+                          <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-current text-xs font-bold shrink-0">
+                            {String.fromCharCode(65 + i)}
+                          </span>
+                          <span className="text-sm font-medium leading-snug break-words line-clamp-3">
+                            {optionText}
+                          </span>
+                          {isMultiple && isSelected && (
+                            <CheckCircle2 className="h-4 w-4" />
+                          )}
+                        </Button>
+                      </motion.div>
                     );
                   })}
                 </div>
@@ -628,6 +704,19 @@ export default function QuizPlayer() {
                   />
                 </div>
               )}
+
+              {currentQuestion.type === "coding" &&
+                currentQuestion.codingConfig && (
+                  <CodeEditor
+                    question={currentQuestion}
+                    onCodeSubmit={(code) => {
+                      setResponses({
+                        ...responses,
+                        [currentQuestion.id]: code,
+                      });
+                    }}
+                  />
+                )}
             </CardContent>
           </Card>
         </motion.div>

@@ -13,18 +13,13 @@ export function Header() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
-
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-16 items-center justify-between">
         <div className="flex items-center gap-2">
           <Link to="/" className="flex items-center gap-2">
-            <div >
-  <img
-  src="/logo.png"
-  alt="QuiZen Logo"
-  className="h-20 w-auto"
-/>
+            <div>
+              <img src="/logo.png" alt="QuiZen Logo" className="h-20 w-auto" />
             </div>
             <span className="text-xl font-bold tracking-tight hidden sm:inline-block">
               Qui<span className="text-primary">Zen</span>
@@ -40,9 +35,14 @@ export function Header() {
             Join Quiz
           </Link>
           {user && (
-            <Link to="/dashboard" className="transition-colors hover:text-primary">
-              Dashboard
-            </Link>
+            <>
+              <Link
+                to="/dashboard"
+                className="transition-colors hover:text-primary"
+              >
+                Dashboard
+              </Link>
+            </>
           )}
         </nav>
 
@@ -50,7 +50,10 @@ export function Header() {
           {user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="relative h-9 w-9 rounded-full">
+                <Button
+                  variant="ghost"
+                  className="relative h-9 w-9 rounded-full"
+                >
                   <UserIcon className="h-5 w-5" />
                 </Button>
               </DropdownMenuTrigger>
@@ -73,7 +76,6 @@ export function Header() {
                   }}
                   className="text-destructive"
                 >
-
                   <LogOut className="mr-2 h-4 w-4" />
                   Logout
                 </DropdownMenuItem>
