@@ -7,8 +7,6 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const port = process.env.PORT || 3000;
-
-// In production, serve the built SPA files
 const distPath = path.join(__dirname, "../spa");
 
 async function startServer() {
@@ -16,18 +14,39 @@ async function startServer() {
   const app = await createServer();
   console.log("Express server created successfully");
 
-  // Serve static files
-  console.log("Adding static file middleware...");
-  app.use(express.static(distPath));
-  console.log("Static file middleware added");
+  const isProduction = process.env.NODE_ENV === "production";
 
-  // For development, skip the catch-all route handler
-  // (Vite dev server will handle all requests except /api)
+  if (isProduction) {
+    // In production, serve static files
+    console.log("Adding static file middleware (production)...");
+    app.use(express.static(distPath));
+
+    // Handle React Router - serve index.html for all non-API routes
+    app.get("*", (req, res) => {
+      if (req.path.startsWith("/api/") || req.path.startsWith("/health")) {
+        return res.status(404).json({ error: "API endpoint not found" });
+      }
+      res.sendFile(path.join(distPath, "index.html"));
+    });
+  } else {
+    // In development, don't serve static files
+    // Vite dev server handles all frontend routes
+    app.use((req, res) => {
+      if (!req.path.startsWith("/api/")) {
+        return res.status(404).json({ 
+          error: "Use Vite dev server at http://localhost:5173 for frontend"
+        });
+      }
+      res.status(404).json({ error: "API endpoint not found" });
+    });
+  }
 
   app.listen(port, () => {
-    console.log(`🚀 Fusion Starter server running on port ${port}`);
-    console.log(`📱 Frontend: http://localhost:${port}`);
-    console.log(`🔧 API: http://localhost:${port}/api`);
+    console.log(`🚀 API Server running on http://localhost:${port}`);
+    console.log(`🔧 API endpoints: http://localhost:${port}/api`);
+    if (!isProduction) {
+      console.log(`📱 Frontend: http://localhost:5173`);
+    }
   });
 
   // Graceful shutdown
