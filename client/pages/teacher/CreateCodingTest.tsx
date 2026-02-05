@@ -1,465 +1,531 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useParams, Link } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
+import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  ArrowLeft,
-  Plus,
-  Save,
-  Clock,
-  Settings,
-  Shield,
-  Loader2,
-  AlertCircle,
-} from "lucide-react";
-import { Switch } from "@/components/ui/switch";
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Loader2, Plus, Trash2, Save, X } from "lucide-react";
 import { toast } from "sonner";
-import { CodingTest, CodingProblem } from "@shared/api";
-import { supabase } from "@/lib/supabase";
-import { nanoid } from "nanoid";
-import { CodingProblemEditor } from "@/components/teacher/CodingProblemEditor";
+import { callAPI, getTestUserId } from "@/lib/coding-utils";
+import CodingProblemEditor from "@/components/teacher/CodingProblemEditor";
+
+interface Problem {
+  id?: string;
+  title: string;
+  problem_statement: string;
+  input_format: string;
+  output_format: string;
+  constraints: string;
+  sample_input: string;
+  sample_output: string;
+  difficulty: "easy" | "medium" | "hard";
+  marks: number;
+  allowed_languages: string[];
+  test_id?: string;
+  problem_order?: number;
+}
+
+interface TestData {
+  title: string;
+  description: string;
+  duration_minutes: number;
+  total_marks: number;
+  start_time: string;
+  end_time: string;
+  attempt_limit: number;
+  copy_paste_restricted: boolean;
+  tab_switch_detection: boolean;
+  lock_after_start: boolean;
+}
 
 export default function CreateCodingTest() {
-  const { id } = useParams();
   const { user } = useAuth();
   const navigate = useNavigate();
-  const isEditing = !!id;
-
-  const [isLoading, setIsLoading] = useState(isEditing);
+  const { id: testId } = useParams<{ id: string }>();
+  const [isLoading, setIsLoading] = useState(testId ? true : false);
   const [isSaving, setIsSaving] = useState(false);
+  const [problems, setProblems] = useState<Problem[]>([]);
+  const [editingProblem, setEditingProblem] = useState<Problem | null>(null);
+  const [deleteProblem, setDeleteProblem] = useState<Problem | null>(null);
+  const userId = getTestUserId();
 
-  const [testData, setTestData] = useState<Partial<CodingTest>>({
-    title: "",
-    description: "",
-    duration: 60,
-    totalMarks: 100,
-    startTime: new Date().toISOString().slice(0, 16),
-    endTime: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
-      .toISOString()
-      .slice(0, 16),
-    attemptLimit: 1,
-    joinCode: nanoid(6).toUpperCase(),
-    status: "draft",
-    problems: [],
-    settings: {
-      copyPasteRestricted: true,
-      tabSwitchDetection: true,
-      lockAfterStart: true,
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<TestData>({
+    defaultValues: {
+      title: "",
+      description: "",
+      duration_minutes: 120,
+      attempt_limit: 1,
+      copy_paste_restricted: false,
+      tab_switch_detection: true,
+      lock_after_start: true,
     },
   });
 
+  // Load test if editing
   useEffect(() => {
-    if (!user || (user.role !== "teacher" && user.role !== "admin")) {
-      navigate("/dashboard");
-      return;
+    if (testId && userId) {
+      loadTest();
     }
+  }, [testId, userId]);
 
-    if (isEditing) {
-      fetchTestData();
-    }
-  }, [id, user]);
-
-  const fetchTestData = async () => {
+  const loadTest = async () => {
     try {
-      const { data, error } = await supabase
-        .from("coding_tests")
-        .select("*")
-        .eq("id", id)
-        .single();
-
-      if (error) throw error;
-
-      setTestData({
-        ...data,
-        creatorId: data.creator_id,
-        totalMarks: data.total_marks,
-        startTime: new Date(data.start_time).toISOString().slice(0, 16),
-        endTime: new Date(data.end_time).toISOString().slice(0, 16),
-        attemptLimit: data.attempt_limit,
-        joinCode: data.join_code,
+      setIsLoading(true);
+      const test = await callAPI(
+        `/api/coding-tests/${testId}`,
+        "GET",
+        undefined,
+        userId
+      );
+      reset({
+        title: test.title,
+        description: test.description || "",
+        duration_minutes: test.duration_minutes,
+        total_marks: test.total_marks,
+        start_time: test.start_time,
+        end_time: test.end_time,
+        attempt_limit: test.attempt_limit,
+        copy_paste_restricted: test.copy_paste_restricted,
+        tab_switch_detection: test.tab_switch_detection,
+        lock_after_start: test.lock_after_start,
       });
+
+      const problemsData = await callAPI(
+        `/api/coding-tests/${testId}/problems`,
+        "GET",
+        undefined,
+        userId
+      );
+      setProblems(problemsData || []);
     } catch (error: any) {
-      toast.error("Failed to load test data: " + error.message);
+      toast.error(error.message || "Failed to load test");
       navigate("/coding-tests");
     } finally {
       setIsLoading(false);
     }
   };
 
-  const addProblem = () => {
-    const newProblem: CodingProblem = {
-      id: nanoid(9),
-      title: "",
-      statement: "",
-      inputFormat: "",
-      outputFormat: "",
-      constraints: "",
-      sampleInput: "",
-      sampleOutput: "",
-      difficulty: "medium",
-      marks: 0,
-      allowedLanguages: ["c", "cpp", "java", "python", "javascript"],
-      testCases: [],
-    };
-    setTestData({
-      ...testData,
-      problems: [...(testData.problems || []), newProblem],
-    });
-  };
-
-  const updateProblem = (idx: number, updated: CodingProblem) => {
-    const newProblems = [...(testData.problems || [])];
-    newProblems[idx] = updated;
-    setTestData({ ...testData, problems: newProblems });
-  };
-
-  const removeProblem = (idx: number) => {
-    const newProblems = [...(testData.problems || [])];
-    newProblems.splice(idx, 1);
-    setTestData({ ...testData, problems: newProblems });
-  };
-
-  const handleSave = async () => {
-    if (!testData.title) {
-      toast.error("Please enter a test title");
-      return;
-    }
-
-    if (!testData.problems || testData.problems.length === 0) {
-      toast.error("Please add at least one coding problem");
-      return;
-    }
-
-    // Validate problems
-    for (const p of testData.problems) {
-      if (!p.title || !p.statement) {
-        toast.error(`Problem "${p.title || "Untitled"}" is missing details`);
-        return;
-      }
-      if (p.testCases.length === 0) {
-        toast.error(`Problem "${p.title}" needs at least one test case`);
-        return;
-      }
-    }
-
-    setIsSaving(true);
+  const onSubmit = async (data: TestData) => {
     try {
-      const payload = {
-        title: testData.title,
-        description: testData.description,
-        duration: testData.duration,
-        total_marks: testData.problems.reduce((acc, p) => acc + p.marks, 0),
-        start_time: new Date(testData.startTime!).toISOString(),
-        end_time: new Date(testData.endTime!).toISOString(),
-        attempt_limit: testData.attemptLimit,
-        join_code: testData.joinCode,
-        creator_id: user?.id,
-        status: testData.status,
-        problems: testData.problems,
-        settings: testData.settings,
+      setIsSaving(true);
+
+      if (problems.length === 0) {
+        toast.error("Add at least one problem to the test");
+        return;
+      }
+
+      const totalMarks = problems.reduce((sum, p) => sum + p.marks, 0);
+
+      const testData = {
+        ...data,
+        total_marks: totalMarks,
       };
 
-      if (isEditing) {
-        const { error } = await supabase
-          .from("coding_tests")
-          .update(payload)
-          .eq("id", id);
-        if (error) throw error;
-        toast.success("Coding test updated successfully");
+      if (testId) {
+        // Update
+        await callAPI(
+          `/api/coding-tests/${testId}`,
+          "PUT",
+          testData,
+          userId
+        );
+        toast.success("Test updated successfully");
       } else {
-        const { error } = await supabase.from("coding_tests").insert([payload]);
-        if (error) throw error;
-        toast.success("Coding test created successfully");
+        // Create
+        const response = await callAPI(
+          "/api/coding-tests",
+          "POST",
+          testData,
+          userId
+        );
+        toast.success("Test created successfully");
+        navigate(`/coding-tests/${response.id}/edit`);
       }
-      navigate("/coding-tests");
     } catch (error: any) {
-      toast.error("Failed to save test: " + error.message);
+      toast.error(error.message || "Failed to save test");
     } finally {
       setIsSaving(false);
     }
   };
 
+  const handleSaveProblem = async (problemData: Problem) => {
+    try {
+      if (!testId && problems.length === 0) {
+        // Need to create test first
+        toast.error("Save test details first before adding problems");
+        return;
+      }
+
+      if (editingProblem && editingProblem.id) {
+        // Update
+        await callAPI(
+          `/api/problems/${editingProblem.id}`,
+          "PUT",
+          problemData,
+          userId
+        );
+        setProblems(
+          problems.map((p) =>
+            p.id === editingProblem.id ? { ...problemData, id: p.id } : p
+          )
+        );
+      } else {
+        // Create
+        const testIdForNewProblem = testId;
+        if (!testIdForNewProblem) {
+          toast.error("Save test details first");
+          return;
+        }
+
+        const newProblem = await callAPI(
+          `/api/coding-tests/${testIdForNewProblem}/problems`,
+          "POST",
+          problemData,
+          userId
+        );
+        setProblems([...problems, newProblem]);
+      }
+
+      setEditingProblem(null);
+      toast.success(
+        editingProblem ? "Problem updated" : "Problem added"
+      );
+    } catch (error: any) {
+      toast.error(error.message || "Failed to save problem");
+    }
+  };
+
+  const handleDeleteProblem = async () => {
+    if (!deleteProblem || !deleteProblem.id) return;
+
+    try {
+      await callAPI(
+        `/api/problems/${deleteProblem.id}`,
+        "DELETE",
+        undefined,
+        userId
+      );
+      setProblems(problems.filter((p) => p.id !== deleteProblem.id));
+      setDeleteProblem(null);
+      toast.success("Problem deleted");
+    } catch (error: any) {
+      toast.error(error.message || "Failed to delete problem");
+    }
+  };
+
+  if (!user) {
+    return (
+      <div className="flex h-[calc(100vh-4rem)] items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
   if (isLoading) {
     return (
-      <div className="flex justify-center py-20">
+      <div className="flex h-[calc(100vh-4rem)] items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
   }
 
   return (
-    <div className="container py-8 max-w-5xl">
-      <div className="flex items-center justify-between mb-8">
-        <div className="flex items-center gap-4">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => navigate("/coding-tests")}
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <h1 className="text-3xl font-bold tracking-tight">
-            {isEditing ? "Edit Coding Test" : "Create Coding Test"}
-          </h1>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => navigate("/coding-tests")}>
-            Cancel
-          </Button>
-          <Button onClick={handleSave} disabled={isSaving}>
-            {isSaving ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : (
-              <Save className="mr-2 h-4 w-4" />
-            )}
-            {isEditing ? "Update Test" : "Save Test"}
-          </Button>
-        </div>
+    <div className="container py-8 max-w-4xl">
+      <div className="mb-8">
+        <Button
+          variant="ghost"
+          onClick={() => navigate("/coding-tests")}
+          className="mb-4"
+        >
+          ← Back to Tests
+        </Button>
+        <h1 className="text-3xl font-bold">
+          {testId ? "Edit" : "Create"} Coding Test
+        </h1>
+        <p className="text-muted-foreground mt-2">
+          Configure test settings and add coding problems
+        </p>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-3">
-        <div className="lg:col-span-2 space-y-8">
-          {/* Basic Info */}
+      <Tabs defaultValue="settings" className="space-y-4">
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="settings">Test Settings</TabsTrigger>
+          <TabsTrigger value="problems">Problems ({problems.length})</TabsTrigger>
+        </TabsList>
+
+        {/* Test Settings Tab */}
+        <TabsContent value="settings">
           <Card>
             <CardHeader>
-              <CardTitle>Test Information</CardTitle>
+              <CardTitle>Test Configuration</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="title">Test Title</Label>
-                <Input
-                  id="title"
-                  placeholder="e.g., Mid-Term Programming Assessment"
-                  value={testData.title}
-                  onChange={(e) =>
-                    setTestData({ ...testData, title: e.target.value })
-                  }
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="description">Description</Label>
-                <Textarea
-                  id="description"
-                  placeholder="Instructions and details for students..."
-                  value={testData.description}
-                  onChange={(e) =>
-                    setTestData({ ...testData, description: e.target.value })
-                  }
-                />
-              </div>
-            </CardContent>
-          </Card>
+            <CardContent>
+              <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+                {/* Title and Description */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="title">Test Title *</Label>
+                    <Input
+                      id="title"
+                      placeholder="e.g., Data Structures Assignment"
+                      {...register("title", {
+                        required: "Title is required",
+                      })}
+                    />
+                    {errors.title && (
+                      <p className="text-xs text-red-500 mt-1">
+                        {errors.title.message}
+                      </p>
+                    )}
+                  </div>
 
-          {/* Problems Section */}
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-2xl font-bold">Coding Problems</h2>
-              <Button onClick={addProblem}>
-                <Plus className="mr-2 h-4 w-4" /> Add Problem
-              </Button>
-            </div>
+                  <div>
+                    <Label htmlFor="attempt_limit">Attempt Limit</Label>
+                    <Input
+                      id="attempt_limit"
+                      type="number"
+                      min="1"
+                      {...register("attempt_limit", {
+                        valueAsNumber: true,
+                      })}
+                    />
+                  </div>
+                </div>
 
-            {testData.problems?.length === 0 ? (
-              <div className="p-12 border-2 border-dashed rounded-xl text-center">
-                <p className="text-muted-foreground mb-4">
-                  No problems added yet.
-                </p>
-                <Button variant="outline" onClick={addProblem}>
-                  Add Your First Problem
-                </Button>
-              </div>
-            ) : (
-              testData.problems?.map((p, idx) => (
-                <CodingProblemEditor
-                  key={p.id}
-                  index={idx}
-                  problem={p}
-                  onUpdate={(updated) => updateProblem(idx, updated)}
-                  onRemove={() => removeProblem(idx)}
-                />
-              ))
-            )}
-          </div>
-        </div>
-
-        {/* Sidebar Settings */}
-        <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Settings className="h-5 w-5" /> Test Settings
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="space-y-2">
-                <Label className="flex items-center gap-2">
-                  <Clock className="h-4 w-4" /> Duration (minutes)
-                </Label>
-                <Input
-                  type="number"
-                  value={testData.duration}
-                  onChange={(e) =>
-                    setTestData({
-                      ...testData,
-                      duration: parseInt(e.target.value) || 0,
-                    })
-                  }
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>Start Time</Label>
-                  <Input
-                    type="datetime-local"
-                    value={testData.startTime}
-                    onChange={(e) =>
-                      setTestData({ ...testData, startTime: e.target.value })
-                    }
+                <div>
+                  <Label htmlFor="description">Description</Label>
+                  <Textarea
+                    id="description"
+                    placeholder="Describe what students will be testing..."
+                    rows={4}
+                    {...register("description")}
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label>End Time</Label>
-                  <Input
-                    type="datetime-local"
-                    value={testData.endTime}
-                    onChange={(e) =>
-                      setTestData({ ...testData, endTime: e.target.value })
-                    }
-                  />
+
+                {/* Duration and Time */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <Label htmlFor="duration">Duration (minutes) *</Label>
+                    <Input
+                      id="duration"
+                      type="number"
+                      min="5"
+                      {...register("duration_minutes", {
+                        required: "Duration is required",
+                        valueAsNumber: true,
+                      })}
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="start_time">Start Time *</Label>
+                    <Input
+                      id="start_time"
+                      type="datetime-local"
+                      {...register("start_time", {
+                        required: "Start time is required",
+                      })}
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="end_time">End Time *</Label>
+                    <Input
+                      id="end_time"
+                      type="datetime-local"
+                      {...register("end_time", {
+                        required: "End time is required",
+                      })}
+                    />
+                  </div>
                 </div>
-              </div>
 
-              <div className="space-y-2">
-                <Label>Attempt Limit</Label>
-                <Input
-                  type="number"
-                  min="1"
-                  value={testData.attemptLimit}
-                  onChange={(e) =>
-                    setTestData({
-                      ...testData,
-                      attemptLimit: parseInt(e.target.value) || 1,
-                    })
-                  }
-                />
-              </div>
+                {/* Exam Controls */}
+                <div className="space-y-3 bg-muted p-4 rounded-lg">
+                  <h3 className="font-semibold text-sm">Exam Controls</h3>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      id="lock_after_start"
+                      {...register("lock_after_start")}
+                    />
+                    <Label htmlFor="lock_after_start" className="cursor-pointer">
+                      Lock test after start (students can't join after start)
+                    </Label>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      id="tab_switch_detection"
+                      {...register("tab_switch_detection")}
+                    />
+                    <Label htmlFor="tab_switch_detection" className="cursor-pointer">
+                      Enable tab switch detection
+                    </Label>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      id="copy_paste_restricted"
+                      {...register("copy_paste_restricted")}
+                    />
+                    <Label htmlFor="copy_paste_restricted" className="cursor-pointer">
+                      Restrict copy-paste
+                    </Label>
+                  </div>
+                </div>
 
-              <div className="p-4 bg-muted/50 rounded-lg space-y-2">
-                <Label className="text-xs uppercase font-bold text-muted-foreground">
-                  Join Code
-                </Label>
-                <div className="flex items-center justify-between">
-                  <span className="text-2xl font-mono font-bold">
-                    {testData.joinCode}
-                  </span>
+                <div className="flex justify-end gap-3">
                   <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() =>
-                      setTestData({
-                        ...testData,
-                        joinCode: nanoid(6).toUpperCase(),
-                      })
-                    }
+                    variant="outline"
+                    onClick={() => navigate("/coding-tests")}
+                    type="button"
                   >
-                    Regenerate
+                    Cancel
+                  </Button>
+                  <Button disabled={isSaving} className="gap-2">
+                    {isSaving && <Loader2 className="h-4 w-4 animate-spin" />}
+                    {testId ? "Update Test" : "Create Test"}
                   </Button>
                 </div>
-              </div>
-
-              <div className="space-y-4 pt-4 border-t">
-                <h4 className="font-bold flex items-center gap-2">
-                  <Shield className="h-4 w-4" /> Strict Controls
-                </h4>
-
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
-                    <Label>Restrict Copy-Paste</Label>
-                    <p className="text-xs text-muted-foreground">
-                      Prevent students from pasting code
-                    </p>
-                  </div>
-                  <Switch
-                    checked={testData.settings?.copyPasteRestricted}
-                    onCheckedChange={(v) =>
-                      setTestData({
-                        ...testData,
-                        settings: {
-                          ...testData.settings!,
-                          copyPasteRestricted: v,
-                        },
-                      })
-                    }
-                  />
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
-                    <Label>Tab Switch Detection</Label>
-                    <p className="text-xs text-muted-foreground">
-                      Monitor and warn on tab switching
-                    </p>
-                  </div>
-                  <Switch
-                    checked={testData.settings?.tabSwitchDetection}
-                    onCheckedChange={(v) =>
-                      setTestData({
-                        ...testData,
-                        settings: {
-                          ...testData.settings!,
-                          tabSwitchDetection: v,
-                        },
-                      })
-                    }
-                  />
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
-                    <Label>Lock After Start</Label>
-                    <p className="text-xs text-muted-foreground">
-                      Prevent problem editing once test starts
-                    </p>
-                  </div>
-                  <Switch
-                    checked={testData.settings?.lockAfterStart}
-                    onCheckedChange={(v) =>
-                      setTestData({
-                        ...testData,
-                        settings: { ...testData.settings!, lockAfterStart: v },
-                      })
-                    }
-                  />
-                </div>
-              </div>
-
-              <div className="pt-4 border-t">
-                <div className="flex items-center gap-2 p-3 bg-blue-50 text-blue-800 rounded-lg text-xs">
-                  <AlertCircle className="h-4 w-4 shrink-0" />
-                  <p>
-                    Total marks will be calculated automatically based on
-                    individual problem marks.
-                  </p>
-                </div>
-                <div className="mt-4 text-center">
-                  <span className="text-sm font-medium text-muted-foreground">
-                    Total Marks:{" "}
-                  </span>
-                  <span className="text-xl font-bold">
-                    {testData.problems?.reduce((acc, p) => acc + p.marks, 0) ||
-                      0}
-                  </span>
-                </div>
-              </div>
+              </form>
             </CardContent>
           </Card>
-        </div>
-      </div>
+        </TabsContent>
+
+        {/* Problems Tab */}
+        <TabsContent value="problems" className="space-y-4">
+          {editingProblem ? (
+            <CodingProblemEditor
+              problem={editingProblem}
+              onSave={handleSaveProblem}
+              onCancel={() => setEditingProblem(null)}
+            />
+          ) : (
+            <>
+              <Button
+                onClick={() =>
+                  setEditingProblem({
+                    title: "",
+                    problem_statement: "",
+                    input_format: "",
+                    output_format: "",
+                    constraints: "",
+                    sample_input: "",
+                    sample_output: "",
+                    difficulty: "medium",
+                    marks: 10,
+                    allowed_languages: [
+                      "python",
+                      "javascript",
+                      "java",
+                      "c",
+                      "cpp",
+                    ],
+                  })
+                }
+                className="gap-2"
+              >
+                <Plus className="h-4 w-4" />
+                Add Problem
+              </Button>
+
+              {problems.length > 0 ? (
+                <div className="space-y-3">
+                  {problems.map((problem, index) => (
+                    <Card key={problem.id || index}>
+                      <CardContent className="p-4">
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2 mb-1">
+                              <span className="text-sm font-semibold text-muted-foreground">
+                                Problem {index + 1}
+                              </span>
+                              <span className="text-xs px-2 py-1 bg-muted rounded">
+                                {problem.marks} marks
+                              </span>
+                            </div>
+                            <h4 className="font-semibold">{problem.title}</h4>
+                            <p className="text-sm text-muted-foreground line-clamp-2 mt-1">
+                              {problem.problem_statement}
+                            </p>
+                          </div>
+                          <div className="flex gap-2">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setEditingProblem(problem)}
+                            >
+                              Edit
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="destructive"
+                              onClick={() => setDeleteProblem(problem)}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              ) : (
+                <Card>
+                  <CardContent className="p-8 text-center">
+                    <p className="text-muted-foreground">
+                      No problems added yet
+                    </p>
+                  </CardContent>
+                </Card>
+              )}
+            </>
+          )}
+        </TabsContent>
+      </Tabs>
+
+      {/* Delete Problem Dialog */}
+      <AlertDialog
+        open={deleteProblem !== null}
+        onOpenChange={() => setDeleteProblem(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Problem?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete "{deleteProblem?.title}"?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="flex justify-end gap-3">
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteProblem}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              Delete
+            </AlertDialogAction>
+          </div>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
