@@ -32,7 +32,17 @@ import CreateCodingTest from "@/pages/teacher/CreateCodingTest";
 import CodingAnalytics from "@/pages/teacher/CodingAnalytics";
 import StudentJoinCodingTest from "@/pages/student/StudentJoinCodingTest";
 import CodingExamPlayer from "@/pages/student/CodingExamPlayer";
+import StudentCodingResults from "@/pages/student/StudentCodingResults";
+import { useEffect } from "react";
+import { setTestUserId, getTestUserId } from "@/lib/coding-utils";
+
 function App() {
+  // Initialize test user ID if not already set
+  useEffect(() => {
+    if (!getTestUserId()) {
+      setTestUserId("teacher-001");
+    }
+  }, []);
   return (
     <ThemeProvider>
       <AuthProvider>
@@ -113,6 +123,10 @@ function App() {
                 <Route
                   path="/coding-exam/:code"
                   element={<CodingExamPlayer />}
+                />
+                <Route
+                  path="/coding-tests/:id/student-results"
+                  element={<StudentCodingResults />}
                 />
 
                 <Route path="*" element={<NotFound />} />

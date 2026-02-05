@@ -1,10 +1,9 @@
 import { useState } from "react";
-import { CodingProblem, TestCase, ProgrammingLanguage } from "@shared/api";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -12,397 +11,628 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
 import {
-  Trash2,
-  Plus,
-  ChevronDown,
-  ChevronUp,
-  Settings,
-  HelpCircle,
-  Clock,
-  Zap,
-} from "lucide-react";
-import { nanoid } from "nanoid";
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Loader2, Plus, Trash2, X } from "lucide-react";
+import { toast } from "sonner";
 
-interface CodingProblemEditorProps {
-  problem: CodingProblem;
-  onUpdate: (updated: CodingProblem) => void;
-  onRemove: () => void;
-  index: number;
+interface Problem {
+  id?: string;
+  title: string;
+  problem_statement: string;
+  input_format: string;
+  output_format: string;
+  constraints: string;
+  sample_input: string;
+  sample_output: string;
+  difficulty: "easy" | "medium" | "hard";
+  marks: number;
+  allowed_languages: string[];
 }
 
-export function CodingProblemEditor({
+interface TestCase {
+  id?: string;
+  input: string;
+  expected_output: string;
+  time_limit_ms?: number;
+  memory_limit_mb?: number;
+  isHidden?: boolean;
+  isPublic?: boolean;
+}
+
+interface CodingProblemEditorProps {
+  problem: Problem;
+  onSave: (problem: Problem) => Promise<void>;
+  onCancel: () => void;
+}
+
+const LANGUAGES = [
+  { id: "python", label: "Python" },
+  { id: "javascript", label: "JavaScript" },
+  { id: "java", label: "Java" },
+  { id: "c", label: "C" },
+  { id: "cpp", label: "C++" },
+];
+
+export default function CodingProblemEditor({
   problem,
-  onUpdate,
-  onRemove,
-  index,
+  onSave,
+  onCancel,
 }: CodingProblemEditorProps) {
-  const [isExpanded, setIsExpanded] = useState(true);
+  const [publicTestCases, setPublicTestCases] = useState<TestCase[]>([]);
+  const [hiddenTestCases, setHiddenTestCases] = useState<TestCase[]>([]);
+  const [newTestCase, setNewTestCase] = useState<TestCase>({
+    input: "",
+    expected_output: "",
+    time_limit_ms: 2000,
+    memory_limit_mb: 256,
+  });
+  const [showNewTestCase, setShowNewTestCase] = useState<
+    "public" | "hidden" | null
+  >(null);
+  const [deleteTestCase, setDeleteTestCase] = useState<TestCase | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
-  const addTestCase = () => {
-    const newTestCase: TestCase = {
-      id: nanoid(9),
+  const {
+    register,
+    handleSubmit,
+    watch,
+    setValue,
+    formState: { errors },
+  } = useForm<Problem>({
+    defaultValues: problem,
+  });
+
+  const selectedLanguages = watch("allowed_languages");
+
+  const onSubmit = async (data: Problem) => {
+    try {
+      setIsSaving(true);
+      // Include test cases in the problem data if they exist
+      const problemWithTestCases = {
+        ...data,
+        public_test_cases: publicTestCases,
+        hidden_test_cases: hiddenTestCases,
+      };
+      await onSave(problemWithTestCases as any);
+    } catch (error: any) {
+      toast.error(error.message || "Failed to save problem");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const toggleLanguage = (lang: string) => {
+    const current = selectedLanguages || [];
+    if (current.includes(lang)) {
+      setValue(
+        "allowed_languages",
+        current.filter((l) => l !== lang),
+      );
+    } else {
+      setValue("allowed_languages", [...current, lang]);
+    }
+  };
+
+  const addTestCase = (type: "public" | "hidden") => {
+    if (!newTestCase.input || !newTestCase.expected_output) {
+      toast.error("Fill in all test case fields");
+      return;
+    }
+
+    if (type === "public") {
+      setPublicTestCases([...publicTestCases, newTestCase]);
+    } else {
+      setHiddenTestCases([...hiddenTestCases, newTestCase]);
+    }
+
+    setNewTestCase({
       input: "",
-      expectedOutput: "",
-      isHidden: false,
-      timeLimit: 2000,
-      memoryLimit: 256,
-    };
-    onUpdate({
-      ...problem,
-      testCases: [...problem.testCases, newTestCase],
+      expected_output: "",
+      time_limit_ms: 2000,
+      memory_limit_mb: 256,
     });
+    setShowNewTestCase(null);
+    toast.success("Test case added");
   };
 
-  const updateTestCase = (tcId: string, updates: Partial<TestCase>) => {
-    onUpdate({
-      ...problem,
-      testCases: problem.testCases.map((tc) =>
-        tc.id === tcId ? { ...tc, ...updates } : tc,
-      ),
-    });
-  };
+  const deleteTC = () => {
+    if (!deleteTestCase) return;
 
-  const removeTestCase = (tcId: string) => {
-    onUpdate({
-      ...problem,
-      testCases: problem.testCases.filter((tc) => tc.id !== tcId),
-    });
-  };
+    // Try to delete from public
+    const pubIndex = publicTestCases.indexOf(deleteTestCase);
+    if (pubIndex !== -1) {
+      setPublicTestCases(publicTestCases.filter((_, i) => i !== pubIndex));
+    } else {
+      // Delete from hidden
+      setHiddenTestCases(hiddenTestCases.filter((tc) => tc !== deleteTestCase));
+    }
 
-  const languages: ProgrammingLanguage[] = [
-    "c",
-    "cpp",
-    "java",
-    "python",
-    "javascript",
-  ];
+    setDeleteTestCase(null);
+    toast.success("Test case deleted");
+  };
 
   return (
-    <Card className="mb-6 overflow-hidden border-2">
-      <CardHeader
-        className="bg-muted/30 py-4 flex flex-row items-center justify-between cursor-pointer"
-        onClick={() => setIsExpanded(!isExpanded)}
-      >
-        <div className="flex items-center gap-4">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
-            {index + 1}
-          </div>
-          <CardTitle className="text-lg">
-            {problem.title || "Untitled Problem"}
-          </CardTitle>
-          <Badge variant="outline">{problem.difficulty}</Badge>
-          <Badge variant="secondary">{problem.marks} Marks</Badge>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={(e) => {
-              e.stopPropagation();
-              onRemove();
-            }}
-            className="text-destructive hover:bg-destructive/10"
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
-          <Button variant="ghost" size="icon">
-            {isExpanded ? (
-              <ChevronUp className="h-5 w-5" />
-            ) : (
-              <ChevronDown className="h-5 w-5" />
-            )}
-          </Button>
-        </div>
+    <Card>
+      <CardHeader>
+        <CardTitle>Edit Problem</CardTitle>
       </CardHeader>
+      <CardContent>
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          {/* Basic Info */}
+          <div>
+            <Label htmlFor="title">Problem Title *</Label>
+            <Input
+              id="title"
+              placeholder="e.g., Find Longest Palindrome"
+              {...register("title", { required: "Title is required" })}
+            />
+            {errors.title && (
+              <p className="text-xs text-red-500 mt-1">
+                {errors.title.message}
+              </p>
+            )}
+          </div>
 
-      {isExpanded && (
-        <CardContent className="p-6 space-y-6">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Problem Title</Label>
+          {/* Difficulty and Marks */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <Label htmlFor="difficulty">Difficulty *</Label>
+              <Select
+                value={watch("difficulty")}
+                onValueChange={(v) =>
+                  setValue("difficulty", v as "easy" | "medium" | "hard")
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="easy">Easy</SelectItem>
+                  <SelectItem value="medium">Medium</SelectItem>
+                  <SelectItem value="hard">Hard</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <Label htmlFor="marks">Marks *</Label>
               <Input
-                placeholder="Enter problem title"
-                value={problem.title}
-                onChange={(e) =>
-                  onUpdate({ ...problem, title: e.target.value })
-                }
+                id="marks"
+                type="number"
+                min="1"
+                {...register("marks", {
+                  required: "Marks required",
+                  valueAsNumber: true,
+                })}
               />
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Difficulty</Label>
-                <Select
-                  value={problem.difficulty}
-                  onValueChange={(v) =>
-                    onUpdate({ ...problem, difficulty: v as any })
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="easy">Easy</SelectItem>
-                    <SelectItem value="medium">Medium</SelectItem>
-                    <SelectItem value="hard">Hard</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label>Marks</Label>
-                <Input
-                  type="number"
-                  value={problem.marks}
-                  onChange={(e) =>
-                    onUpdate({
-                      ...problem,
-                      marks: parseInt(e.target.value) || 0,
-                    })
-                  }
-                />
+
+            <div>
+              <Label>Allowed Languages</Label>
+              <div className="flex flex-wrap gap-2 mt-2">
+                {LANGUAGES.map((lang) => (
+                  <Badge
+                    key={lang.id}
+                    variant={
+                      selectedLanguages?.includes(lang.id)
+                        ? "default"
+                        : "outline"
+                    }
+                    className="cursor-pointer"
+                    onClick={() => toggleLanguage(lang.id)}
+                  >
+                    {lang.label}
+                  </Badge>
+                ))}
               </div>
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label>Problem Statement</Label>
+          {/* Problem Statement */}
+          <div>
+            <Label htmlFor="problem_statement">Problem Statement *</Label>
             <Textarea
-              placeholder="Describe the problem, input format, and output expectations..."
-              className="min-h-[150px]"
-              value={problem.statement}
-              onChange={(e) =>
-                onUpdate({ ...problem, statement: e.target.value })
-              }
+              id="problem_statement"
+              placeholder="Describe the problem..."
+              rows={6}
+              {...register("problem_statement", {
+                required: "Problem statement required",
+              })}
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Input Format</Label>
+          {/* Input/Output Format */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="input_format">Input Format *</Label>
               <Textarea
-                placeholder="How the input will be provided..."
-                value={problem.inputFormat}
-                onChange={(e) =>
-                  onUpdate({ ...problem, inputFormat: e.target.value })
-                }
+                id="input_format"
+                placeholder="Describe input format..."
+                rows={4}
+                {...register("input_format", {
+                  required: "Input format required",
+                })}
               />
             </div>
-            <div className="space-y-2">
-              <Label>Output Format</Label>
+            <div>
+              <Label htmlFor="output_format">Output Format *</Label>
               <Textarea
-                placeholder="How the output should look..."
-                value={problem.outputFormat}
-                onChange={(e) =>
-                  onUpdate({ ...problem, outputFormat: e.target.value })
-                }
+                id="output_format"
+                placeholder="Describe output format..."
+                rows={4}
+                {...register("output_format", {
+                  required: "Output format required",
+                })}
               />
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label>Constraints</Label>
+          {/* Constraints */}
+          <div>
+            <Label htmlFor="constraints">Constraints</Label>
             <Textarea
-              placeholder="e.g., 1 <= N <= 10^5"
-              value={problem.constraints}
-              onChange={(e) =>
-                onUpdate({ ...problem, constraints: e.target.value })
-              }
+              id="constraints"
+              placeholder="e.g., 1 <= n <= 10^5"
+              rows={3}
+              {...register("constraints")}
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Sample Input</Label>
+          {/* Sample Test Case */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="sample_input">Sample Input *</Label>
               <Textarea
-                placeholder="A valid input example"
-                className="font-mono text-sm"
-                value={problem.sampleInput}
-                onChange={(e) =>
-                  onUpdate({ ...problem, sampleInput: e.target.value })
-                }
+                id="sample_input"
+                placeholder="Sample input..."
+                rows={4}
+                {...register("sample_input", {
+                  required: "Sample input required",
+                })}
               />
             </div>
-            <div className="space-y-2">
-              <Label>Sample Output</Label>
+            <div>
+              <Label htmlFor="sample_output">Sample Output *</Label>
               <Textarea
-                placeholder="The expected output for the sample input"
-                className="font-mono text-sm"
-                value={problem.sampleOutput}
-                onChange={(e) =>
-                  onUpdate({ ...problem, sampleOutput: e.target.value })
-                }
+                id="sample_output"
+                placeholder="Expected output..."
+                rows={4}
+                {...register("sample_output", {
+                  required: "Sample output required",
+                })}
               />
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            <Label>Allowed Languages</Label>
-            <div className="flex flex-wrap gap-3">
-              {languages.map((lang) => (
-                <label
-                  key={lang}
-                  className="flex items-center gap-2 cursor-pointer p-2 rounded border hover:bg-muted/50 transition-colors"
-                >
-                  <input
-                    type="checkbox"
-                    checked={problem.allowedLanguages.includes(lang)}
-                    onChange={(e) => {
-                      const newLangs = e.target.checked
-                        ? [...problem.allowedLanguages, lang]
-                        : problem.allowedLanguages.filter((l) => l !== lang);
-                      onUpdate({ ...problem, allowedLanguages: newLangs });
-                    }}
-                    className="w-4 h-4 rounded border-gray-300"
-                  />
-                  <span className="text-sm font-medium uppercase">{lang}</span>
-                </label>
-              ))}
             </div>
           </div>
 
           {/* Test Cases Section */}
-          <div className="space-y-4 pt-6 border-t">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Settings className="h-5 w-5 text-primary" />
-                <h4 className="font-bold">Test Cases</h4>
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={addTestCase}
-              >
-                <Plus className="h-4 w-4 mr-1" /> Add Test Case
-              </Button>
-            </div>
+          <Tabs defaultValue="public" className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="public">
+                Public Test Cases ({publicTestCases.length})
+              </TabsTrigger>
+              <TabsTrigger value="hidden">
+                Hidden Test Cases ({hiddenTestCases.length})
+              </TabsTrigger>
+            </TabsList>
 
-            <div className="space-y-4">
-              {problem.testCases.map((tc, tcIdx) => (
-                <div
-                  key={tc.id}
-                  className="p-4 rounded-lg border bg-muted/20 relative group"
-                >
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="flex items-center gap-3">
-                      <span className="text-sm font-bold opacity-50">
-                        TC #{tcIdx + 1}
-                      </span>
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={tc.isHidden}
+            {/* PUBLIC TEST CASES */}
+            <TabsContent value="public" className="space-y-4 mt-4">
+              {showNewTestCase === "public" && (
+                <Card>
+                  <CardContent className="p-4 space-y-4">
+                    <div>
+                      <Label>Input</Label>
+                      <Textarea
+                        value={newTestCase.input}
+                        onChange={(e) =>
+                          setNewTestCase({
+                            ...newTestCase,
+                            input: e.target.value,
+                          })
+                        }
+                        placeholder="Test input..."
+                        rows={3}
+                      />
+                    </div>
+                    <div>
+                      <Label>Expected Output</Label>
+                      <Textarea
+                        value={newTestCase.expected_output}
+                        onChange={(e) =>
+                          setNewTestCase({
+                            ...newTestCase,
+                            expected_output: e.target.value,
+                          })
+                        }
+                        placeholder="Expected output..."
+                        rows={3}
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label>Time Limit (ms)</Label>
+                        <Input
+                          type="number"
+                          value={newTestCase.time_limit_ms}
                           onChange={(e) =>
-                            updateTestCase(tc.id, {
-                              isHidden: e.target.checked,
+                            setNewTestCase({
+                              ...newTestCase,
+                              time_limit_ms: Number(e.target.value),
                             })
                           }
-                          className="w-4 h-4"
                         />
-                        <span className="text-xs font-medium">
-                          Hidden Test Case
-                        </span>
-                      </label>
+                      </div>
+                      <div>
+                        <Label>Memory Limit (MB)</Label>
+                        <Input
+                          type="number"
+                          value={newTestCase.memory_limit_mb}
+                          onChange={(e) =>
+                            setNewTestCase({
+                              ...newTestCase,
+                              memory_limit_mb: Number(e.target.value),
+                            })
+                          }
+                        />
+                      </div>
                     </div>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => removeTestCase(tc.id)}
-                      className="h-8 w-8 text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
+                    <div className="flex gap-2">
+                      <Button onClick={() => addTestCase("public")} size="sm">
+                        Add
+                      </Button>
+                      <Button
+                        onClick={() => setShowNewTestCase(null)}
+                        variant="outline"
+                        size="sm"
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
 
-                  <div className="grid grid-cols-2 gap-4 mb-4">
-                    <div className="space-y-1.5">
-                      <Label className="text-xs">Input</Label>
-                      <Textarea
-                        placeholder="Stdin content"
-                        className="font-mono text-xs min-h-[80px]"
-                        value={tc.input}
-                        onChange={(e) =>
-                          updateTestCase(tc.id, { input: e.target.value })
-                        }
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label className="text-xs">Expected Output</Label>
-                      <Textarea
-                        placeholder="Stdout expected content"
-                        className="font-mono text-xs min-h-[80px]"
-                        value={tc.expectedOutput}
-                        onChange={(e) =>
-                          updateTestCase(tc.id, {
-                            expectedOutput: e.target.value,
-                          })
-                        }
-                      />
-                    </div>
-                  </div>
+              {showNewTestCase !== "public" && (
+                <Button
+                  onClick={() => setShowNewTestCase("public")}
+                  variant="outline"
+                  className="w-full gap-2"
+                  type="button"
+                >
+                  <Plus className="h-4 w-4" />
+                  Add Public Test Case
+                </Button>
+              )}
 
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
-                      <Label className="text-xs flex items-center gap-1">
-                        <Clock className="h-3 w-3" /> Time Limit (ms)
-                      </Label>
-                      <Input
-                        type="number"
-                        className="h-8 text-xs"
-                        value={tc.timeLimit}
-                        onChange={(e) =>
-                          updateTestCase(tc.id, {
-                            timeLimit: parseInt(e.target.value) || 0,
-                          })
-                        }
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label className="text-xs flex items-center gap-1">
-                        <Zap className="h-3 w-3" /> Memory Limit (MB)
-                      </Label>
-                      <Input
-                        type="number"
-                        className="h-8 text-xs"
-                        value={tc.memoryLimit}
-                        onChange={(e) =>
-                          updateTestCase(tc.id, {
-                            memoryLimit: parseInt(e.target.value) || 0,
-                          })
-                        }
-                      />
-                    </div>
-                  </div>
+              {publicTestCases.length > 0 && (
+                <div className="space-y-2">
+                  {publicTestCases.map((tc, index) => (
+                    <Card key={`pub-${index}`}>
+                      <CardContent className="p-3 text-sm space-y-2">
+                        <div className="flex justify-between items-start">
+                          <span className="font-semibold">
+                            Test {index + 1}
+                          </span>
+                          <Button
+                            onClick={() => setDeleteTestCase(tc)}
+                            variant="ghost"
+                            size="sm"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 font-mono text-xs">
+                          <div>
+                            <span className="text-muted-foreground">
+                              Input:
+                            </span>
+                            <pre className="bg-muted p-1 rounded mt-1 overflow-auto max-h-24">
+                              {tc.input}
+                            </pre>
+                          </div>
+                          <div>
+                            <span className="text-muted-foreground">
+                              Output:
+                            </span>
+                            <pre className="bg-muted p-1 rounded mt-1 overflow-auto max-h-24">
+                              {tc.expected_output}
+                            </pre>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
                 </div>
-              ))}
-            </div>
-          </div>
-        </CardContent>
-      )}
-    </Card>
-  );
-}
+              )}
+            </TabsContent>
 
-function Badge({
-  children,
-  variant = "default",
-  className = "",
-}: {
-  children: React.ReactNode;
-  variant?: string;
-  className?: string;
-}) {
-  const variants: any = {
-    default: "bg-primary text-primary-foreground",
-    outline:
-      "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
-    secondary: "bg-secondary text-secondary-foreground",
-  };
-  return (
-    <span
-      className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${variants[variant]} ${className}`}
-    >
-      {children}
-    </span>
+            {/* HIDDEN TEST CASES */}
+            <TabsContent value="hidden" className="space-y-4 mt-4">
+              {showNewTestCase === "hidden" && (
+                <Card>
+                  <CardContent className="p-4 space-y-4">
+                    <div>
+                      <Label>Input</Label>
+                      <Textarea
+                        value={newTestCase.input}
+                        onChange={(e) =>
+                          setNewTestCase({
+                            ...newTestCase,
+                            input: e.target.value,
+                          })
+                        }
+                        placeholder="Test input..."
+                        rows={3}
+                      />
+                    </div>
+                    <div>
+                      <Label>Expected Output</Label>
+                      <Textarea
+                        value={newTestCase.expected_output}
+                        onChange={(e) =>
+                          setNewTestCase({
+                            ...newTestCase,
+                            expected_output: e.target.value,
+                          })
+                        }
+                        placeholder="Expected output..."
+                        rows={3}
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label>Time Limit (ms)</Label>
+                        <Input
+                          type="number"
+                          value={newTestCase.time_limit_ms}
+                          onChange={(e) =>
+                            setNewTestCase({
+                              ...newTestCase,
+                              time_limit_ms: Number(e.target.value),
+                            })
+                          }
+                        />
+                      </div>
+                      <div>
+                        <Label>Memory Limit (MB)</Label>
+                        <Input
+                          type="number"
+                          value={newTestCase.memory_limit_mb}
+                          onChange={(e) =>
+                            setNewTestCase({
+                              ...newTestCase,
+                              memory_limit_mb: Number(e.target.value),
+                            })
+                          }
+                        />
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button onClick={() => addTestCase("hidden")} size="sm">
+                        Add
+                      </Button>
+                      <Button
+                        onClick={() => setShowNewTestCase(null)}
+                        variant="outline"
+                        size="sm"
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {showNewTestCase !== "hidden" && (
+                <Button
+                  onClick={() => setShowNewTestCase("hidden")}
+                  variant="outline"
+                  className="w-full gap-2"
+                  type="button"
+                >
+                  <Plus className="h-4 w-4" />
+                  Add Hidden Test Case
+                </Button>
+              )}
+
+              {hiddenTestCases.length > 0 && (
+                <div className="space-y-2">
+                  {hiddenTestCases.map((tc, index) => (
+                    <Card key={`hidden-${index}`}>
+                      <CardContent className="p-3 text-sm space-y-2">
+                        <div className="flex justify-between items-start">
+                          <span className="font-semibold">
+                            Hidden Test {index + 1}
+                          </span>
+                          <Button
+                            onClick={() => setDeleteTestCase(tc)}
+                            variant="ghost"
+                            size="sm"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 font-mono text-xs">
+                          <div>
+                            <span className="text-muted-foreground">
+                              Input:
+                            </span>
+                            <pre className="bg-muted p-1 rounded mt-1 overflow-auto max-h-24">
+                              {tc.input}
+                            </pre>
+                          </div>
+                          <div>
+                            <span className="text-muted-foreground">
+                              Output:
+                            </span>
+                            <pre className="bg-muted p-1 rounded mt-1 overflow-auto max-h-24">
+                              {tc.expected_output}
+                            </pre>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+
+              <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 rounded-lg p-3">
+                <p className="text-xs text-blue-700 dark:text-blue-200">
+                  <strong>ℹ️ Hidden Test Cases:</strong> These are not shown to
+                  students during the exam. They are used for final evaluation
+                  and scoring.
+                </p>
+              </div>
+            </TabsContent>
+          </Tabs>
+
+          {/* Form Actions */}
+          <div className="flex justify-end gap-3">
+            <Button variant="outline" onClick={onCancel} type="button">
+              Cancel
+            </Button>
+            <Button disabled={isSaving} className="gap-2" type="submit">
+              {isSaving && <Loader2 className="h-4 w-4 animate-spin" />}
+              Save Problem
+            </Button>
+          </div>
+        </form>
+      </CardContent>
+
+      {/* Delete Test Case Dialog */}
+      <AlertDialog
+        open={deleteTestCase !== null}
+        onOpenChange={() => setDeleteTestCase(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Test Case?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="flex justify-end gap-3">
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={deleteTC}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              Delete
+            </AlertDialogAction>
+          </div>
+        </AlertDialogContent>
+      </AlertDialog>
+    </Card>
   );
 }
