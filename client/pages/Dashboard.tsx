@@ -100,7 +100,7 @@ export default function Dashboard() {
       color: "bg-green-50 hover:bg-green-100",
       borderColor: "border-green-200",
       count: examStats.code,
-      navigateTo: isTeacher ? "/coding-tests" : "/join-exam",
+      navigateTo: isTeacher ? "/coding-tests" : "/join-coding-test",
     },
     {
       id: "definition_terminology",
