@@ -23,15 +23,6 @@ async function startDevServer() {
   // Use Vite as middleware for frontend
   expressApp.use(vite.middlewares);
 
-  // Fallback: serve index.html for all non-API routes
-  expressApp.get("*", (req, res, next) => {
-    if (req.path.startsWith("/api/")) {
-      return next();
-    }
-    const indexPath = path.resolve(__dirname, "../index.html");
-    res.sendFile(indexPath);
-  });
-
   const port = 5173;
   expressApp.listen(port, () => {
     console.log(`✨ Development server running at http://localhost:${port}`);
