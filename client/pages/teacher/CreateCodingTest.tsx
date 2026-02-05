@@ -162,13 +162,18 @@ export default function CreateCodingTest() {
       // Save any unsaved problems after test is created
       if (currentTestId && problems.length > 0) {
         for (const problem of problems) {
-          if (!problem.id) {
-            // This is a new problem, save it
+          if (problem.id?.startsWith("temp_")) {
+            // This is a locally-created problem, save it now
             try {
+              const cleanProblem = { ...problem };
+              delete cleanProblem.id;
+              delete cleanProblem.test_id;
+              delete cleanProblem.problem_order;
+
               await callAPI(
                 `/api/coding-tests/${currentTestId}/problems`,
                 "POST",
-                problem,
+                cleanProblem,
                 userId
               );
             } catch (err) {
