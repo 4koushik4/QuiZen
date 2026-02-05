@@ -10,14 +10,14 @@ console.log("   - Vite frontend on http://localhost:5173");
 console.log("");
 
 // Start Express server
-const expressProcess = spawn(isWindows ? "npx.cmd" : "npx", ["tsx", "server/node-build.ts"], {
+const expressProcess = spawn(isWindows ? "pnpm.cmd" : "pnpm", ["tsx", "server/node-build.ts"], {
   stdio: "inherit",
   shell: isWindows,
 });
 
 // Give Express a moment to start, then start Vite
 setTimeout(() => {
-  const viteProcess = spawn(isWindows ? "npm.cmd" : "npm", ["run", "dev:vite"], {
+  const viteProcess = spawn(isWindows ? "pnpm.cmd" : "pnpm", ["run", "dev:vite"], {
     stdio: "inherit",
     shell: isWindows,
   });
