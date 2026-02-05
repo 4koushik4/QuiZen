@@ -115,6 +115,10 @@ function App() {
                   path="/coding-exam/:code"
                   element={<CodingExamPlayer />}
                 />
+                <Route
+                  path="/coding-tests/:id/student-results"
+                  element={<StudentCodingResults />}
+                />
 
                 <Route path="*" element={<NotFound />} />
               </Routes>
