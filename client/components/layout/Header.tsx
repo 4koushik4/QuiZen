@@ -37,12 +37,6 @@ export function Header() {
           {user && (
             <>
               <Link
-                to="/exams"
-                className="transition-colors hover:text-primary"
-              >
-                Assessment Center
-              </Link>
-              <Link
                 to="/dashboard"
                 className="transition-colors hover:text-primary"
               >
@@ -72,9 +66,6 @@ export function Header() {
                     </p>
                   </div>
                 </div>
-                <DropdownMenuItem asChild>
-                  <Link to="/exams">Assessment Center</Link>
-                </DropdownMenuItem>
                 <DropdownMenuItem asChild>
                   <Link to="/dashboard">Dashboard</Link>
                 </DropdownMenuItem>
