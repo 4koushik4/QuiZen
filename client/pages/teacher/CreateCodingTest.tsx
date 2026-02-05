@@ -127,11 +127,7 @@ export default function CreateCodingTest() {
     try {
       setIsSaving(true);
 
-      if (problems.length === 0) {
-        toast.error("Add at least one problem to the test");
-        return;
-      }
-
+      // Allow saving test even without problems (for now)
       const totalMarks = problems.reduce((sum, p) => sum + p.marks, 0);
 
       const testData = {
@@ -139,8 +135,10 @@ export default function CreateCodingTest() {
         total_marks: totalMarks,
       };
 
+      let currentTestId = testId;
+
       if (testId) {
-        // Update
+        // Update existing test
         await callAPI(
           `/api/coding-tests/${testId}`,
           "PUT",
@@ -149,15 +147,35 @@ export default function CreateCodingTest() {
         );
         toast.success("Test updated successfully");
       } else {
-        // Create
+        // Create new test
         const response = await callAPI(
           "/api/coding-tests",
           "POST",
           testData,
           userId
         );
+        currentTestId = response.id;
         toast.success("Test created successfully");
         navigate(`/coding-tests/${response.id}/edit`);
+      }
+
+      // Save any unsaved problems after test is created
+      if (currentTestId && problems.length > 0) {
+        for (const problem of problems) {
+          if (!problem.id) {
+            // This is a new problem, save it
+            try {
+              await callAPI(
+                `/api/coding-tests/${currentTestId}/problems`,
+                "POST",
+                problem,
+                userId
+              );
+            } catch (err) {
+              console.error("Failed to save problem:", err);
+            }
+          }
+        }
       }
     } catch (error: any) {
       toast.error(error.message || "Failed to save test");
