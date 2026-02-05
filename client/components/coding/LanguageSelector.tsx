@@ -23,13 +23,17 @@ export function LanguageSelector({
   disabled = false,
 }: LanguageSelectorProps) {
   const availableLanguages = LANGUAGE_ORDER.filter((lang) =>
-    allowedLanguages.includes(lang)
+    allowedLanguages.includes(lang),
   );
 
   return (
     <div className="space-y-2">
       <label className="text-sm font-semibold">Language</label>
-      <Select value={value} onValueChange={(val) => onChange(val as Language)} disabled={disabled}>
+      <Select
+        value={value}
+        onValueChange={(val) => onChange(val as Language)}
+        disabled={disabled}
+      >
         <SelectTrigger className="w-full">
           <SelectValue placeholder="Select a language" />
         </SelectTrigger>

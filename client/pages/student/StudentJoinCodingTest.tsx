@@ -65,15 +65,12 @@ export default function StudentJoinCodingTest() {
         `/api/coding-tests/code/${formatJoinCode(joinCode)}`,
         "GET",
         undefined,
-        userId
+        userId,
       );
       setTestInfo(test);
       setConfirmJoin(true);
     } catch (error: any) {
-      toast.error(
-        error.message ||
-          "Test not found or is not currently active"
-      );
+      toast.error(error.message || "Test not found or is not currently active");
       setTestInfo(null);
     } finally {
       setIsLoading(false);
@@ -87,17 +84,14 @@ export default function StudentJoinCodingTest() {
         "/api/join-coding-test",
         "POST",
         { joinCode: formatJoinCode(joinCode) },
-        userId
+        userId,
       );
 
       toast.success("Successfully joined the test!");
       // Navigate to exam player with the test code
       navigate(`/coding-exam/${formatJoinCode(joinCode)}`);
     } catch (error: any) {
-      toast.error(
-        error.message ||
-          "Failed to join test"
-      );
+      toast.error(error.message || "Failed to join test");
     } finally {
       setIsLoading(false);
     }

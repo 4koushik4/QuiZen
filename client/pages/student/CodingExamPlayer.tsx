@@ -98,11 +98,11 @@ export default function CodingExamPlayer() {
       autoSaveRef.current = setTimeout(() => {
         localStorage.setItem(
           `exam_${joinCode}_${currentProblem.id}_code`,
-          codes[currentProblem.id]
+          codes[currentProblem.id],
         );
         localStorage.setItem(
           `exam_${joinCode}_${currentProblem.id}_lang`,
-          languages[currentProblem.id]
+          languages[currentProblem.id],
         );
       }, 3000);
     }
@@ -121,7 +121,7 @@ export default function CodingExamPlayer() {
         `/api/coding-tests/code/${joinCode}`,
         "GET",
         undefined,
-        userId
+        userId,
       );
 
       // Fetch full test with problems
@@ -129,14 +129,14 @@ export default function CodingExamPlayer() {
         `/api/coding-tests/${test.id}`,
         "GET",
         undefined,
-        userId
+        userId,
       );
 
       const problems = await callAPI(
         `/api/coding-tests/${test.id}/problems`,
         "GET",
         undefined,
-        userId
+        userId,
       );
 
       setTestData({
@@ -150,18 +150,13 @@ export default function CodingExamPlayer() {
 
       problems.forEach((p: Problem) => {
         // Load from localStorage first
-        const saved = localStorage.getItem(
-          `exam_${joinCode}_${p.id}_code`
-        );
-        const savedLang = localStorage.getItem(
-          `exam_${joinCode}_${p.id}_lang`
-        );
+        const saved = localStorage.getItem(`exam_${joinCode}_${p.id}_code`);
+        const savedLang = localStorage.getItem(`exam_${joinCode}_${p.id}_lang`);
 
-        initialCodes[p.id] = saved || STARTER_CODE[
-          (savedLang as Language) || "python"
-        ] || "";
+        initialCodes[p.id] =
+          saved || STARTER_CODE[(savedLang as Language) || "python"] || "";
         initialLangs[p.id] =
-          (savedLang as Language) || (p.allowed_languages?.[0] || "python");
+          (savedLang as Language) || p.allowed_languages?.[0] || "python";
       });
 
       setCodes(initialCodes);
@@ -187,7 +182,7 @@ export default function CodingExamPlayer() {
           code: codes[currentProblem.id],
           language: languages[currentProblem.id],
         },
-        userId
+        userId,
       );
 
       setTestResults({
@@ -195,9 +190,7 @@ export default function CodingExamPlayer() {
         [currentProblem.id]: result,
       });
 
-      toast.success(
-        `${result.passed}/${result.total} test cases passed`
-      );
+      toast.success(`${result.passed}/${result.total} test cases passed`);
     } catch (error: any) {
       toast.error(error.message || "Failed to run code");
     } finally {
@@ -220,7 +213,7 @@ export default function CodingExamPlayer() {
               code: codes[problem.id],
               language: languages[problem.id],
             },
-            userId
+            userId,
           );
         }
       }
@@ -229,7 +222,7 @@ export default function CodingExamPlayer() {
       // Redirect to results page
       setTimeout(
         () => navigate(`/coding-tests/${testData?.id}/student-results`),
-        2000
+        2000,
       );
     } catch (error: any) {
       toast.error(error.message || "Failed to submit test");
@@ -262,16 +255,13 @@ export default function CodingExamPlayer() {
     );
   }
 
-  const currentProblem =
-    testData.problems[currentProblemIndex];
-  const currentResult = currentProblem
-    ? testResults[currentProblem.id]
-    : null;
+  const currentProblem = testData.problems[currentProblemIndex];
+  const currentResult = currentProblem ? testResults[currentProblem.id] : null;
 
   const syntaxHints = currentProblem
     ? checkForSyntaxHints(
         codes[currentProblem.id] || "",
-        languages[currentProblem.id]
+        languages[currentProblem.id],
       )
     : [];
 
@@ -298,10 +288,7 @@ export default function CodingExamPlayer() {
         />
 
         <div className="flex gap-2">
-          <Button
-            variant="outline"
-            onClick={() => navigate("/coding-tests")}
-          >
+          <Button variant="outline" onClick={() => navigate("/coding-tests")}>
             Exit
           </Button>
           <Button onClick={() => setShowSubmitAll(true)}>
@@ -338,9 +325,7 @@ export default function CodingExamPlayer() {
                   />
                 )}
               </div>
-              <div className="text-xs truncate opacity-60">
-                {problem.title}
-              </div>
+              <div className="text-xs truncate opacity-60">{problem.title}</div>
             </button>
           ))}
         </div>
@@ -403,7 +388,10 @@ export default function CodingExamPlayer() {
             </div>
 
             {/* Tabs for Editor and Console */}
-            <Tabs defaultValue="editor" className="flex-1 overflow-hidden flex flex-col">
+            <Tabs
+              defaultValue="editor"
+              className="flex-1 overflow-hidden flex flex-col"
+            >
               <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="editor">Code Editor</TabsTrigger>
                 <TabsTrigger value="console">
@@ -416,10 +404,7 @@ export default function CodingExamPlayer() {
                 </TabsTrigger>
               </TabsList>
 
-              <TabsContent
-                value="editor"
-                className="flex-1 overflow-hidden"
-              >
+              <TabsContent value="editor" className="flex-1 overflow-hidden">
                 <CodeEditor
                   code={codes[currentProblem?.id] || ""}
                   onChange={(code) => {
@@ -449,10 +434,7 @@ export default function CodingExamPlayer() {
                 )}
               </TabsContent>
 
-              <TabsContent
-                value="console"
-                className="flex-1 overflow-y-auto"
-              >
+              <TabsContent value="console" className="flex-1 overflow-y-auto">
                 <InputOutputConsole
                   results={currentResult?.results}
                   isRunning={isSubmitting}
@@ -485,7 +467,9 @@ export default function CodingExamPlayer() {
                     ) : (
                       <AlertCircle className="h-4 w-4 text-orange-500" />
                     )}
-                    <span>Problem {i + 1}: {p.title}</span>
+                    <span>
+                      Problem {i + 1}: {p.title}
+                    </span>
                   </li>
                 ))}
               </ul>

@@ -153,7 +153,9 @@ export function ProblemPanel({
           <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 p-3 rounded-md">
             <p className="text-sm text-blue-900 dark:text-blue-100">
               <span className="font-semibold">ℹ️ Info:</span> This problem has{" "}
-              <span className="font-semibold">{testCases.length} test cases</span>
+              <span className="font-semibold">
+                {testCases.length} test cases
+              </span>
               . You must pass all visible test cases to earn full marks.
             </p>
           </div>

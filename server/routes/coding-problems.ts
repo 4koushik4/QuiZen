@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 
 const supabase = createClient(
   process.env.VITE_SUPABASE_URL || "",
-  process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY || ""
+  process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "",
 );
 
 // Create problem
@@ -59,7 +59,13 @@ export const createProblem: RequestHandler = async (req, res) => {
           sample_output,
           difficulty,
           marks,
-          allowed_languages: allowed_languages || ["python", "javascript", "java", "c", "cpp"],
+          allowed_languages: allowed_languages || [
+            "python",
+            "javascript",
+            "java",
+            "c",
+            "cpp",
+          ],
           problem_order,
         },
       ])
@@ -330,7 +336,8 @@ export const deleteTestCase: RequestHandler = async (req, res) => {
     const { testCaseId, caseType } = req.params;
     const userId = req.headers["x-user-id"] as string;
 
-    const table = caseType === "public" ? "public_test_cases" : "hidden_test_cases";
+    const table =
+      caseType === "public" ? "public_test_cases" : "hidden_test_cases";
 
     const { data: testCase } = await supabase
       .from(table)
@@ -338,7 +345,8 @@ export const deleteTestCase: RequestHandler = async (req, res) => {
       .eq("id", testCaseId)
       .single();
 
-    if (!testCase) return res.status(404).json({ error: "Test case not found" });
+    if (!testCase)
+      return res.status(404).json({ error: "Test case not found" });
 
     const { data: problem } = await supabase
       .from("coding_problems")

@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 
 const supabase = createClient(
   process.env.VITE_SUPABASE_URL || "",
-  process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY || ""
+  process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "",
 );
 
 // Get test analytics
@@ -38,11 +38,11 @@ export const getTestAnalytics: RequestHandler = async (req, res) => {
         created_at,
         participant_id,
         coding_problems (marks)
-      `
+      `,
       )
       .in(
         "participant_id",
-        (participants || []).map((p) => p.id)
+        (participants || []).map((p) => p.id),
       );
 
     // Get problems
@@ -68,10 +68,10 @@ export const getTestAnalytics: RequestHandler = async (req, res) => {
     const problemStats: Record<string, any> = {};
     (problems || []).forEach((prob) => {
       const problemSubmissions = (submissions || []).filter(
-        (sub) => sub.coding_problems?.id === prob.id
+        (sub) => sub.coding_problems?.id === prob.id,
       );
       const passedCount = problemSubmissions.filter(
-        (sub) => sub.score === prob.marks
+        (sub) => sub.score === prob.marks,
       ).length;
 
       problemStats[prob.id] = {
@@ -133,7 +133,7 @@ export const getRankings: RequestHandler = async (req, res) => {
         submission_time,
         join_time,
         users (full_name, email)
-      `
+      `,
       )
       .eq("test_id", testId)
       .order("total_score", { ascending: false })
@@ -185,7 +185,7 @@ export const getProblemAnalytics: RequestHandler = async (req, res) => {
         language,
         created_at,
         test_participants (user_id, users (full_name))
-      `
+      `,
       )
       .eq("problem_id", problemId)
       .order("created_at", { ascending: false });
@@ -197,11 +197,11 @@ export const getProblemAnalytics: RequestHandler = async (req, res) => {
         `
         *,
         code_submissions (language)
-      `
+      `,
       )
       .in(
         "submission_id",
-        (submissions || []).map((s) => s.id)
+        (submissions || []).map((s) => s.id),
       );
 
     // Calculate stats
@@ -265,13 +265,12 @@ export const exportResultsCSV: RequestHandler = async (req, res) => {
         submission_time,
         status,
         users (full_name, email)
-      `
+      `,
       )
       .eq("test_id", testId);
 
     // Generate CSV
-    const csvHeader =
-      "Name,Email,Score,Status,Submission Time\n";
+    const csvHeader = "Name,Email,Score,Status,Submission Time\n";
     const csvRows = (participants || [])
       .map((p) => {
         const submissionTime = p.submission_time
@@ -286,7 +285,7 @@ export const exportResultsCSV: RequestHandler = async (req, res) => {
     res.setHeader("Content-Type", "text/csv");
     res.setHeader(
       "Content-Disposition",
-      `attachment; filename="${test.title}_results.csv"`
+      `attachment; filename="${test.title}_results.csv"`,
     );
     res.send(csv);
   } catch (error: any) {
@@ -322,7 +321,7 @@ export const getStudentResults: RequestHandler = async (req, res) => {
         language,
         created_at,
         coding_problems (title, marks)
-      `
+      `,
       )
       .eq("participant_id", participant.id)
       .order("created_at", { ascending: false });
@@ -339,7 +338,7 @@ export const getStudentResults: RequestHandler = async (req, res) => {
           ...sub,
           test_case_results: results || [],
         };
-      })
+      }),
     );
 
     res.json({

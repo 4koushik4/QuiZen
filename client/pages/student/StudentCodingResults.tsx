@@ -15,7 +15,12 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2, ArrowLeft, CheckCircle2, XCircle } from "lucide-react";
 import { toast } from "sonner";
-import { callAPI, getTestUserId, getTestResultLabel, getTestResultColor } from "@/lib/coding-utils";
+import {
+  callAPI,
+  getTestUserId,
+  getTestResultLabel,
+  getTestResultColor,
+} from "@/lib/coding-utils";
 
 interface Submission {
   id: string;
@@ -63,7 +68,7 @@ export default function StudentCodingResults() {
         `/api/coding-tests/${testId}/student-results`,
         "GET",
         undefined,
-        userId
+        userId,
       );
       setResults(data);
     } catch (error: any) {
@@ -85,7 +90,7 @@ export default function StudentCodingResults() {
   const totalScore = results.participant.total_score;
   const totalMarks = results.submissions.reduce(
     (sum, s) => sum + (s.coding_problems?.marks || 0),
-    0
+    0,
   );
   const percentage =
     totalMarks > 0 ? ((totalScore / totalMarks) * 100).toFixed(1) : "0";
@@ -119,10 +124,10 @@ export default function StudentCodingResults() {
         <CardContent className="p-8">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             <div className="text-center">
-              <p className="text-sm text-muted-foreground mb-2">
-                Your Score
-              </p>
-              <p className={`text-5xl font-bold ${getPercentageColor(Number(percentage))}`}>
+              <p className="text-sm text-muted-foreground mb-2">Your Score</p>
+              <p
+                className={`text-5xl font-bold ${getPercentageColor(Number(percentage))}`}
+              >
                 {totalScore}
               </p>
               <p className="text-muted-foreground text-sm mt-2">
@@ -131,25 +136,23 @@ export default function StudentCodingResults() {
             </div>
 
             <div className="text-center border-l border-r">
-              <p className="text-sm text-muted-foreground mb-2">
-                Percentage
-              </p>
-              <p className={`text-5xl font-bold ${getPercentageColor(Number(percentage))}`}>
+              <p className="text-sm text-muted-foreground mb-2">Percentage</p>
+              <p
+                className={`text-5xl font-bold ${getPercentageColor(Number(percentage))}`}
+              >
                 {percentage}%
               </p>
               <p className="text-muted-foreground text-sm mt-2">
                 {Number(percentage) >= 80
                   ? "Excellent!"
                   : Number(percentage) >= 60
-                  ? "Good effort!"
-                  : "Keep practicing!"}
+                    ? "Good effort!"
+                    : "Keep practicing!"}
               </p>
             </div>
 
             <div className="text-center">
-              <p className="text-sm text-muted-foreground mb-2">
-                Status
-              </p>
+              <p className="text-sm text-muted-foreground mb-2">Status</p>
               <Badge
                 className="inline-block text-lg py-1 px-3"
                 variant={
@@ -162,9 +165,7 @@ export default function StudentCodingResults() {
               </Badge>
               <p className="text-muted-foreground text-sm mt-4">
                 Submitted on:{" "}
-                {new Date(
-                  results.participant.submission_time
-                ).toLocaleString()}
+                {new Date(results.participant.submission_time).toLocaleString()}
               </p>
             </div>
           </div>
@@ -195,15 +196,20 @@ export default function StudentCodingResults() {
                     <div className="flex items-start justify-between">
                       <div>
                         <h4 className="font-semibold">
-                          Problem {index + 1}: {submission.coding_problems?.title}
+                          Problem {index + 1}:{" "}
+                          {submission.coding_problems?.title}
                         </h4>
                         <p className="text-sm text-muted-foreground mt-1">
-                          Language: <span className="font-mono">{submission.language}</span>
+                          Language:{" "}
+                          <span className="font-mono">
+                            {submission.language}
+                          </span>
                         </p>
                       </div>
                       <div className="text-right">
                         <p className="text-2xl font-bold">
-                          {submission.score}/{submission.coding_problems?.marks || 0}
+                          {submission.score}/
+                          {submission.coding_problems?.marks || 0}
                         </p>
                         <p className="text-xs text-muted-foreground">
                           {submission.created_at &&
@@ -219,30 +225,26 @@ export default function StudentCodingResults() {
                           Test Case Results
                         </p>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                          {submission.test_case_results.map(
-                            (result, idx) => (
-                              <div
-                                key={idx}
-                                className="flex items-center gap-2 text-sm p-2 bg-muted rounded"
-                              >
-                                {result.passed ? (
-                                  <CheckCircle2 className="h-4 w-4 text-green-600" />
-                                ) : (
-                                  <XCircle className="h-4 w-4 text-red-600" />
-                                )}
-                                <span>
-                                  Test {idx + 1}:{" "}
-                                  <span
-                                    className={getTestResultColor(
-                                      result.status
-                                    )}
-                                  >
-                                    {getTestResultLabel(result.status)}
-                                  </span>
+                          {submission.test_case_results.map((result, idx) => (
+                            <div
+                              key={idx}
+                              className="flex items-center gap-2 text-sm p-2 bg-muted rounded"
+                            >
+                              {result.passed ? (
+                                <CheckCircle2 className="h-4 w-4 text-green-600" />
+                              ) : (
+                                <XCircle className="h-4 w-4 text-red-600" />
+                              )}
+                              <span>
+                                Test {idx + 1}:{" "}
+                                <span
+                                  className={getTestResultColor(result.status)}
+                                >
+                                  {getTestResultLabel(result.status)}
                                 </span>
-                              </div>
-                            )
-                          )}
+                              </span>
+                            </div>
+                          ))}
                         </div>
                       </div>
                     )}
@@ -264,11 +266,10 @@ export default function StudentCodingResults() {
                 <p className="font-semibold mb-4">Test Case Success Rate</p>
                 <div className="space-y-3">
                   {results.submissions.map((submission, index) => {
-                    const passed = submission.test_case_results?.filter(
-                      (r) => r.passed
-                    ).length || 0;
-                    const total =
-                      submission.test_case_results?.length || 0;
+                    const passed =
+                      submission.test_case_results?.filter((r) => r.passed)
+                        .length || 0;
+                    const total = submission.test_case_results?.length || 0;
                     const rate = total > 0 ? (passed / total) * 100 : 0;
 
                     return (
@@ -297,18 +298,18 @@ export default function StudentCodingResults() {
               <div>
                 <p className="font-semibold mb-4">Languages Used</p>
                 <div className="flex flex-wrap gap-2">
-                  {Array.from(new Set(results.submissions.map((s) => s.language))).map(
-                    (lang) => {
-                      const count = results.submissions.filter(
-                        (s) => s.language === lang
-                      ).length;
-                      return (
-                        <Badge key={lang} variant="secondary">
-                          {lang} ({count})
-                        </Badge>
-                      );
-                    }
-                  )}
+                  {Array.from(
+                    new Set(results.submissions.map((s) => s.language)),
+                  ).map((lang) => {
+                    const count = results.submissions.filter(
+                      (s) => s.language === lang,
+                    ).length;
+                    return (
+                      <Badge key={lang} variant="secondary">
+                        {lang} ({count})
+                      </Badge>
+                    );
+                  })}
                 </div>
               </div>
 

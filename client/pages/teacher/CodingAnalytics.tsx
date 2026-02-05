@@ -83,8 +83,18 @@ export default function CodingAnalytics() {
     try {
       setIsLoading(true);
       const [analyticsData, rankingsData, testDetails] = await Promise.all([
-        callAPI(`/api/coding-tests/${testId}/analytics`, "GET", undefined, userId),
-        callAPI(`/api/coding-tests/${testId}/rankings`, "GET", undefined, userId),
+        callAPI(
+          `/api/coding-tests/${testId}/analytics`,
+          "GET",
+          undefined,
+          userId,
+        ),
+        callAPI(
+          `/api/coding-tests/${testId}/rankings`,
+          "GET",
+          undefined,
+          userId,
+        ),
         callAPI(`/api/coding-tests/${testId}`, "GET", undefined, userId),
       ]);
 
@@ -109,7 +119,7 @@ export default function CodingAnalytics() {
           headers: {
             "x-user-id": userId || "",
           },
-        }
+        },
       );
 
       if (!response.ok) throw new Error("Export failed");
@@ -150,7 +160,7 @@ export default function CodingAnalytics() {
     ([name, value]) => ({
       name,
       value,
-    })
+    }),
   );
 
   const COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6"];
@@ -173,7 +183,11 @@ export default function CodingAnalytics() {
             <p className="text-muted-foreground">Test Analytics & Results</p>
           </div>
         </div>
-        <Button onClick={handleExportCSV} disabled={isExporting} className="gap-2">
+        <Button
+          onClick={handleExportCSV}
+          disabled={isExporting}
+          className="gap-2"
+        >
           {isExporting ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -274,7 +288,9 @@ export default function CodingAnalytics() {
                     {rankings.map((participant, index) => (
                       <TableRow key={participant.id}>
                         <TableCell>
-                          <span className="font-bold text-lg">#{index + 1}</span>
+                          <span className="font-bold text-lg">
+                            #{index + 1}
+                          </span>
                         </TableCell>
                         <TableCell className="font-semibold">
                           {participant.users.full_name}
@@ -402,10 +418,12 @@ export default function CodingAnalytics() {
                       <div className="flex gap-4 text-sm text-muted-foreground">
                         <span>Total Submissions: {stats.totalSubmissions}</span>
                         <span>Passed: {stats.passed}</span>
-                        <span>Failed: {stats.totalSubmissions - stats.passed}</span>
+                        <span>
+                          Failed: {stats.totalSubmissions - stats.passed}
+                        </span>
                       </div>
                     </div>
-                  )
+                  ),
                 )}
               </div>
             </CardContent>

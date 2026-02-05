@@ -77,7 +77,9 @@ export default function CodingProblemEditor({
     time_limit_ms: 2000,
     memory_limit_mb: 256,
   });
-  const [showNewTestCase, setShowNewTestCase] = useState<"public" | "hidden" | null>(null);
+  const [showNewTestCase, setShowNewTestCase] = useState<
+    "public" | "hidden" | null
+  >(null);
   const [deleteTestCase, setDeleteTestCase] = useState<TestCase | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -115,7 +117,7 @@ export default function CodingProblemEditor({
     if (current.includes(lang)) {
       setValue(
         "allowed_languages",
-        current.filter((l) => l !== lang)
+        current.filter((l) => l !== lang),
       );
     } else {
       setValue("allowed_languages", [...current, lang]);
@@ -319,7 +321,9 @@ export default function CodingProblemEditor({
               <TabsTrigger value="public">
                 Public Test Cases ({publicTestCases.length})
               </TabsTrigger>
-              <TabsTrigger value="hidden">Hidden Test Cases ({hiddenTestCases.length})</TabsTrigger>
+              <TabsTrigger value="hidden">
+                Hidden Test Cases ({hiddenTestCases.length})
+              </TabsTrigger>
             </TabsList>
 
             {/* PUBLIC TEST CASES */}
@@ -417,7 +421,9 @@ export default function CodingProblemEditor({
                     <Card key={`pub-${index}`}>
                       <CardContent className="p-3 text-sm space-y-2">
                         <div className="flex justify-between items-start">
-                          <span className="font-semibold">Test {index + 1}</span>
+                          <span className="font-semibold">
+                            Test {index + 1}
+                          </span>
                           <Button
                             onClick={() => setDeleteTestCase(tc)}
                             variant="ghost"
@@ -428,13 +434,17 @@ export default function CodingProblemEditor({
                         </div>
                         <div className="grid grid-cols-2 gap-2 font-mono text-xs">
                           <div>
-                            <span className="text-muted-foreground">Input:</span>
+                            <span className="text-muted-foreground">
+                              Input:
+                            </span>
                             <pre className="bg-muted p-1 rounded mt-1 overflow-auto max-h-24">
                               {tc.input}
                             </pre>
                           </div>
                           <div>
-                            <span className="text-muted-foreground">Output:</span>
+                            <span className="text-muted-foreground">
+                              Output:
+                            </span>
                             <pre className="bg-muted p-1 rounded mt-1 overflow-auto max-h-24">
                               {tc.expected_output}
                             </pre>
@@ -542,7 +552,9 @@ export default function CodingProblemEditor({
                     <Card key={`hidden-${index}`}>
                       <CardContent className="p-3 text-sm space-y-2">
                         <div className="flex justify-between items-start">
-                          <span className="font-semibold">Hidden Test {index + 1}</span>
+                          <span className="font-semibold">
+                            Hidden Test {index + 1}
+                          </span>
                           <Button
                             onClick={() => setDeleteTestCase(tc)}
                             variant="ghost"
@@ -553,13 +565,17 @@ export default function CodingProblemEditor({
                         </div>
                         <div className="grid grid-cols-2 gap-2 font-mono text-xs">
                           <div>
-                            <span className="text-muted-foreground">Input:</span>
+                            <span className="text-muted-foreground">
+                              Input:
+                            </span>
                             <pre className="bg-muted p-1 rounded mt-1 overflow-auto max-h-24">
                               {tc.input}
                             </pre>
                           </div>
                           <div>
-                            <span className="text-muted-foreground">Output:</span>
+                            <span className="text-muted-foreground">
+                              Output:
+                            </span>
                             <pre className="bg-muted p-1 rounded mt-1 overflow-auto max-h-24">
                               {tc.expected_output}
                             </pre>
@@ -573,8 +589,9 @@ export default function CodingProblemEditor({
 
               <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 rounded-lg p-3">
                 <p className="text-xs text-blue-700 dark:text-blue-200">
-                  <strong>ℹ️ Hidden Test Cases:</strong> These are not shown to students
-                  during the exam. They are used for final evaluation and scoring.
+                  <strong>ℹ️ Hidden Test Cases:</strong> These are not shown to
+                  students during the exam. They are used for final evaluation
+                  and scoring.
                 </p>
               </div>
             </TabsContent>

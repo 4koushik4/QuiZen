@@ -22,15 +22,7 @@ interface TestResult {
   expectedOutput?: string;
   actualOutput?: string;
   error?: string;
-  status:
-    | "AC"
-    | "WA"
-    | "TLE"
-    | "MLE"
-    | "RE"
-    | "CE"
-    | "passed"
-    | "failed";
+  status: "AC" | "WA" | "TLE" | "MLE" | "RE" | "CE" | "passed" | "failed";
   timeTaken?: number;
   memoryUsed?: number;
   isHidden?: boolean;
@@ -73,9 +65,7 @@ export function InputOutputConsole({
       <Card>
         <CardContent className="p-8 text-center">
           <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-primary" />
-          <p className="text-sm text-muted-foreground">
-            Running your code...
-          </p>
+          <p className="text-sm text-muted-foreground">Running your code...</p>
         </CardContent>
       </Card>
     );
@@ -105,10 +95,7 @@ export function InputOutputConsole({
         <div className="flex items-center justify-between">
           <CardTitle className="text-lg">Test Results</CardTitle>
           <div className="flex items-center gap-3">
-            <Badge
-              variant="secondary"
-              className="bg-green-100 text-green-800"
-            >
+            <Badge variant="secondary" className="bg-green-100 text-green-800">
               Passed: {summary.passed}
             </Badge>
             <Badge variant="secondary" className="bg-red-100 text-red-800">
@@ -134,7 +121,10 @@ export function InputOutputConsole({
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="results" className="p-4 space-y-3 max-h-96 overflow-y-auto">
+          <TabsContent
+            value="results"
+            className="p-4 space-y-3 max-h-96 overflow-y-auto"
+          >
             {results.map((result, index) => (
               <div
                 key={`${result.testCaseId}-${index}`}
@@ -254,9 +244,7 @@ export function InputOutputConsole({
               <p className="text-sm">
                 <span className="font-semibold">Success Rate: </span>
                 {summary.total > 0
-                  ? (
-                      ((summary.passed / summary.total) * 100).toFixed(1) + "%"
-                    )
+                  ? ((summary.passed / summary.total) * 100).toFixed(1) + "%"
                   : "0%"}
               </p>
             </div>

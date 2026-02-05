@@ -93,7 +93,7 @@ export default function CreateCodingTest() {
         `/api/coding-tests/${testId}`,
         "GET",
         undefined,
-        userId
+        userId,
       );
       reset({
         title: test.title,
@@ -112,7 +112,7 @@ export default function CreateCodingTest() {
         `/api/coding-tests/${testId}/problems`,
         "GET",
         undefined,
-        userId
+        userId,
       );
       setProblems(problemsData || []);
     } catch (error: any) {
@@ -139,12 +139,7 @@ export default function CreateCodingTest() {
 
       if (testId) {
         // Update existing test
-        await callAPI(
-          `/api/coding-tests/${testId}`,
-          "PUT",
-          testData,
-          userId
-        );
+        await callAPI(`/api/coding-tests/${testId}`, "PUT", testData, userId);
         toast.success("Test updated successfully");
       } else {
         // Create new test
@@ -152,7 +147,7 @@ export default function CreateCodingTest() {
           "/api/coding-tests",
           "POST",
           testData,
-          userId
+          userId,
         );
         currentTestId = response.id;
         toast.success("Test created successfully");
@@ -174,7 +169,7 @@ export default function CreateCodingTest() {
                 `/api/coding-tests/${currentTestId}/problems`,
                 "POST",
                 cleanProblem,
-                userId
+                userId,
               );
             } catch (err) {
               console.error("Failed to save problem:", err);
@@ -215,14 +210,14 @@ export default function CreateCodingTest() {
           `/api/problems/${editingProblem.id}`,
           "PUT",
           cleanProblemData,
-          userId
+          userId,
         );
         setProblems(
           problems.map((p) =>
             p.id === editingProblem.id
               ? { ...cleanProblemData, id: p.id, test_id: p.test_id }
-              : p
-          )
+              : p,
+          ),
         );
         toast.success("Problem updated");
       } else if (testId) {
@@ -231,7 +226,7 @@ export default function CreateCodingTest() {
           `/api/coding-tests/${testId}/problems`,
           "POST",
           cleanProblemData,
-          userId
+          userId,
         );
 
         // Save test cases if any
@@ -247,7 +242,7 @@ export default function CreateCodingTest() {
                   time_limit_ms: tc.time_limit_ms || 2000,
                   memory_limit_mb: tc.memory_limit_mb || 256,
                 },
-                userId
+                userId,
               );
             } catch (err) {
               console.error("Failed to save public test case:", err);
@@ -265,7 +260,7 @@ export default function CreateCodingTest() {
                   time_limit_ms: tc.time_limit_ms || 2000,
                   memory_limit_mb: tc.memory_limit_mb || 256,
                 },
-                userId
+                userId,
               );
             } catch (err) {
               console.error("Failed to save hidden test case:", err);
@@ -303,7 +298,7 @@ export default function CreateCodingTest() {
         `/api/problems/${deleteProblem.id}`,
         "DELETE",
         undefined,
-        userId
+        userId,
       );
       setProblems(problems.filter((p) => p.id !== deleteProblem.id));
       setDeleteProblem(null);
@@ -350,7 +345,9 @@ export default function CreateCodingTest() {
       <Tabs defaultValue="settings" className="space-y-4">
         <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="settings">Test Settings</TabsTrigger>
-          <TabsTrigger value="problems">Problems ({problems.length})</TabsTrigger>
+          <TabsTrigger value="problems">
+            Problems ({problems.length})
+          </TabsTrigger>
         </TabsList>
 
         {/* Test Settings Tab */}
@@ -449,7 +446,10 @@ export default function CreateCodingTest() {
                       id="lock_after_start"
                       {...register("lock_after_start")}
                     />
-                    <Label htmlFor="lock_after_start" className="cursor-pointer">
+                    <Label
+                      htmlFor="lock_after_start"
+                      className="cursor-pointer"
+                    >
                       Lock test after start (students can't join after start)
                     </Label>
                   </div>
@@ -459,7 +459,10 @@ export default function CreateCodingTest() {
                       id="tab_switch_detection"
                       {...register("tab_switch_detection")}
                     />
-                    <Label htmlFor="tab_switch_detection" className="cursor-pointer">
+                    <Label
+                      htmlFor="tab_switch_detection"
+                      className="cursor-pointer"
+                    >
                       Enable tab switch detection
                     </Label>
                   </div>
@@ -469,7 +472,10 @@ export default function CreateCodingTest() {
                       id="copy_paste_restricted"
                       {...register("copy_paste_restricted")}
                     />
-                    <Label htmlFor="copy_paste_restricted" className="cursor-pointer">
+                    <Label
+                      htmlFor="copy_paste_restricted"
+                      className="cursor-pointer"
+                    >
                       Restrict copy-paste
                     </Label>
                   </div>

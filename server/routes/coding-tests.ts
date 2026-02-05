@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 
 const supabase = createClient(
   process.env.VITE_SUPABASE_URL || "",
-  process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY || ""
+  process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "",
 );
 
 // Generate unique join code
@@ -120,8 +120,7 @@ export const getCodingTest: RequestHandler = async (req, res) => {
         .eq("user_id", userId)
         .single();
 
-      if (!participant)
-        return res.status(403).json({ error: "Unauthorized" });
+      if (!participant) return res.status(403).json({ error: "Unauthorized" });
     }
 
     res.json(data);

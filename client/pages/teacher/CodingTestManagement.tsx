@@ -97,12 +97,12 @@ export default function CodingTestManagement() {
         `/api/coding-tests/${testId}/status`,
         "PATCH",
         { status: newStatus },
-        userId
+        userId,
       );
       setTests(
         tests.map((t) =>
-          t.id === testId ? { ...t, status: newStatus as any } : t
-        )
+          t.id === testId ? { ...t, status: newStatus as any } : t,
+        ),
       );
       toast.success(`Test status updated to ${newStatus}`);
     } catch (error: any) {
@@ -115,7 +115,12 @@ export default function CodingTestManagement() {
 
     try {
       setDeleting(deleteTest.id);
-      await callAPI(`/api/coding-tests/${deleteTest.id}`, "DELETE", undefined, userId);
+      await callAPI(
+        `/api/coding-tests/${deleteTest.id}`,
+        "DELETE",
+        undefined,
+        userId,
+      );
       setTests(tests.filter((t) => t.id !== deleteTest.id));
       setDeleteTest(null);
       toast.success("Test deleted successfully");
@@ -149,7 +154,10 @@ export default function CodingTestManagement() {
             Create and manage coding exams for your students
           </p>
         </div>
-        <Button onClick={() => navigate("/coding-tests/create")} className="gap-2">
+        <Button
+          onClick={() => navigate("/coding-tests/create")}
+          className="gap-2"
+        >
           <Plus className="h-4 w-4" />
           Create Test
         </Button>
@@ -248,7 +256,8 @@ export default function CodingTestManagement() {
                               Edit
                             </DropdownMenuItem>
 
-                            {test.status === "draft" || test.status === "scheduled" ? (
+                            {test.status === "draft" ||
+                            test.status === "scheduled" ? (
                               <DropdownMenuItem
                                 onClick={() =>
                                   handleStatusChange(test.id, "live")
@@ -297,7 +306,10 @@ export default function CodingTestManagement() {
       )}
 
       {/* Delete Confirmation Dialog */}
-      <AlertDialog open={deleteTest !== null} onOpenChange={() => setDeleteTest(null)}>
+      <AlertDialog
+        open={deleteTest !== null}
+        onOpenChange={() => setDeleteTest(null)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete Test?</AlertDialogTitle>

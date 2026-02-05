@@ -70,12 +70,10 @@ export function CodeEditor({
 
       const editor = window.ace.edit(editorRef.current, {
         mode: languageModeMap[language],
-        theme:
-          theme === "dark"
-            ? "ace/theme/monokai"
-            : "ace/theme/clouds",
+        theme: theme === "dark" ? "ace/theme/monokai" : "ace/theme/clouds",
         fontSize: 14,
-        fontFamily: '"Monaco", "Menlo", "Ubuntu Mono", "Courier New", monospace',
+        fontFamily:
+          '"Monaco", "Menlo", "Ubuntu Mono", "Courier New", monospace',
         showLineNumbers: true,
         showGutter: true,
         highlightActiveLine: true,
@@ -110,9 +108,7 @@ export function CodeEditor({
   useEffect(() => {
     if (aceEditorRef.current) {
       const themeName =
-        theme === "dark"
-          ? "ace/theme/monokai"
-          : "ace/theme/clouds";
+        theme === "dark" ? "ace/theme/monokai" : "ace/theme/clouds";
       aceEditorRef.current.setTheme(themeName);
     }
   }, [theme]);
@@ -149,7 +145,10 @@ export function CodeEditor({
       </div>
 
       {loading && (
-        <div className="flex items-center justify-center bg-muted rounded-md" style={{ height }}>
+        <div
+          className="flex items-center justify-center bg-muted rounded-md"
+          style={{ height }}
+        >
           <Loader2 className="h-8 w-8 animate-spin" />
         </div>
       )}

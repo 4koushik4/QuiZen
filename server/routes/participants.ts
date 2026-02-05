@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 
 const supabase = createClient(
   process.env.VITE_SUPABASE_URL || "",
-  process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY || ""
+  process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "",
 );
 
 // Student joins test by code
@@ -34,7 +34,9 @@ export const joinTest: RequestHandler = async (req, res) => {
       .single();
 
     if (existing)
-      return res.status(400).json({ error: "You have already joined this test" });
+      return res
+        .status(400)
+        .json({ error: "You have already joined this test" });
 
     // Check attempt limit
     const { data: previousAttempts } = await supabase
@@ -76,7 +78,9 @@ export const joinTest: RequestHandler = async (req, res) => {
     // Get test details for student
     const { data: testDetails } = await supabase
       .from("coding_tests")
-      .select("id, title, description, duration_minutes, total_marks, start_time, end_time")
+      .select(
+        "id, title, description, duration_minutes, total_marks, start_time, end_time",
+      )
       .eq("id", test.id)
       .single();
 
@@ -124,7 +128,7 @@ export const getParticipants: RequestHandler = async (req, res) => {
         status,
         total_score,
         users (full_name, email)
-      `
+      `,
       )
       .eq("test_id", testId)
       .order("total_score", { ascending: false });
@@ -158,10 +162,7 @@ export const getParticipantDetails: RequestHandler = async (req, res) => {
       .eq("id", participant.test_id)
       .single();
 
-    if (
-      participant.user_id !== userId &&
-      test.creator_id !== userId
-    ) {
+    if (participant.user_id !== userId && test.creator_id !== userId) {
       return res.status(403).json({ error: "Unauthorized" });
     }
 
@@ -177,7 +178,7 @@ export const getParticipantDetails: RequestHandler = async (req, res) => {
         score,
         created_at,
         coding_problems (title, marks)
-      `
+      `,
       )
       .eq("participant_id", participantId)
       .order("created_at", { ascending: false });

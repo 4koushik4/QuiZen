@@ -53,7 +53,7 @@ import {
 const getUserIdMiddleware = (
   req: express.Request,
   _res: express.Response,
-  next: express.NextFunction
+  next: express.NextFunction,
 ) => {
   // Extract from x-user-id header (set by frontend)
   const userIdFromHeader = req.headers["x-user-id"];

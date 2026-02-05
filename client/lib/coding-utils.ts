@@ -97,7 +97,7 @@ export const LANGUAGE_NAMES: Record<Language, string> = {
 export function calculateScore(
   passedTestCases: number,
   totalTestCases: number,
-  problemMarks: number
+  problemMarks: number,
 ): number {
   if (totalTestCases === 0) return 0;
   return (passedTestCases / totalTestCases) * problemMarks;
@@ -120,7 +120,7 @@ export function formatScore(score: number): string {
 
 // Get difficulty color
 export function getDifficultyColor(
-  difficulty: "easy" | "medium" | "hard"
+  difficulty: "easy" | "medium" | "hard",
 ): string {
   switch (difficulty) {
     case "easy":
@@ -205,8 +205,7 @@ export function getRemainingTime(endTime: string | Date): {
   remaining: number;
   isExpired: boolean;
 } {
-  const end =
-    typeof endTime === "string" ? new Date(endTime) : endTime;
+  const end = typeof endTime === "string" ? new Date(endTime) : endTime;
   const now = new Date();
   const remaining = Math.max(0, end.getTime() - now.getTime());
   return {
@@ -251,12 +250,12 @@ export function detectTabSwitch(): void {
     if (document.hidden) {
       // User switched away from tab
       window.dispatchEvent(
-        new CustomEvent("tabSwitch", { detail: { type: "blur" } })
+        new CustomEvent("tabSwitch", { detail: { type: "blur" } }),
       );
     } else {
       // User came back to tab
       window.dispatchEvent(
-        new CustomEvent("tabSwitch", { detail: { type: "focus" } })
+        new CustomEvent("tabSwitch", { detail: { type: "focus" } }),
       );
     }
   });
@@ -278,7 +277,7 @@ export async function callAPI(
   endpoint: string,
   method: "GET" | "POST" | "PUT" | "DELETE" | "PATCH" = "GET",
   data?: any,
-  userId?: string
+  userId?: string,
 ): Promise<any> {
   try {
     const options: RequestInit = {
@@ -359,7 +358,10 @@ export function getProblemOrder(index: number): string {
 }
 
 // Check if code contains common syntax errors
-export function checkForSyntaxHints(code: string, language: Language): string[] {
+export function checkForSyntaxHints(
+  code: string,
+  language: Language,
+): string[] {
   const hints: string[] = [];
 
   if (language === "python") {

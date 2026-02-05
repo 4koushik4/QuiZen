@@ -32,7 +32,9 @@ async function startDevServer() {
 
     const port = 5173;
     expressApp.listen(port, () => {
-      console.log(`\n✨ Development server running at http://localhost:${port}`);
+      console.log(
+        `\n✨ Development server running at http://localhost:${port}`,
+      );
       console.log(`   - Frontend: http://localhost:${port}`);
       console.log(`   - API: http://localhost:${port}/api\n`);
     });

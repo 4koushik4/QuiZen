@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 
 const supabase = createClient(
   process.env.VITE_SUPABASE_URL || "",
-  process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY || ""
+  process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "",
 );
 
 // Submit and execute code
@@ -32,9 +32,7 @@ export const submitCode: RequestHandler = async (req, res) => {
       .single();
 
     if (!participant)
-      return res
-        .status(403)
-        .json({ error: "Not enrolled in this test" });
+      return res.status(403).json({ error: "Not enrolled in this test" });
 
     // Get all test cases for execution
     const { data: publicTestCases } = await supabase
@@ -78,7 +76,7 @@ export const submitCode: RequestHandler = async (req, res) => {
     const executionResults = await executeTestCases(
       code,
       language as any,
-      testCases
+      testCases,
     );
 
     // Store results
@@ -154,7 +152,7 @@ export const submitCode: RequestHandler = async (req, res) => {
 async function executeTestCases(
   code: string,
   language: string,
-  testCases: any[]
+  testCases: any[],
 ) {
   const results = [];
 
@@ -227,10 +225,7 @@ export const getSubmission: RequestHandler = async (req, res) => {
       .eq("id", participant.test_id)
       .single();
 
-    if (
-      participant.user_id !== userId &&
-      test.creator_id !== userId
-    ) {
+    if (participant.user_id !== userId && test.creator_id !== userId) {
       return res.status(403).json({ error: "Unauthorized" });
     }
 
@@ -308,7 +303,7 @@ export const getTestSubmissions: RequestHandler = async (req, res) => {
         *,
         test_participants (user_id),
         coding_problems (title, marks)
-      `
+      `,
       )
       .in("participant_id", participantIds)
       .order("created_at", { ascending: false });
@@ -352,7 +347,7 @@ export const forceSubmitAll: RequestHandler = async (req, res) => {
       })
       .in(
         "id",
-        (participants || []).map((p) => p.id)
+        (participants || []).map((p) => p.id),
       );
 
     res.json({ success: true, submittedCount: participants?.length || 0 });

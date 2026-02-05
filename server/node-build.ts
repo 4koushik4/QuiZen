@@ -33,8 +33,8 @@ async function startServer() {
     // Vite dev server handles all frontend routes
     app.use((req, res) => {
       if (!req.path.startsWith("/api/")) {
-        return res.status(404).json({ 
-          error: "Use Vite dev server at http://localhost:5173 for frontend"
+        return res.status(404).json({
+          error: "Use Vite dev server at http://localhost:5173 for frontend",
         });
       }
       res.status(404).json({ error: "API endpoint not found" });
