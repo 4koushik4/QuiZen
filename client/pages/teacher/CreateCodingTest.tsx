@@ -184,19 +184,39 @@ export default function CreateCodingTest() {
     }
   };
 
-  const handleSaveProblem = async (problemData: Problem) => {
+  const handleSaveProblem = async (problemData: any) => {
     try {
+      // Extract test cases from problem data
+      const publicTestCases = problemData.public_test_cases || [];
+      const hiddenTestCases = problemData.hidden_test_cases || [];
+
+      // Create clean problem object for API (without test cases)
+      const cleanProblemData: Problem = {
+        title: problemData.title,
+        problem_statement: problemData.problem_statement,
+        input_format: problemData.input_format,
+        output_format: problemData.output_format,
+        constraints: problemData.constraints,
+        sample_input: problemData.sample_input,
+        sample_output: problemData.sample_output,
+        difficulty: problemData.difficulty,
+        marks: problemData.marks,
+        allowed_languages: problemData.allowed_languages,
+      };
+
       if (editingProblem && editingProblem.id) {
         // Update existing problem on server
         await callAPI(
           `/api/problems/${editingProblem.id}`,
           "PUT",
-          problemData,
+          cleanProblemData,
           userId
         );
         setProblems(
           problems.map((p) =>
-            p.id === editingProblem.id ? { ...problemData, id: p.id } : p
+            p.id === editingProblem.id
+              ? { ...cleanProblemData, id: p.id, test_id: p.test_id }
+              : p
           )
         );
         toast.success("Problem updated");
@@ -205,16 +225,56 @@ export default function CreateCodingTest() {
         const newProblem = await callAPI(
           `/api/coding-tests/${testId}/problems`,
           "POST",
-          problemData,
+          cleanProblemData,
           userId
         );
+
+        // Save test cases if any
+        if (publicTestCases.length > 0 || hiddenTestCases.length > 0) {
+          for (const tc of publicTestCases) {
+            try {
+              await callAPI(
+                `/api/problems/${newProblem.id}/public-test-cases`,
+                "POST",
+                {
+                  input: tc.input,
+                  expected_output: tc.expected_output,
+                  time_limit_ms: tc.time_limit_ms || 2000,
+                  memory_limit_mb: tc.memory_limit_mb || 256,
+                },
+                userId
+              );
+            } catch (err) {
+              console.error("Failed to save public test case:", err);
+            }
+          }
+
+          for (const tc of hiddenTestCases) {
+            try {
+              await callAPI(
+                `/api/problems/${newProblem.id}/hidden-test-cases`,
+                "POST",
+                {
+                  input: tc.input,
+                  expected_output: tc.expected_output,
+                  time_limit_ms: tc.time_limit_ms || 2000,
+                  memory_limit_mb: tc.memory_limit_mb || 256,
+                },
+                userId
+              );
+            } catch (err) {
+              console.error("Failed to save hidden test case:", err);
+            }
+          }
+        }
+
         setProblems([...problems, newProblem]);
-        toast.success("Problem added");
+        toast.success("Problem added with test cases");
       } else {
         // Test doesn't exist yet - store problem locally with a temporary ID
         const tempId = `temp_${Date.now()}`;
-        const newProblem = {
-          ...problemData,
+        const newProblem: Problem = {
+          ...cleanProblemData,
           id: tempId,
           test_id: undefined,
           problem_order: problems.length,
