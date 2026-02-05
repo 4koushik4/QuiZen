@@ -21,15 +21,8 @@ async function startServer() {
   app.use(express.static(distPath));
   console.log("Static file middleware added");
 
-  // Handle React Router - serve index.html for all non-API routes
-  app.get("*", (req, res) => {
-    // Don't serve index.html for API routes
-    if (req.path.startsWith("/api/") || req.path.startsWith("/health")) {
-      return res.status(404).json({ error: "API endpoint not found" });
-    }
-
-    res.sendFile(path.join(distPath, "index.html"));
-  });
+  // For development, skip the catch-all route handler
+  // (Vite dev server will handle all requests except /api)
 
   app.listen(port, () => {
     console.log(`🚀 Fusion Starter server running on port ${port}`);
