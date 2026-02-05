@@ -116,25 +116,40 @@ export default function CodingProblemEditor({
     }
   };
 
-  const addTestCase = () => {
+  const addTestCase = (type: "public" | "hidden") => {
     if (!newTestCase.input || !newTestCase.expected_output) {
       toast.error("Fill in all test case fields");
       return;
     }
-    setTestCases([...testCases, newTestCase]);
+
+    if (type === "public") {
+      setPublicTestCases([...publicTestCases, newTestCase]);
+    } else {
+      setHiddenTestCases([...hiddenTestCases, newTestCase]);
+    }
+
     setNewTestCase({
       input: "",
       expected_output: "",
       time_limit_ms: 2000,
       memory_limit_mb: 256,
     });
-    setShowNewTestCase(false);
+    setShowNewTestCase(null);
     toast.success("Test case added");
   };
 
   const deleteTC = () => {
     if (!deleteTestCase) return;
-    setTestCases(testCases.filter((tc) => tc !== deleteTestCase));
+
+    // Try to delete from public
+    const pubIndex = publicTestCases.indexOf(deleteTestCase);
+    if (pubIndex !== -1) {
+      setPublicTestCases(publicTestCases.filter((_, i) => i !== pubIndex));
+    } else {
+      // Delete from hidden
+      setHiddenTestCases(hiddenTestCases.filter((tc) => tc !== deleteTestCase));
+    }
+
     setDeleteTestCase(null);
     toast.success("Test case deleted");
   };
