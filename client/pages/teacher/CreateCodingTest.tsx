@@ -186,14 +186,8 @@ export default function CreateCodingTest() {
 
   const handleSaveProblem = async (problemData: Problem) => {
     try {
-      if (!testId && problems.length === 0) {
-        // Need to create test first
-        toast.error("Save test details first before adding problems");
-        return;
-      }
-
       if (editingProblem && editingProblem.id) {
-        // Update
+        // Update existing problem on server
         await callAPI(
           `/api/problems/${editingProblem.id}`,
           "PUT",
@@ -205,28 +199,33 @@ export default function CreateCodingTest() {
             p.id === editingProblem.id ? { ...problemData, id: p.id } : p
           )
         );
-      } else {
-        // Create
-        const testIdForNewProblem = testId;
-        if (!testIdForNewProblem) {
-          toast.error("Save test details first");
-          return;
-        }
-
+        toast.success("Problem updated");
+      } else if (testId) {
+        // Create new problem on server (test exists)
         const newProblem = await callAPI(
-          `/api/coding-tests/${testIdForNewProblem}/problems`,
+          `/api/coding-tests/${testId}/problems`,
           "POST",
           problemData,
           userId
         );
         setProblems([...problems, newProblem]);
+        toast.success("Problem added");
+      } else {
+        // Test doesn't exist yet - store problem locally with a temporary ID
+        const tempId = `temp_${Date.now()}`;
+        const newProblem = {
+          ...problemData,
+          id: tempId,
+          test_id: undefined,
+          problem_order: problems.length,
+        };
+        setProblems([...problems, newProblem]);
+        toast.success("Problem added (will be saved when test is created)");
       }
 
       setEditingProblem(null);
-      toast.success(
-        editingProblem ? "Problem updated" : "Problem added"
-      );
     } catch (error: any) {
+      console.error("Error saving problem:", error);
       toast.error(error.message || "Failed to save problem");
     }
   };
