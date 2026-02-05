@@ -69,14 +69,15 @@ export default function CodingProblemEditor({
   onSave,
   onCancel,
 }: CodingProblemEditorProps) {
-  const [testCases, setTestCases] = useState<TestCase[]>([]);
+  const [publicTestCases, setPublicTestCases] = useState<TestCase[]>([]);
+  const [hiddenTestCases, setHiddenTestCases] = useState<TestCase[]>([]);
   const [newTestCase, setNewTestCase] = useState<TestCase>({
     input: "",
     expected_output: "",
     time_limit_ms: 2000,
     memory_limit_mb: 256,
   });
-  const [showNewTestCase, setShowNewTestCase] = useState(false);
+  const [showNewTestCase, setShowNewTestCase] = useState<"public" | "hidden" | null>(null);
   const [deleteTestCase, setDeleteTestCase] = useState<TestCase | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
