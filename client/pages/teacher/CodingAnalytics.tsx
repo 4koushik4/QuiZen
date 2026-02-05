@@ -2,13 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -17,276 +11,407 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  ArrowLeft,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+} from "recharts";
+import {
+  Loader2,
   Download,
   Users,
-  Trophy,
-  Clock,
-  BarChart3,
-  Loader2,
-  CheckCircle2,
-  XCircle,
+  TrendingUp,
+  Code2,
+  ArrowLeft,
 } from "lucide-react";
 import { toast } from "sonner";
-import { CodingTest } from "@shared/api";
-import { supabase } from "@/lib/supabase";
+import { callAPI, getTestUserId, formatDateTime } from "@/lib/coding-utils";
+
+interface Participant {
+  id: string;
+  user_id: string;
+  total_score: number;
+  submission_time: string;
+  status: string;
+  rank?: number;
+  users: {
+    full_name: string;
+    email: string;
+  };
+}
+
+interface Analytics {
+  total_participants: number;
+  average_score: number;
+  highest_score: number;
+  lowest_score: number;
+  completion_rate: string;
+  language_usage: Record<string, number>;
+  problem_statistics: Record<string, any>;
+  total_marks: number;
+}
 
 export default function CodingAnalytics() {
-  const { id } = useParams();
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [test, setTest] = useState<CodingTest | null>(null);
-  const [submissions, setSubmissions] = useState<any[]>([]);
+  const { id: testId } = useParams<{ id: string }>();
   const [isLoading, setIsLoading] = useState(true);
+  const [isExporting, setIsExporting] = useState(false);
+  const [analytics, setAnalytics] = useState<Analytics | null>(null);
+  const [rankings, setRankings] = useState<Participant[]>([]);
+  const [testData, setTestData] = useState<any>(null);
+  const userId = getTestUserId();
 
   useEffect(() => {
-    if (!user || (user.role !== "teacher" && user.role !== "admin")) {
-      navigate("/dashboard");
+    if (!user || !testId) {
+      navigate("/coding-tests");
       return;
     }
-    fetchData();
-  }, [id, user]);
+    loadAnalytics();
+  }, [user, testId, navigate]);
 
-  const fetchData = async () => {
+  const loadAnalytics = async () => {
     try {
       setIsLoading(true);
+      const [analyticsData, rankingsData, testDetails] = await Promise.all([
+        callAPI(`/api/coding-tests/${testId}/analytics`, "GET", undefined, userId),
+        callAPI(`/api/coding-tests/${testId}/rankings`, "GET", undefined, userId),
+        callAPI(`/api/coding-tests/${testId}`, "GET", undefined, userId),
+      ]);
 
-      // Fetch test details
-      const { data: testData, error: testError } = await supabase
-        .from("coding_tests")
-        .select("*")
-        .eq("id", id)
-        .single();
-
-      if (testError) throw testError;
-      setTest(testData);
-
-      // Fetch submissions
-      const { data: subData, error: subError } = await supabase
-        .from("coding_submissions")
-        .select(
-          `
-          *,
-          user:user_id (name, email)
-        `,
-        )
-        .eq("test_id", id)
-        .order("total_score", { ascending: false });
-
-      if (subError) throw subError;
-      setSubmissions(subData || []);
+      setAnalytics(analyticsData);
+      setRankings(rankingsData);
+      setTestData(testDetails);
     } catch (error: any) {
-      toast.error("Failed to load analytics: " + error.message);
+      toast.error(error.message || "Failed to load analytics");
+      navigate("/coding-tests");
     } finally {
       setIsLoading(false);
     }
   };
 
-  const exportCSV = () => {
-    if (!submissions.length) return;
+  const handleExportCSV = async () => {
+    try {
+      setIsExporting(true);
+      const response = await fetch(
+        `/api/coding-tests/${testId}/export-csv?userId=${userId}`,
+        {
+          method: "GET",
+          headers: {
+            "x-user-id": userId || "",
+          },
+        }
+      );
 
-    const headers = [
-      "Rank",
-      "Name",
-      "Email",
-      "Score",
-      "Completion Status",
-      "Time Taken (mins)",
-      "Submitted At",
-    ];
-    const csvContent = [
-      headers.join(","),
-      ...submissions.map((s, idx) =>
-        [
-          idx + 1,
-          s.user.name,
-          s.user.email,
-          s.total_score,
-          s.status,
-          Math.round(s.time_taken / 60),
-          new Date(s.created_at).toLocaleString(),
-        ].join(","),
-      ),
-    ].join("\n");
+      if (!response.ok) throw new Error("Export failed");
 
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const link = document.createElement("a");
-    const url = URL.createObjectURL(blob);
-    link.setAttribute("href", url);
-    link.setAttribute("download", `analytics_${test?.title || "test"}.csv`);
-    link.style.visibility = "hidden";
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${testData?.title || "test"}_results.csv`;
+      a.click();
+      window.URL.revokeObjectURL(url);
+
+      toast.success("Results exported successfully");
+    } catch (error: any) {
+      toast.error(error.message || "Failed to export results");
+    } finally {
+      setIsExporting(false);
+    }
   };
 
-  if (isLoading) {
+  if (!user) {
     return (
-      <div className="flex justify-center py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div className="flex h-[calc(100vh-4rem)] items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin" />
       </div>
     );
   }
 
-  if (!test) return <div>Test not found</div>;
+  if (isLoading || !analytics) {
+    return (
+      <div className="flex h-[calc(100vh-4rem)] items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
 
-  const totalParticipants = submissions.length;
-  const avgScore = submissions.length
-    ? (
-        submissions.reduce((acc, s) => acc + s.total_score, 0) /
-        totalParticipants
-      ).toFixed(1)
-    : 0;
-  const completionRate = submissions.length
-    ? Math.round(
-        (submissions.filter((s) => s.status === "completed").length /
-          totalParticipants) *
-          100,
-      )
-    : 0;
+  const languageData = Object.entries(analytics.language_usage).map(
+    ([name, value]) => ({
+      name,
+      value,
+    })
+  );
+
+  const COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6"];
 
   return (
-    <div className="container py-8 max-w-6xl">
-      <div className="flex items-center gap-4 mb-8">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => navigate("/coding-tests")}
-        >
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <div className="flex-1">
-          <h1 className="text-3xl font-bold tracking-tight">
-            {test.title} - Analytics
-          </h1>
-          <p className="text-muted-foreground">
-            Performance and engagement metrics
-          </p>
+    <div className="container py-8">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-8">
+        <div className="flex items-center gap-4">
+          <Button
+            variant="ghost"
+            onClick={() => navigate("/coding-tests")}
+            className="gap-2"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back
+          </Button>
+          <div>
+            <h1 className="text-3xl font-bold">{testData?.title}</h1>
+            <p className="text-muted-foreground">Test Analytics & Results</p>
+          </div>
         </div>
-        <Button
-          onClick={exportCSV}
-          variant="outline"
-          disabled={submissions.length === 0}
-        >
-          <Download className="mr-2 h-4 w-4" /> Export CSV
+        <Button onClick={handleExportCSV} disabled={isExporting} className="gap-2">
+          {isExporting ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Exporting...
+            </>
+          ) : (
+            <>
+              <Download className="h-4 w-4" />
+              Export CSV
+            </>
+          )}
         </Button>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-4 mb-8">
+      {/* Stats Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Participants
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-semibold text-muted-foreground">
+              <Users className="h-4 w-4 inline mr-2" />
+              Total Participants
             </CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{totalParticipants}</div>
+            <p className="text-3xl font-bold">{analytics.total_participants}</p>
           </CardContent>
         </Card>
+
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-semibold text-muted-foreground">
               Average Score
             </CardTitle>
-            <Trophy className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
-              {avgScore} / {test.total_marks || test.totalMarks}
-            </div>
+            <p className="text-3xl font-bold">
+              {analytics.average_score.toFixed(1)}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              out of {analytics.total_marks}
+            </p>
           </CardContent>
         </Card>
+
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Completion Rate
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-semibold text-muted-foreground">
+              Highest Score
             </CardTitle>
-            <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{completionRate}%</div>
+            <p className="text-3xl font-bold">{analytics.highest_score}</p>
+            <p className="text-xs text-muted-foreground">
+              Completion Rate: {analytics.completion_rate}%
+            </p>
           </CardContent>
         </Card>
+
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Time Limit
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-semibold text-muted-foreground">
+              <Code2 className="h-4 w-4 inline mr-2" />
+              Low Score
             </CardTitle>
-            <Clock className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{test.duration} mins</div>
+            <p className="text-3xl font-bold">{analytics.lowest_score}</p>
           </CardContent>
         </Card>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Rank List</CardTitle>
-          <CardDescription>
-            Performance breakdown of all participants
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {submissions.length === 0 ? (
-            <div className="text-center py-12 text-muted-foreground">
-              No submissions yet.
-            </div>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-16 text-center">Rank</TableHead>
-                  <TableHead>Student</TableHead>
-                  <TableHead className="text-center">Score</TableHead>
-                  <TableHead className="text-center">Status</TableHead>
-                  <TableHead className="text-center">Time Taken</TableHead>
-                  <TableHead className="text-right">Submitted At</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {submissions.map((s, idx) => (
-                  <TableRow key={s.id}>
-                    <TableCell className="text-center font-bold">
-                      #{idx + 1}
-                    </TableCell>
-                    <TableCell>
-                      <div>
-                        <div className="font-medium">{s.user.name}</div>
-                        <div className="text-xs text-muted-foreground">
-                          {s.user.email}
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-center font-mono font-bold text-primary">
-                      {s.total_score}
-                    </TableCell>
-                    <TableCell className="text-center">
-                      {s.status === "completed" ? (
-                        <span className="inline-flex items-center gap-1 text-xs text-green-600 bg-green-50 px-2 py-1 rounded-full font-medium">
-                          <CheckCircle2 className="h-3 w-3" /> Completed
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-xs text-yellow-600 bg-yellow-50 px-2 py-1 rounded-full font-medium">
-                          <Clock className="h-3 w-3" /> In Progress
-                        </span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-center text-sm">
-                      {Math.floor(s.time_taken / 60)}m {s.time_taken % 60}s
-                    </TableCell>
-                    <TableCell className="text-right text-xs text-muted-foreground">
-                      {new Date(s.created_at).toLocaleString()}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+      <Tabs defaultValue="rankings" className="space-y-4">
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="rankings">Rankings</TabsTrigger>
+          <TabsTrigger value="charts">Charts</TabsTrigger>
+          <TabsTrigger value="problems">Problem Stats</TabsTrigger>
+        </TabsList>
+
+        {/* Rankings Tab */}
+        <TabsContent value="rankings">
+          <Card>
+            <CardHeader>
+              <CardTitle>Leaderboard</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-12">Rank</TableHead>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Email</TableHead>
+                      <TableHead className="text-right">Score</TableHead>
+                      <TableHead className="text-right">Submitted</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {rankings.map((participant, index) => (
+                      <TableRow key={participant.id}>
+                        <TableCell>
+                          <span className="font-bold text-lg">#{index + 1}</span>
+                        </TableCell>
+                        <TableCell className="font-semibold">
+                          {participant.users.full_name}
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">
+                          {participant.users.email}
+                        </TableCell>
+                        <TableCell className="text-right font-bold">
+                          {participant.total_score}/{analytics.total_marks}
+                        </TableCell>
+                        <TableCell className="text-right text-sm text-muted-foreground">
+                          {participant.submission_time
+                            ? formatDateTime(participant.submission_time)
+                            : "Not submitted"}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Charts Tab */}
+        <TabsContent value="charts" className="space-y-4">
+          {/* Score Distribution */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Score Distribution</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ResponsiveContainer width="100%" height={400}>
+                <BarChart
+                  data={rankings.map((p) => ({
+                    name: p.users.full_name.split(" ")[0],
+                    score: p.total_score,
+                  }))}
+                >
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis
+                    dataKey="name"
+                    angle={-45}
+                    textAnchor="end"
+                    height={80}
+                    tick={{ fontSize: 12 }}
+                  />
+                  <YAxis />
+                  <Tooltip />
+                  <Bar dataKey="score" fill="#3b82f6" />
+                </BarChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+
+          {/* Language Usage */}
+          {languageData.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Language Usage</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={300}>
+                  <PieChart>
+                    <Pie
+                      data={languageData}
+                      cx="50%"
+                      cy="50%"
+                      labelLine={false}
+                      label={({ name, value }) => `${name}: ${value}`}
+                      outerRadius={80}
+                      fill="#8884d8"
+                      dataKey="value"
+                    >
+                      {languageData.map((entry, index) => (
+                        <Cell
+                          key={`cell-${index}`}
+                          fill={COLORS[index % COLORS.length]}
+                        />
+                      ))}
+                    </Pie>
+                    <Tooltip />
+                  </PieChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
           )}
-        </CardContent>
-      </Card>
+        </TabsContent>
+
+        {/* Problem Stats Tab */}
+        <TabsContent value="problems">
+          <Card>
+            <CardHeader>
+              <CardTitle>Problem Statistics</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {Object.entries(analytics.problem_statistics).map(
+                  ([problemId, stats]: [string, any]) => (
+                    <div
+                      key={problemId}
+                      className="border rounded-lg p-4 space-y-3"
+                    >
+                      <div className="flex items-center justify-between">
+                        <h4 className="font-semibold">{stats.title}</h4>
+                        <span className="text-sm font-bold">
+                          {stats.passed}/{stats.totalSubmissions} passed
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-4">
+                        <div className="flex-1 bg-muted rounded-full h-2 overflow-hidden">
+                          <div
+                            className="bg-green-500 h-full"
+                            style={{
+                              width: `${stats.successRate}%`,
+                            }}
+                          />
+                        </div>
+                        <span className="text-sm font-semibold min-w-fit">
+                          {stats.successRate.toFixed(1)}%
+                        </span>
+                      </div>
+
+                      <div className="flex gap-4 text-sm text-muted-foreground">
+                        <span>Total Submissions: {stats.totalSubmissions}</span>
+                        <span>Passed: {stats.passed}</span>
+                        <span>Failed: {stats.totalSubmissions - stats.passed}</span>
+                      </div>
+                    </div>
+                  )
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
