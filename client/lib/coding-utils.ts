@@ -273,38 +273,73 @@ export function detectCopyPaste(): void {
   });
 }
 
-// Mock API call (for development)
+// API call function with proper error handling
 export async function callAPI(
   endpoint: string,
   method: "GET" | "POST" | "PUT" | "DELETE" | "PATCH" = "GET",
   data?: any,
   userId?: string
 ): Promise<any> {
-  const options: RequestInit = {
-    method,
-    headers: {
-      "Content-Type": "application/json",
-      ...(userId && { "x-user-id": userId }),
-    },
-  };
+  try {
+    const options: RequestInit = {
+      method,
+      headers: {
+        "Content-Type": "application/json",
+        ...(userId && { "x-user-id": userId }),
+      },
+    };
 
-  if (data) {
-    options.body = JSON.stringify(data);
-  }
+    if (data) {
+      options.body = JSON.stringify(data);
+    }
 
-  // Add userId from query params for testing
-  const url = new URL(endpoint, window.location.origin);
-  const storedUserId = localStorage.getItem("test-user-id");
-  if (storedUserId && !url.searchParams.has("userId")) {
-    url.searchParams.set("userId", storedUserId);
-  }
+    // Add userId from query params for testing
+    const url = new URL(endpoint, window.location.origin);
+    const storedUserId = localStorage.getItem("test-user-id");
+    if (storedUserId && !url.searchParams.has("userId")) {
+      url.searchParams.set("userId", storedUserId);
+    }
 
-  const response = await fetch(url.toString(), options);
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.error || "API Error");
+    const response = await fetch(url.toString(), options);
+
+    // Handle non-OK responses
+    if (!response.ok) {
+      const contentType = response.headers.get("content-type");
+      let errorMessage = `API Error: ${response.status} ${response.statusText}`;
+
+      try {
+        if (contentType && contentType.includes("application/json")) {
+          const error = await response.json();
+          errorMessage = error.error || error.message || errorMessage;
+        } else {
+          const text = await response.text();
+          // If it's HTML, extract a meaningful message
+          if (text.includes("<")) {
+            errorMessage = `Server Error: ${response.status}. Check server logs.`;
+          } else {
+            errorMessage = text || errorMessage;
+          }
+        }
+      } catch (parseError) {
+        // Failed to parse error response, use default message
+      }
+
+      throw new Error(errorMessage);
+    }
+
+    // Parse successful response
+    const contentType = response.headers.get("content-type");
+    if (contentType && contentType.includes("application/json")) {
+      return await response.json();
+    } else {
+      return await response.text();
+    }
+  } catch (error: any) {
+    if (error instanceof SyntaxError) {
+      throw new Error("Invalid server response. Please check your API.");
+    }
+    throw error;
   }
-  return response.json();
 }
 
 // Store user ID for testing (in real app, use Supabase auth)
