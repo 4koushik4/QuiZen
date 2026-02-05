@@ -47,6 +47,7 @@ interface TestCase {
   time_limit_ms?: number;
   memory_limit_mb?: number;
   isHidden?: boolean;
+  isPublic?: boolean;
 }
 
 interface CodingProblemEditorProps {
