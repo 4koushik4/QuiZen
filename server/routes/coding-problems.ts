@@ -469,7 +469,7 @@ export const deleteTestCase: RequestHandler = async (req, res) => {
     if (!test || test.creator_id !== user.id)
       return res.status(403).json({ error: "Unauthorized" });
 
-    const { error } = await supabase.from(table).delete().eq("id", testCaseId);
+    const { error } = await supabaseAdmin.from(table).delete().eq("id", testCaseId);
 
     if (error) return res.status(400).json({ error: error.message });
     res.json({ success: true });
