@@ -39,7 +39,7 @@ export default function StudentJoinCodingTest() {
   const [isLoading, setIsLoading] = useState(false);
   const [testInfo, setTestInfo] = useState<TestInfo | null>(null);
   const [confirmJoin, setConfirmJoin] = useState(false);
-  const userId = getTestUserId();
+  const userId = user?.id || "";
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
