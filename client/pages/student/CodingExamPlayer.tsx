@@ -204,7 +204,6 @@ export default function CodingExamPlayer() {
               code: codes[problem.id],
               language: languages[problem.id],
             },
-            userId,
           );
         }
       }
