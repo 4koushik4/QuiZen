@@ -135,7 +135,7 @@ export default function CreateCodingTest() {
 
       if (testId) {
         // Update existing test
-        await callAPI(`/api/coding-tests/${testId}`, "PUT", testData, userId);
+        await callAPI(`/api/coding-tests/${testId}`, "PUT", testData);
         toast.success("Test updated successfully");
       } else {
         // Create new test
@@ -143,7 +143,6 @@ export default function CreateCodingTest() {
           "/api/coding-tests",
           "POST",
           testData,
-          userId,
         );
         currentTestId = response.id;
         toast.success("Test created successfully");
@@ -165,7 +164,6 @@ export default function CreateCodingTest() {
                 `/api/coding-tests/${currentTestId}/problems`,
                 "POST",
                 cleanProblem,
-                userId,
               );
             } catch (err) {
               console.error("Failed to save problem:", err);
