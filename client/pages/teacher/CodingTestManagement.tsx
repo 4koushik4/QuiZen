@@ -46,6 +46,7 @@ import {
   Copy,
   Edit,
   Eye,
+  ArrowLeft,
 } from "lucide-react";
 import { toast } from "sonner";
 
