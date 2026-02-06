@@ -69,7 +69,7 @@ export default function CodingAnalytics() {
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
   const [rankings, setRankings] = useState<Participant[]>([]);
   const [testData, setTestData] = useState<any>(null);
-  const userId = getTestUserId();
+  const userId = user?.id || "";
 
   useEffect(() => {
     if (!user || !testId) {
