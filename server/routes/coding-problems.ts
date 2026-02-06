@@ -232,7 +232,7 @@ export const updateProblem: RequestHandler = async (req, res) => {
         .json({ error: "Cannot edit problem after test has started" });
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
       .from("coding_problems")
       .update(req.body)
       .eq("id", problemId)
