@@ -115,7 +115,8 @@ export const getProblems: RequestHandler = async (req, res) => {
   try {
     const { testId } = req.params;
 
-    const { data, error } = await supabase
+    // Use admin client for reading (no auth required, problems are public within a test)
+    const { data, error } = await supabaseAdmin
       .from("coding_problems")
       .select("*")
       .eq("test_id", testId)
