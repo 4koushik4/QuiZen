@@ -20,7 +20,6 @@ import {
   isValidJoinCode,
   formatJoinCode,
   callAPI,
-  getTestUserId,
 } from "@/lib/coding-utils";
 
 interface TestInfo {
