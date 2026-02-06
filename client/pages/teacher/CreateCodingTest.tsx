@@ -204,7 +204,6 @@ export default function CreateCodingTest() {
           `/api/problems/${editingProblem.id}`,
           "PUT",
           cleanProblemData,
-          userId,
         );
         setProblems(
           problems.map((p) =>
@@ -220,7 +219,6 @@ export default function CreateCodingTest() {
           `/api/coding-tests/${testId}/problems`,
           "POST",
           cleanProblemData,
-          userId,
         );
 
         // Save test cases if any
@@ -236,7 +234,6 @@ export default function CreateCodingTest() {
                   time_limit_ms: tc.time_limit_ms || 2000,
                   memory_limit_mb: tc.memory_limit_mb || 256,
                 },
-                userId,
               );
             } catch (err) {
               console.error("Failed to save public test case:", err);
@@ -254,7 +251,6 @@ export default function CreateCodingTest() {
                   time_limit_ms: tc.time_limit_ms || 2000,
                   memory_limit_mb: tc.memory_limit_mb || 256,
                 },
-                userId,
               );
             } catch (err) {
               console.error("Failed to save hidden test case:", err);
