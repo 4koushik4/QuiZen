@@ -178,11 +178,13 @@ export const getCodingTest: RequestHandler = async (req, res) => {
 };
 
 // Get test by join code (for students)
+// This endpoint allows unauthenticated access since students need to see test details before joining
 export const getCodingTestByCode: RequestHandler = async (req, res) => {
   try {
     const { joinCode } = req.params;
 
-    const { data, error } = await supabase
+    // Use admin client for public test lookup (no auth required for join code)
+    const { data, error } = await supabaseAdmin
       .from("coding_tests")
       .select("id, title, description, status, duration_minutes, total_marks")
       .eq("join_code", joinCode.toUpperCase())
