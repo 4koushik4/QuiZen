@@ -82,7 +82,7 @@ export default function CodingTestManagement() {
   const fetchTests = async () => {
     try {
       setLoading(true);
-      const data = await callAPI("/api/coding-tests", "GET", undefined, userId);
+      const data = await callAPI("/api/coding-tests", "GET");
       setTests(data || []);
     } catch (error: any) {
       toast.error(error.message || "Failed to load tests");
