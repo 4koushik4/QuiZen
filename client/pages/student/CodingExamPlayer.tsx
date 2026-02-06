@@ -174,7 +174,6 @@ export default function CodingExamPlayer() {
           code: codes[currentProblem.id],
           language: languages[currentProblem.id],
         },
-        userId,
       );
 
       setTestResults({
