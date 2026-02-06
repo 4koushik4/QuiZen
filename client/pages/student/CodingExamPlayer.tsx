@@ -76,16 +76,15 @@ export default function CodingExamPlayer() {
     Record<string, SubmissionResult>
   >({});
   const [showSubmitAll, setShowSubmitAll] = useState(false);
-  const userId = user?.id || "";
   const autoSaveRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
-    if (!user || !joinCode || !userId) {
+    if (!user || !joinCode) {
       navigate("/join-coding-test");
       return;
     }
     loadTest();
-  }, [user, joinCode, userId, navigate]);
+  }, [user, joinCode, navigate]);
 
   // Auto-save functionality
   useEffect(() => {
