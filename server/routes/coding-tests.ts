@@ -234,25 +234,34 @@ export const updateTestStatus: RequestHandler = async (req, res) => {
   try {
     const { testId } = req.params;
     const { status } = req.body;
-    const userId = req.headers["x-user-id"] as string;
+    const supabase = getAuthenticatedClient(req);
+    if (!supabase) {
+      return res.status(401).json({ error: "Unauthorized - no auth token" });
+    }
 
-    // Verify ownership
-    const { data: test } = await supabase
-      .from("coding_tests")
-      .select("creator_id")
-      .eq("id", testId)
-      .single();
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return res.status(401).json({ error: "Unauthorized - invalid token" });
+    }
 
-    if (!test || test.creator_id !== userId)
-      return res.status(403).json({ error: "Unauthorized" });
-
+    // RLS policy will ensure user can only update their own tests
     const { data, error } = await supabase
       .from("coding_tests")
       .update({ status, updated_at: new Date().toISOString() })
       .eq("id", testId)
       .select();
 
-    if (error) return res.status(400).json({ error: error.message });
+    if (error) {
+      if (error.message.includes("permission denied")) {
+        return res.status(403).json({ error: "You can only update your own tests" });
+      }
+      return res.status(400).json({ error: error.message });
+    }
+
+    if (!data || data.length === 0) {
+      return res.status(404).json({ error: "Test not found" });
+    }
+
     res.json(data[0]);
   } catch (error: any) {
     res.status(500).json({ error: error.message });
