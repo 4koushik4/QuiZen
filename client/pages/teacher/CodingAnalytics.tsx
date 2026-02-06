@@ -69,7 +69,6 @@ export default function CodingAnalytics() {
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
   const [rankings, setRankings] = useState<Participant[]>([]);
   const [testData, setTestData] = useState<any>(null);
-  const userId = user?.id || "";
 
   useEffect(() => {
     if (!user || !testId) {
@@ -86,16 +85,12 @@ export default function CodingAnalytics() {
         callAPI(
           `/api/coding-tests/${testId}/analytics`,
           "GET",
-          undefined,
-          userId,
         ),
         callAPI(
           `/api/coding-tests/${testId}/rankings`,
           "GET",
-          undefined,
-          userId,
         ),
-        callAPI(`/api/coding-tests/${testId}`, "GET", undefined, userId),
+        callAPI(`/api/coding-tests/${testId}`, "GET"),
       ]);
 
       setAnalytics(analyticsData);
