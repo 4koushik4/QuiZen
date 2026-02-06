@@ -149,11 +149,21 @@ export default function CodingTestManagement() {
     <div className="container py-8">
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="text-4xl font-bold tracking-tight">Coding Tests</h1>
-          <p className="text-muted-foreground mt-2">
-            Create and manage coding exams for your students
-          </p>
+        <div className="flex items-center gap-4">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate("/dashboard")}
+            className="h-10 w-10 p-0"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+          <div>
+            <h1 className="text-4xl font-bold tracking-tight">Coding Tests</h1>
+            <p className="text-muted-foreground mt-2">
+              Create and manage coding exams for your students
+            </p>
+          </div>
         </div>
         <Button
           onClick={() => navigate("/coding-tests/create")}
