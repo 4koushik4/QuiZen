@@ -60,7 +60,7 @@ export default function CreateCodingTest() {
   const [problems, setProblems] = useState<Problem[]>([]);
   const [editingProblem, setEditingProblem] = useState<Problem | null>(null);
   const [deleteProblem, setDeleteProblem] = useState<Problem | null>(null);
-  const userId = getTestUserId();
+  const userId = user?.id || "";
 
   const {
     register,
