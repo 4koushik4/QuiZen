@@ -1,10 +1,29 @@
 import { RequestHandler } from "express";
 import { createClient } from "@supabase/supabase-js";
 
-const supabase = createClient(
+// Service role client for admin operations (no auth)
+const supabaseAdmin = createClient(
   process.env.VITE_SUPABASE_URL || "",
-  process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "",
+  process.env.SUPABASE_SERVICE_KEY || "",
 );
+
+// Get authenticated client from request headers
+function getAuthenticatedClient(req: any) {
+  const token = req.headers.authorization?.replace("Bearer ", "");
+  if (!token) return null;
+
+  return createClient(
+    process.env.VITE_SUPABASE_URL || "",
+    process.env.VITE_SUPABASE_ANON_KEY || "",
+    {
+      global: {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      },
+    },
+  );
+}
 
 // Generate unique join code
 function generateJoinCode(): string {
@@ -19,8 +38,18 @@ function generateJoinCode(): string {
 // Create coding test
 export const createCodingTest: RequestHandler = async (req, res) => {
   try {
-    const userId = req.headers["x-user-id"] as string;
-    if (!userId) return res.status(401).json({ error: "Unauthorized" });
+    // Get authenticated user from Supabase session
+    const supabase = getAuthenticatedClient(req);
+    if (!supabase) {
+      return res.status(401).json({ error: "Unauthorized - no auth token" });
+    }
+
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return res.status(401).json({ error: "Unauthorized - invalid token" });
+    }
+
+    const userId = user.id; // This is the UUID from Supabase auth
 
     const {
       title,
@@ -35,11 +64,16 @@ export const createCodingTest: RequestHandler = async (req, res) => {
       lock_after_start,
     } = req.body;
 
+    // Validate required fields
+    if (!title || !duration_minutes || !start_time || !end_time) {
+      return res.status(400).json({ error: "Missing required fields" });
+    }
+
     // Generate unique join code
     let joinCode = generateJoinCode();
     let attempts = 0;
     while (attempts < 5) {
-      const { data: existing } = await supabase
+      const { data: existing } = await supabaseAdmin
         .from("coding_tests")
         .select("id")
         .eq("join_code", joinCode)
@@ -49,18 +83,19 @@ export const createCodingTest: RequestHandler = async (req, res) => {
       attempts++;
     }
 
+    // Use authenticated client with RLS
     const { data, error } = await supabase
       .from("coding_tests")
       .insert([
         {
           title,
           description,
-          creator_id: userId,
-          duration_minutes,
-          total_marks,
+          creator_id: userId, // Use auth UUID
+          duration_minutes: parseInt(duration_minutes),
+          total_marks: parseInt(total_marks) || 0,
           start_time,
           end_time,
-          attempt_limit: attempt_limit || 1,
+          attempt_limit: parseInt(attempt_limit) || 1,
           join_code: joinCode,
           status: "draft",
           copy_paste_restricted: copy_paste_restricted || false,
