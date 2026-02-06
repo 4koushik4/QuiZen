@@ -81,10 +81,10 @@ export default function CreateCodingTest() {
 
   // Load test if editing
   useEffect(() => {
-    if (testId && userId) {
+    if (testId && user) {
       loadTest();
     }
-  }, [testId, userId]);
+  }, [testId, user]);
 
   const loadTest = async () => {
     try {
@@ -92,8 +92,6 @@ export default function CreateCodingTest() {
       const test = await callAPI(
         `/api/coding-tests/${testId}`,
         "GET",
-        undefined,
-        userId,
       );
       reset({
         title: test.title,
@@ -111,8 +109,6 @@ export default function CreateCodingTest() {
       const problemsData = await callAPI(
         `/api/coding-tests/${testId}/problems`,
         "GET",
-        undefined,
-        userId,
       );
       setProblems(problemsData || []);
     } catch (error: any) {
