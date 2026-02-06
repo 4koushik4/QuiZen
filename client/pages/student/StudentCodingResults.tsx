@@ -17,7 +17,6 @@ import { Loader2, ArrowLeft, CheckCircle2, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import {
   callAPI,
-  getTestUserId,
   getTestResultLabel,
   getTestResultColor,
 } from "@/lib/coding-utils";
