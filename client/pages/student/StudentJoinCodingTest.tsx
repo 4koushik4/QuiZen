@@ -16,11 +16,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Loader2, LogIn, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
-import {
-  isValidJoinCode,
-  formatJoinCode,
-  callAPI,
-} from "@/lib/coding-utils";
+import { isValidJoinCode, formatJoinCode, callAPI } from "@/lib/coding-utils";
 
 interface TestInfo {
   id: string;

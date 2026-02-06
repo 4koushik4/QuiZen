@@ -92,11 +92,9 @@ export default function CodingTestManagement() {
 
   const handleStatusChange = async (testId: string, newStatus: string) => {
     try {
-      await callAPI(
-        `/api/coding-tests/${testId}/status`,
-        "PATCH",
-        { status: newStatus },
-      );
+      await callAPI(`/api/coding-tests/${testId}/status`, "PATCH", {
+        status: newStatus,
+      });
       setTests(
         tests.map((t) =>
           t.id === testId ? { ...t, status: newStatus as any } : t,
@@ -113,10 +111,7 @@ export default function CodingTestManagement() {
 
     try {
       setDeleting(deleteTest.id);
-      await callAPI(
-        `/api/coding-tests/${deleteTest.id}`,
-        "DELETE",
-      );
+      await callAPI(`/api/coding-tests/${deleteTest.id}`, "DELETE");
       setTests(tests.filter((t) => t.id !== deleteTest.id));
       setDeleteTest(null);
       toast.success("Test deleted successfully");

@@ -44,7 +44,10 @@ export const createCodingTest: RequestHandler = async (req, res) => {
       return res.status(401).json({ error: "Unauthorized - no auth token" });
     }
 
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
     if (authError || !user) {
       return res.status(401).json({ error: "Unauthorized - invalid token" });
     }
@@ -120,7 +123,10 @@ export const getCodingTests: RequestHandler = async (req, res) => {
       return res.status(401).json({ error: "Unauthorized - no auth token" });
     }
 
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
     if (authError || !user) {
       return res.status(401).json({ error: "Unauthorized - invalid token" });
     }
@@ -147,7 +153,10 @@ export const getCodingTest: RequestHandler = async (req, res) => {
       return res.status(401).json({ error: "Unauthorized - no auth token" });
     }
 
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
     if (authError || !user) {
       return res.status(401).json({ error: "Unauthorized - invalid token" });
     }
@@ -200,7 +209,10 @@ export const updateCodingTest: RequestHandler = async (req, res) => {
       return res.status(401).json({ error: "Unauthorized - no auth token" });
     }
 
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
     if (authError || !user) {
       return res.status(401).json({ error: "Unauthorized - invalid token" });
     }
@@ -214,7 +226,9 @@ export const updateCodingTest: RequestHandler = async (req, res) => {
 
     if (error) {
       if (error.message.includes("permission denied")) {
-        return res.status(403).json({ error: "You can only update your own tests" });
+        return res
+          .status(403)
+          .json({ error: "You can only update your own tests" });
       }
       return res.status(400).json({ error: error.message });
     }
@@ -239,7 +253,10 @@ export const updateTestStatus: RequestHandler = async (req, res) => {
       return res.status(401).json({ error: "Unauthorized - no auth token" });
     }
 
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
     if (authError || !user) {
       return res.status(401).json({ error: "Unauthorized - invalid token" });
     }
@@ -253,7 +270,9 @@ export const updateTestStatus: RequestHandler = async (req, res) => {
 
     if (error) {
       if (error.message.includes("permission denied")) {
-        return res.status(403).json({ error: "You can only update your own tests" });
+        return res
+          .status(403)
+          .json({ error: "You can only update your own tests" });
       }
       return res.status(400).json({ error: error.message });
     }
@@ -277,7 +296,10 @@ export const deleteCodingTest: RequestHandler = async (req, res) => {
       return res.status(401).json({ error: "Unauthorized - no auth token" });
     }
 
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
     if (authError || !user) {
       return res.status(401).json({ error: "Unauthorized - invalid token" });
     }
@@ -290,7 +312,9 @@ export const deleteCodingTest: RequestHandler = async (req, res) => {
 
     if (error) {
       if (error.message.includes("permission denied")) {
-        return res.status(403).json({ error: "You can only delete your own tests" });
+        return res
+          .status(403)
+          .json({ error: "You can only delete your own tests" });
       }
       return res.status(400).json({ error: error.message });
     }

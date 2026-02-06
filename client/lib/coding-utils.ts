@@ -283,7 +283,9 @@ export async function callAPI(
     const { supabase } = await import("@/lib/supabase");
 
     // Get current session
-    const { data: { session } } = await supabase.auth.getSession();
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
 
     const headers: HeadersInit = {
       "Content-Type": "application/json",

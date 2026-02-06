@@ -88,10 +88,7 @@ export default function CreateCodingTest() {
   const loadTest = async () => {
     try {
       setIsLoading(true);
-      const test = await callAPI(
-        `/api/coding-tests/${testId}`,
-        "GET",
-      );
+      const test = await callAPI(`/api/coding-tests/${testId}`, "GET");
       reset({
         title: test.title,
         description: test.description || "",
@@ -138,11 +135,7 @@ export default function CreateCodingTest() {
         toast.success("Test updated successfully");
       } else {
         // Create new test
-        const response = await callAPI(
-          "/api/coding-tests",
-          "POST",
-          testData,
-        );
+        const response = await callAPI("/api/coding-tests", "POST", testData);
         currentTestId = response.id;
         toast.success("Test created successfully");
         navigate(`/coding-tests/${response.id}/edit`);
@@ -283,10 +276,7 @@ export default function CreateCodingTest() {
     if (!deleteProblem || !deleteProblem.id) return;
 
     try {
-      await callAPI(
-        `/api/problems/${deleteProblem.id}`,
-        "DELETE",
-      );
+      await callAPI(`/api/problems/${deleteProblem.id}`, "DELETE");
       setProblems(problems.filter((p) => p.id !== deleteProblem.id));
       setDeleteProblem(null);
       toast.success("Problem deleted");
