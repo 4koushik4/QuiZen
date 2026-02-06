@@ -34,7 +34,6 @@ export default function StudentJoinCodingTest() {
   const [isLoading, setIsLoading] = useState(false);
   const [testInfo, setTestInfo] = useState<TestInfo | null>(null);
   const [confirmJoin, setConfirmJoin] = useState(false);
-  const userId = user?.id || "";
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -59,8 +58,6 @@ export default function StudentJoinCodingTest() {
       const test = await callAPI(
         `/api/coding-tests/code/${formatJoinCode(joinCode)}`,
         "GET",
-        undefined,
-        userId,
       );
       setTestInfo(test);
       setConfirmJoin(true);
@@ -79,7 +76,6 @@ export default function StudentJoinCodingTest() {
         "/api/join-coding-test",
         "POST",
         { joinCode: formatJoinCode(joinCode) },
-        userId,
       );
 
       toast.success("Successfully joined the test!");
