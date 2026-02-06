@@ -295,22 +295,34 @@ export const deleteProblem: RequestHandler = async (req, res) => {
 export const createPublicTestCase: RequestHandler = async (req, res) => {
   try {
     const { problemId } = req.params;
-    const userId = req.headers["x-user-id"] as string;
+
+    const supabase = getAuthenticatedClient(req);
+    if (!supabase) {
+      return res.status(401).json({ error: "Unauthorized - no auth token" });
+    }
+
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return res.status(401).json({ error: "Unauthorized - invalid token" });
+    }
 
     // Verify ownership
-    const { data: problem } = await supabase
+    const { data: problem } = await supabaseAdmin
       .from("coding_problems")
       .select("test_id")
       .eq("id", problemId)
       .single();
 
-    const { data: test } = await supabase
+    const { data: test } = await supabaseAdmin
       .from("coding_tests")
       .select("creator_id")
       .eq("id", problem.test_id)
       .single();
 
-    if (!test || test.creator_id !== userId)
+    if (!test || test.creator_id !== user.id)
       return res.status(403).json({ error: "Unauthorized" });
 
     const { input, expected_output, time_limit_ms, memory_limit_mb } = req.body;
