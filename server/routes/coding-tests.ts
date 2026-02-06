@@ -115,13 +115,20 @@ export const createCodingTest: RequestHandler = async (req, res) => {
 // Get user's coding tests
 export const getCodingTests: RequestHandler = async (req, res) => {
   try {
-    const userId = req.headers["x-user-id"] as string;
-    if (!userId) return res.status(401).json({ error: "Unauthorized" });
+    const supabase = getAuthenticatedClient(req);
+    if (!supabase) {
+      return res.status(401).json({ error: "Unauthorized - no auth token" });
+    }
 
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return res.status(401).json({ error: "Unauthorized - invalid token" });
+    }
+
+    // RLS policy will automatically filter by creator_id = auth.uid()
     const { data, error } = await supabase
       .from("coding_tests")
       .select("*")
-      .eq("creator_id", userId)
       .order("created_at", { ascending: false });
 
     if (error) return res.status(400).json({ error: error.message });
