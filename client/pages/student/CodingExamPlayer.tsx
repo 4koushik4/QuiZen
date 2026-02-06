@@ -25,7 +25,6 @@ import { LanguageSelector } from "@/components/coding/LanguageSelector";
 
 import {
   callAPI,
-  getTestUserId,
   Language,
   STARTER_CODE,
   checkForSyntaxHints,
