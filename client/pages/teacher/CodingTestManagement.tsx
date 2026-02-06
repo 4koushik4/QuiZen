@@ -97,7 +97,6 @@ export default function CodingTestManagement() {
         `/api/coding-tests/${testId}/status`,
         "PATCH",
         { status: newStatus },
-        userId,
       );
       setTests(
         tests.map((t) =>
