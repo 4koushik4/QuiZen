@@ -33,7 +33,6 @@ import {
   getStatusColor,
   formatDuration,
   callAPI,
-  getTestUserId,
 } from "@/lib/coding-utils";
 import {
   Loader2,
