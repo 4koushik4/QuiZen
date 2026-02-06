@@ -34,7 +34,7 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import { toast } from "sonner";
-import { callAPI, getTestUserId, formatDateTime } from "@/lib/coding-utils";
+import { callAPI, formatDateTime } from "@/lib/coding-utils";
 
 interface Participant {
   id: string;
