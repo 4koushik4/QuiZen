@@ -118,23 +118,17 @@ export default function CodingExamPlayer() {
       const test = await callAPI(
         `/api/coding-tests/code/${joinCode}`,
         "GET",
-        undefined,
-        userId,
       );
 
       // Fetch full test with problems
       const fullTest = await callAPI(
         `/api/coding-tests/${test.id}`,
         "GET",
-        undefined,
-        userId,
       );
 
       const problems = await callAPI(
         `/api/coding-tests/${test.id}/problems`,
         "GET",
-        undefined,
-        userId,
       );
 
       setTestData({
