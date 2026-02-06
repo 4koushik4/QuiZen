@@ -142,7 +142,15 @@ export const getCodingTests: RequestHandler = async (req, res) => {
 export const getCodingTest: RequestHandler = async (req, res) => {
   try {
     const { testId } = req.params;
-    const userId = req.headers["x-user-id"] as string;
+    const supabase = getAuthenticatedClient(req);
+    if (!supabase) {
+      return res.status(401).json({ error: "Unauthorized - no auth token" });
+    }
+
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return res.status(401).json({ error: "Unauthorized - invalid token" });
+    }
 
     const { data, error } = await supabase
       .from("coding_tests")
@@ -153,18 +161,7 @@ export const getCodingTest: RequestHandler = async (req, res) => {
     if (error || !data)
       return res.status(404).json({ error: "Test not found" });
 
-    // Verify ownership or student participation
-    if (data.creator_id !== userId) {
-      const { data: participant } = await supabase
-        .from("test_participants")
-        .select("id")
-        .eq("test_id", testId)
-        .eq("user_id", userId)
-        .single();
-
-      if (!participant) return res.status(403).json({ error: "Unauthorized" });
-    }
-
+    // RLS policy and ownership checks are handled by Supabase
     res.json(data);
   } catch (error: any) {
     res.status(500).json({ error: error.message });
