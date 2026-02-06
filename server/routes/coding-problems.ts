@@ -1,25 +1,57 @@
 import { RequestHandler } from "express";
 import { createClient } from "@supabase/supabase-js";
 
-const supabase = createClient(
+// Service role client for admin operations
+const supabaseAdmin = createClient(
   process.env.VITE_SUPABASE_URL || "",
-  process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "",
+  process.env.SUPABASE_SERVICE_KEY || "",
 );
+
+// Get authenticated client from request headers
+function getAuthenticatedClient(req: any) {
+  const token = req.headers.authorization?.replace("Bearer ", "");
+  if (!token) return null;
+
+  return createClient(
+    process.env.VITE_SUPABASE_URL || "",
+    process.env.VITE_SUPABASE_ANON_KEY || "",
+    {
+      global: {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      },
+    },
+  );
+}
 
 // Create problem
 export const createProblem: RequestHandler = async (req, res) => {
   try {
     const { testId } = req.params;
-    const userId = req.headers["x-user-id"] as string;
 
-    // Verify test ownership
+    // Get authenticated user from Supabase session
+    const supabase = getAuthenticatedClient(req);
+    if (!supabase) {
+      return res.status(401).json({ error: "Unauthorized - no auth token" });
+    }
+
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return res.status(401).json({ error: "Unauthorized - invalid token" });
+    }
+
+    // Verify test ownership using RLS-aware query
     const { data: test } = await supabase
       .from("coding_tests")
       .select("creator_id")
       .eq("id", testId)
       .single();
 
-    if (!test || test.creator_id !== userId)
+    if (!test || test.creator_id !== user.id)
       return res.status(403).json({ error: "Unauthorized" });
 
     const {
