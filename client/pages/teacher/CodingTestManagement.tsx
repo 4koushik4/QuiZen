@@ -117,8 +117,6 @@ export default function CodingTestManagement() {
       await callAPI(
         `/api/coding-tests/${deleteTest.id}`,
         "DELETE",
-        undefined,
-        userId,
       );
       setTests(tests.filter((t) => t.id !== deleteTest.id));
       setDeleteTest(null);
