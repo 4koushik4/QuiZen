@@ -280,7 +280,7 @@ export const deleteProblem: RequestHandler = async (req, res) => {
     if (!test || test.creator_id !== user.id)
       return res.status(403).json({ error: "Unauthorized" });
 
-    const { error } = await supabase
+    const { error } = await supabaseAdmin
       .from("coding_problems")
       .delete()
       .eq("id", problemId);
