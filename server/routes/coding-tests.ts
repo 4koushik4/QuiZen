@@ -272,24 +272,29 @@ export const updateTestStatus: RequestHandler = async (req, res) => {
 export const deleteCodingTest: RequestHandler = async (req, res) => {
   try {
     const { testId } = req.params;
-    const userId = req.headers["x-user-id"] as string;
+    const supabase = getAuthenticatedClient(req);
+    if (!supabase) {
+      return res.status(401).json({ error: "Unauthorized - no auth token" });
+    }
 
-    // Verify ownership
-    const { data: test } = await supabase
-      .from("coding_tests")
-      .select("creator_id")
-      .eq("id", testId)
-      .single();
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return res.status(401).json({ error: "Unauthorized - invalid token" });
+    }
 
-    if (!test || test.creator_id !== userId)
-      return res.status(403).json({ error: "Unauthorized" });
-
+    // RLS policy will ensure user can only delete their own tests
     const { error } = await supabase
       .from("coding_tests")
       .delete()
       .eq("id", testId);
 
-    if (error) return res.status(400).json({ error: error.message });
+    if (error) {
+      if (error.message.includes("permission denied")) {
+        return res.status(403).json({ error: "You can only delete your own tests" });
+      }
+      return res.status(400).json({ error: error.message });
+    }
+
     res.json({ success: true });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
