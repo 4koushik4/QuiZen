@@ -329,7 +329,7 @@ export const createPublicTestCase: RequestHandler = async (req, res) => {
     const { input, expected_output, time_limit_ms, memory_limit_mb } = req.body;
 
     // Get max order
-    const { data: testCases } = await supabase
+    const { data: testCases } = await supabaseAdmin
       .from("public_test_cases")
       .select("test_case_order")
       .eq("problem_id", problemId)
@@ -338,7 +338,7 @@ export const createPublicTestCase: RequestHandler = async (req, res) => {
 
     const test_case_order = (testCases?.[0]?.test_case_order ?? -1) + 1;
 
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
       .from("public_test_cases")
       .insert([
         {
@@ -394,7 +394,7 @@ export const createHiddenTestCase: RequestHandler = async (req, res) => {
 
     const { input, expected_output, time_limit_ms, memory_limit_mb } = req.body;
 
-    const { data: testCases } = await supabase
+    const { data: testCases } = await supabaseAdmin
       .from("hidden_test_cases")
       .select("test_case_order")
       .eq("problem_id", problemId)
@@ -403,7 +403,7 @@ export const createHiddenTestCase: RequestHandler = async (req, res) => {
 
     const test_case_order = (testCases?.[0]?.test_case_order ?? -1) + 1;
 
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
       .from("hidden_test_cases")
       .insert([
         {
