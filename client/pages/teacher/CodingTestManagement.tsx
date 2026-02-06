@@ -69,7 +69,7 @@ export default function CodingTestManagement() {
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [deleteTest, setDeleteTest] = useState<CodingTest | null>(null);
-  const userId = getTestUserId();
+  const userId = user?.id || "";
 
   useEffect(() => {
     if (!user) {
