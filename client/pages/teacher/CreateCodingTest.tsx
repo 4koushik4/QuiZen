@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Loader2, Plus, Trash2, Save, X } from "lucide-react";
 import { toast } from "sonner";
-import { callAPI, getTestUserId } from "@/lib/coding-utils";
+import { callAPI } from "@/lib/coding-utils";
 import CodingProblemEditor from "@/components/teacher/CodingProblemEditor";
 
 interface Problem {
