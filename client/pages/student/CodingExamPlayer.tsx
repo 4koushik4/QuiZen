@@ -77,7 +77,7 @@ export default function CodingExamPlayer() {
     Record<string, SubmissionResult>
   >({});
   const [showSubmitAll, setShowSubmitAll] = useState(false);
-  const userId = getTestUserId();
+  const userId = user?.id || "";
   const autoSaveRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
