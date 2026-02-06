@@ -68,7 +68,7 @@ export const createProblem: RequestHandler = async (req, res) => {
     } = req.body;
 
     // Get max problem order
-    const { data: problems } = await supabase
+    const { data: problems } = await supabaseAdmin
       .from("coding_problems")
       .select("problem_order")
       .eq("test_id", testId)
@@ -77,7 +77,7 @@ export const createProblem: RequestHandler = async (req, res) => {
 
     const problem_order = (problems?.[0]?.problem_order ?? -1) + 1;
 
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
       .from("coding_problems")
       .insert([
         {
