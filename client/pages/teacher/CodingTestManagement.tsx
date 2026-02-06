@@ -33,7 +33,6 @@ import {
   getStatusColor,
   formatDuration,
   callAPI,
-  getTestUserId,
 } from "@/lib/coding-utils";
 import {
   Loader2,
@@ -46,6 +45,7 @@ import {
   Copy,
   Edit,
   Eye,
+  ArrowLeft,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -69,7 +69,6 @@ export default function CodingTestManagement() {
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [deleteTest, setDeleteTest] = useState<CodingTest | null>(null);
-  const userId = getTestUserId();
 
   useEffect(() => {
     if (!user) {
@@ -82,7 +81,7 @@ export default function CodingTestManagement() {
   const fetchTests = async () => {
     try {
       setLoading(true);
-      const data = await callAPI("/api/coding-tests", "GET", undefined, userId);
+      const data = await callAPI("/api/coding-tests", "GET");
       setTests(data || []);
     } catch (error: any) {
       toast.error(error.message || "Failed to load tests");
@@ -93,12 +92,9 @@ export default function CodingTestManagement() {
 
   const handleStatusChange = async (testId: string, newStatus: string) => {
     try {
-      await callAPI(
-        `/api/coding-tests/${testId}/status`,
-        "PATCH",
-        { status: newStatus },
-        userId,
-      );
+      await callAPI(`/api/coding-tests/${testId}/status`, "PATCH", {
+        status: newStatus,
+      });
       setTests(
         tests.map((t) =>
           t.id === testId ? { ...t, status: newStatus as any } : t,
@@ -115,12 +111,7 @@ export default function CodingTestManagement() {
 
     try {
       setDeleting(deleteTest.id);
-      await callAPI(
-        `/api/coding-tests/${deleteTest.id}`,
-        "DELETE",
-        undefined,
-        userId,
-      );
+      await callAPI(`/api/coding-tests/${deleteTest.id}`, "DELETE");
       setTests(tests.filter((t) => t.id !== deleteTest.id));
       setDeleteTest(null);
       toast.success("Test deleted successfully");
@@ -148,11 +139,21 @@ export default function CodingTestManagement() {
     <div className="container py-8">
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="text-4xl font-bold tracking-tight">Coding Tests</h1>
-          <p className="text-muted-foreground mt-2">
-            Create and manage coding exams for your students
-          </p>
+        <div className="flex items-center gap-4">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate("/dashboard")}
+            className="h-10 w-10 p-0"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+          <div>
+            <h1 className="text-4xl font-bold tracking-tight">Coding Tests</h1>
+            <p className="text-muted-foreground mt-2">
+              Create and manage coding exams for your students
+            </p>
+          </div>
         </div>
         <Button
           onClick={() => navigate("/coding-tests/create")}

@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Loader2, Plus, Trash2, Save, X } from "lucide-react";
 import { toast } from "sonner";
-import { callAPI, getTestUserId } from "@/lib/coding-utils";
+import { callAPI } from "@/lib/coding-utils";
 import CodingProblemEditor from "@/components/teacher/CodingProblemEditor";
 
 interface Problem {
@@ -60,7 +60,6 @@ export default function CreateCodingTest() {
   const [problems, setProblems] = useState<Problem[]>([]);
   const [editingProblem, setEditingProblem] = useState<Problem | null>(null);
   const [deleteProblem, setDeleteProblem] = useState<Problem | null>(null);
-  const userId = getTestUserId();
 
   const {
     register,
@@ -81,20 +80,15 @@ export default function CreateCodingTest() {
 
   // Load test if editing
   useEffect(() => {
-    if (testId && userId) {
+    if (testId && user) {
       loadTest();
     }
-  }, [testId, userId]);
+  }, [testId, user]);
 
   const loadTest = async () => {
     try {
       setIsLoading(true);
-      const test = await callAPI(
-        `/api/coding-tests/${testId}`,
-        "GET",
-        undefined,
-        userId,
-      );
+      const test = await callAPI(`/api/coding-tests/${testId}`, "GET");
       reset({
         title: test.title,
         description: test.description || "",
@@ -111,8 +105,6 @@ export default function CreateCodingTest() {
       const problemsData = await callAPI(
         `/api/coding-tests/${testId}/problems`,
         "GET",
-        undefined,
-        userId,
       );
       setProblems(problemsData || []);
     } catch (error: any) {
@@ -139,16 +131,11 @@ export default function CreateCodingTest() {
 
       if (testId) {
         // Update existing test
-        await callAPI(`/api/coding-tests/${testId}`, "PUT", testData, userId);
+        await callAPI(`/api/coding-tests/${testId}`, "PUT", testData);
         toast.success("Test updated successfully");
       } else {
         // Create new test
-        const response = await callAPI(
-          "/api/coding-tests",
-          "POST",
-          testData,
-          userId,
-        );
+        const response = await callAPI("/api/coding-tests", "POST", testData);
         currentTestId = response.id;
         toast.success("Test created successfully");
         navigate(`/coding-tests/${response.id}/edit`);
@@ -169,7 +156,6 @@ export default function CreateCodingTest() {
                 `/api/coding-tests/${currentTestId}/problems`,
                 "POST",
                 cleanProblem,
-                userId,
               );
             } catch (err) {
               console.error("Failed to save problem:", err);
@@ -210,7 +196,6 @@ export default function CreateCodingTest() {
           `/api/problems/${editingProblem.id}`,
           "PUT",
           cleanProblemData,
-          userId,
         );
         setProblems(
           problems.map((p) =>
@@ -226,7 +211,6 @@ export default function CreateCodingTest() {
           `/api/coding-tests/${testId}/problems`,
           "POST",
           cleanProblemData,
-          userId,
         );
 
         // Save test cases if any
@@ -242,7 +226,6 @@ export default function CreateCodingTest() {
                   time_limit_ms: tc.time_limit_ms || 2000,
                   memory_limit_mb: tc.memory_limit_mb || 256,
                 },
-                userId,
               );
             } catch (err) {
               console.error("Failed to save public test case:", err);
@@ -260,7 +243,6 @@ export default function CreateCodingTest() {
                   time_limit_ms: tc.time_limit_ms || 2000,
                   memory_limit_mb: tc.memory_limit_mb || 256,
                 },
-                userId,
               );
             } catch (err) {
               console.error("Failed to save hidden test case:", err);
@@ -294,12 +276,7 @@ export default function CreateCodingTest() {
     if (!deleteProblem || !deleteProblem.id) return;
 
     try {
-      await callAPI(
-        `/api/problems/${deleteProblem.id}`,
-        "DELETE",
-        undefined,
-        userId,
-      );
+      await callAPI(`/api/problems/${deleteProblem.id}`, "DELETE");
       setProblems(problems.filter((p) => p.id !== deleteProblem.id));
       setDeleteProblem(null);
       toast.success("Problem deleted");

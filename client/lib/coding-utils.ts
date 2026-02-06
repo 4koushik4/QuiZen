@@ -272,33 +272,40 @@ export function detectCopyPaste(): void {
   });
 }
 
-// API call function with proper error handling
+// API call function with Supabase auth
 export async function callAPI(
   endpoint: string,
   method: "GET" | "POST" | "PUT" | "DELETE" | "PATCH" = "GET",
   data?: any,
-  userId?: string,
 ): Promise<any> {
   try {
+    // Import Supabase client to get auth token
+    const { supabase } = await import("@/lib/supabase");
+
+    // Get current session
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+
+    const headers: HeadersInit = {
+      "Content-Type": "application/json",
+    };
+
+    // Add auth token if available
+    if (session?.access_token) {
+      headers.Authorization = `Bearer ${session.access_token}`;
+    }
+
     const options: RequestInit = {
       method,
-      headers: {
-        "Content-Type": "application/json",
-        ...(userId && { "x-user-id": userId }),
-      },
+      headers,
     };
 
     if (data) {
       options.body = JSON.stringify(data);
     }
 
-    // Add userId from query params for testing
     const url = new URL(endpoint, window.location.origin);
-    const storedUserId = localStorage.getItem("test-user-id");
-    if (storedUserId && !url.searchParams.has("userId")) {
-      url.searchParams.set("userId", storedUserId);
-    }
-
     const response = await fetch(url.toString(), options);
 
     // Handle non-OK responses

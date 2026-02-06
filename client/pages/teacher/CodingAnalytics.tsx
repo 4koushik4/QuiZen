@@ -34,7 +34,7 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import { toast } from "sonner";
-import { callAPI, getTestUserId, formatDateTime } from "@/lib/coding-utils";
+import { callAPI, formatDateTime } from "@/lib/coding-utils";
 
 interface Participant {
   id: string;
@@ -69,7 +69,7 @@ export default function CodingAnalytics() {
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
   const [rankings, setRankings] = useState<Participant[]>([]);
   const [testData, setTestData] = useState<any>(null);
-  const userId = getTestUserId();
+  const userId = user?.id || "";
 
   useEffect(() => {
     if (!user || !testId) {

@@ -1,10 +1,29 @@
 import { RequestHandler } from "express";
 import { createClient } from "@supabase/supabase-js";
 
-const supabase = createClient(
+// Service role client for admin operations (no auth)
+const supabaseAdmin = createClient(
   process.env.VITE_SUPABASE_URL || "",
-  process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "",
+  process.env.SUPABASE_SERVICE_KEY || "",
 );
+
+// Get authenticated client from request headers
+function getAuthenticatedClient(req: any) {
+  const token = req.headers.authorization?.replace("Bearer ", "");
+  if (!token) return null;
+
+  return createClient(
+    process.env.VITE_SUPABASE_URL || "",
+    process.env.VITE_SUPABASE_ANON_KEY || "",
+    {
+      global: {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      },
+    },
+  );
+}
 
 // Generate unique join code
 function generateJoinCode(): string {
@@ -19,8 +38,21 @@ function generateJoinCode(): string {
 // Create coding test
 export const createCodingTest: RequestHandler = async (req, res) => {
   try {
-    const userId = req.headers["x-user-id"] as string;
-    if (!userId) return res.status(401).json({ error: "Unauthorized" });
+    // Get authenticated user from Supabase session
+    const supabase = getAuthenticatedClient(req);
+    if (!supabase) {
+      return res.status(401).json({ error: "Unauthorized - no auth token" });
+    }
+
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return res.status(401).json({ error: "Unauthorized - invalid token" });
+    }
+
+    const userId = user.id; // This is the UUID from Supabase auth
 
     const {
       title,
@@ -35,11 +67,16 @@ export const createCodingTest: RequestHandler = async (req, res) => {
       lock_after_start,
     } = req.body;
 
+    // Validate required fields
+    if (!title || !duration_minutes || !start_time || !end_time) {
+      return res.status(400).json({ error: "Missing required fields" });
+    }
+
     // Generate unique join code
     let joinCode = generateJoinCode();
     let attempts = 0;
     while (attempts < 5) {
-      const { data: existing } = await supabase
+      const { data: existing } = await supabaseAdmin
         .from("coding_tests")
         .select("id")
         .eq("join_code", joinCode)
@@ -49,18 +86,19 @@ export const createCodingTest: RequestHandler = async (req, res) => {
       attempts++;
     }
 
+    // Use authenticated client with RLS
     const { data, error } = await supabase
       .from("coding_tests")
       .insert([
         {
           title,
           description,
-          creator_id: userId,
-          duration_minutes,
-          total_marks,
+          creator_id: userId, // Use auth UUID
+          duration_minutes: parseInt(duration_minutes),
+          total_marks: parseInt(total_marks) || 0,
           start_time,
           end_time,
-          attempt_limit: attempt_limit || 1,
+          attempt_limit: parseInt(attempt_limit) || 1,
           join_code: joinCode,
           status: "draft",
           copy_paste_restricted: copy_paste_restricted || false,
@@ -80,13 +118,23 @@ export const createCodingTest: RequestHandler = async (req, res) => {
 // Get user's coding tests
 export const getCodingTests: RequestHandler = async (req, res) => {
   try {
-    const userId = req.headers["x-user-id"] as string;
-    if (!userId) return res.status(401).json({ error: "Unauthorized" });
+    const supabase = getAuthenticatedClient(req);
+    if (!supabase) {
+      return res.status(401).json({ error: "Unauthorized - no auth token" });
+    }
 
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return res.status(401).json({ error: "Unauthorized - invalid token" });
+    }
+
+    // RLS policy will automatically filter by creator_id = auth.uid()
     const { data, error } = await supabase
       .from("coding_tests")
       .select("*")
-      .eq("creator_id", userId)
       .order("created_at", { ascending: false });
 
     if (error) return res.status(400).json({ error: error.message });
@@ -100,7 +148,18 @@ export const getCodingTests: RequestHandler = async (req, res) => {
 export const getCodingTest: RequestHandler = async (req, res) => {
   try {
     const { testId } = req.params;
-    const userId = req.headers["x-user-id"] as string;
+    const supabase = getAuthenticatedClient(req);
+    if (!supabase) {
+      return res.status(401).json({ error: "Unauthorized - no auth token" });
+    }
+
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return res.status(401).json({ error: "Unauthorized - invalid token" });
+    }
 
     const { data, error } = await supabase
       .from("coding_tests")
@@ -111,18 +170,7 @@ export const getCodingTest: RequestHandler = async (req, res) => {
     if (error || !data)
       return res.status(404).json({ error: "Test not found" });
 
-    // Verify ownership or student participation
-    if (data.creator_id !== userId) {
-      const { data: participant } = await supabase
-        .from("test_participants")
-        .select("id")
-        .eq("test_id", testId)
-        .eq("user_id", userId)
-        .single();
-
-      if (!participant) return res.status(403).json({ error: "Unauthorized" });
-    }
-
+    // RLS policy and ownership checks are handled by Supabase
     res.json(data);
   } catch (error: any) {
     res.status(500).json({ error: error.message });
@@ -156,33 +204,39 @@ export const getCodingTestByCode: RequestHandler = async (req, res) => {
 export const updateCodingTest: RequestHandler = async (req, res) => {
   try {
     const { testId } = req.params;
-    const userId = req.headers["x-user-id"] as string;
-    if (!userId) return res.status(401).json({ error: "Unauthorized" });
-
-    // Verify ownership
-    const { data: test } = await supabase
-      .from("coding_tests")
-      .select("creator_id, status")
-      .eq("id", testId)
-      .single();
-
-    if (!test || test.creator_id !== userId)
-      return res.status(403).json({ error: "Unauthorized" });
-
-    // Prevent editing if test has started
-    if (test.status !== "draft" && test.status !== "scheduled") {
-      return res
-        .status(403)
-        .json({ error: "Cannot edit test after it has started" });
+    const supabase = getAuthenticatedClient(req);
+    if (!supabase) {
+      return res.status(401).json({ error: "Unauthorized - no auth token" });
     }
 
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return res.status(401).json({ error: "Unauthorized - invalid token" });
+    }
+
+    // RLS policy will ensure user can only update their own tests
     const { data, error } = await supabase
       .from("coding_tests")
       .update(req.body)
       .eq("id", testId)
       .select();
 
-    if (error) return res.status(400).json({ error: error.message });
+    if (error) {
+      if (error.message.includes("permission denied")) {
+        return res
+          .status(403)
+          .json({ error: "You can only update your own tests" });
+      }
+      return res.status(400).json({ error: error.message });
+    }
+
+    if (!data || data.length === 0) {
+      return res.status(404).json({ error: "Test not found" });
+    }
+
     res.json(data[0]);
   } catch (error: any) {
     res.status(500).json({ error: error.message });
@@ -194,25 +248,39 @@ export const updateTestStatus: RequestHandler = async (req, res) => {
   try {
     const { testId } = req.params;
     const { status } = req.body;
-    const userId = req.headers["x-user-id"] as string;
+    const supabase = getAuthenticatedClient(req);
+    if (!supabase) {
+      return res.status(401).json({ error: "Unauthorized - no auth token" });
+    }
 
-    // Verify ownership
-    const { data: test } = await supabase
-      .from("coding_tests")
-      .select("creator_id")
-      .eq("id", testId)
-      .single();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return res.status(401).json({ error: "Unauthorized - invalid token" });
+    }
 
-    if (!test || test.creator_id !== userId)
-      return res.status(403).json({ error: "Unauthorized" });
-
+    // RLS policy will ensure user can only update their own tests
     const { data, error } = await supabase
       .from("coding_tests")
       .update({ status, updated_at: new Date().toISOString() })
       .eq("id", testId)
       .select();
 
-    if (error) return res.status(400).json({ error: error.message });
+    if (error) {
+      if (error.message.includes("permission denied")) {
+        return res
+          .status(403)
+          .json({ error: "You can only update your own tests" });
+      }
+      return res.status(400).json({ error: error.message });
+    }
+
+    if (!data || data.length === 0) {
+      return res.status(404).json({ error: "Test not found" });
+    }
+
     res.json(data[0]);
   } catch (error: any) {
     res.status(500).json({ error: error.message });
@@ -223,24 +291,34 @@ export const updateTestStatus: RequestHandler = async (req, res) => {
 export const deleteCodingTest: RequestHandler = async (req, res) => {
   try {
     const { testId } = req.params;
-    const userId = req.headers["x-user-id"] as string;
+    const supabase = getAuthenticatedClient(req);
+    if (!supabase) {
+      return res.status(401).json({ error: "Unauthorized - no auth token" });
+    }
 
-    // Verify ownership
-    const { data: test } = await supabase
-      .from("coding_tests")
-      .select("creator_id")
-      .eq("id", testId)
-      .single();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return res.status(401).json({ error: "Unauthorized - invalid token" });
+    }
 
-    if (!test || test.creator_id !== userId)
-      return res.status(403).json({ error: "Unauthorized" });
-
+    // RLS policy will ensure user can only delete their own tests
     const { error } = await supabase
       .from("coding_tests")
       .delete()
       .eq("id", testId);
 
-    if (error) return res.status(400).json({ error: error.message });
+    if (error) {
+      if (error.message.includes("permission denied")) {
+        return res
+          .status(403)
+          .json({ error: "You can only delete your own tests" });
+      }
+      return res.status(400).json({ error: error.message });
+    }
+
     res.json({ success: true });
   } catch (error: any) {
     res.status(500).json({ error: error.message });

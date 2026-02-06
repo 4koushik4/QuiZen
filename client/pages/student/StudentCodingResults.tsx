@@ -17,7 +17,6 @@ import { Loader2, ArrowLeft, CheckCircle2, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import {
   callAPI,
-  getTestUserId,
   getTestResultLabel,
   getTestResultColor,
 } from "@/lib/coding-utils";
@@ -51,7 +50,7 @@ export default function StudentCodingResults() {
   const { id: testId } = useParams<{ id: string }>();
   const [isLoading, setIsLoading] = useState(true);
   const [results, setResults] = useState<ParticipantData | null>(null);
-  const userId = getTestUserId();
+  const userId = user?.id || "";
 
   useEffect(() => {
     if (!user || !testId) {
