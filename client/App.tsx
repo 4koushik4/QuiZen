@@ -71,6 +71,7 @@ function App() {
                 <Route path="/terms" element={<Terms />} />
 
                 {/* Exam Dashboard Routes */}
+                <Route path="/exams" element={<ExamDashboard />} />
                 <Route
                   path="/exam-dashboard/quiz"
                   element={<QuizExamDashboard />}
@@ -85,6 +86,24 @@ function App() {
                 />
                 <Route
                   path="/exam-dashboard/multiple"
+                  element={<MultipleTestExamDashboard />}
+                />
+
+                {/* Exam Browse Routes (Student/Browsing) */}
+                <Route
+                  path="/exam-browse/quiz"
+                  element={<QuizExamDashboard />}
+                />
+                <Route
+                  path="/exam-browse/code"
+                  element={<CodeExamDashboard />}
+                />
+                <Route
+                  path="/exam-browse/definition"
+                  element={<DefinitionExamDashboard />}
+                />
+                <Route
+                  path="/exam-browse/multiple"
                   element={<MultipleTestExamDashboard />}
                 />
 
