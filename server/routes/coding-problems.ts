@@ -132,9 +132,22 @@ export const getProblems: RequestHandler = async (req, res) => {
 export const getProblem: RequestHandler = async (req, res) => {
   try {
     const { problemId } = req.params;
-    const userId = req.headers["x-user-id"] as string;
 
-    const { data: problem } = await supabase
+    // Get authenticated client for ownership check
+    const supabase = getAuthenticatedClient(req);
+    if (!supabase) {
+      return res.status(401).json({ error: "Unauthorized - no auth token" });
+    }
+
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return res.status(401).json({ error: "Unauthorized - invalid token" });
+    }
+
+    const { data: problem } = await supabaseAdmin
       .from("coding_problems")
       .select("*")
       .eq("id", problemId)
@@ -143,22 +156,22 @@ export const getProblem: RequestHandler = async (req, res) => {
     if (!problem) return res.status(404).json({ error: "Problem not found" });
 
     // Get public test cases
-    const { data: publicTestCases } = await supabase
+    const { data: publicTestCases } = await supabaseAdmin
       .from("public_test_cases")
       .select("*")
       .eq("problem_id", problemId)
       .order("test_case_order", { ascending: true });
 
-    // Get hidden test cases if teacher
-    const { data: test } = await supabase
+    // Get hidden test cases if teacher (the one who created the test)
+    const { data: test } = await supabaseAdmin
       .from("coding_tests")
       .select("creator_id")
       .eq("id", problem.test_id)
       .single();
 
     let hiddenTestCases = [];
-    if (test?.creator_id === userId) {
-      const { data: hidden } = await supabase
+    if (test?.creator_id === user.id) {
+      const { data: hidden } = await supabaseAdmin
         .from("hidden_test_cases")
         .select("*")
         .eq("problem_id", problemId)
