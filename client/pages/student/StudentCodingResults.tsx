@@ -50,7 +50,6 @@ export default function StudentCodingResults() {
   const { id: testId } = useParams<{ id: string }>();
   const [isLoading, setIsLoading] = useState(true);
   const [results, setResults] = useState<ParticipantData | null>(null);
-  const userId = user?.id || "";
 
   useEffect(() => {
     if (!user || !testId) {
@@ -66,8 +65,6 @@ export default function StudentCodingResults() {
       const data = await callAPI(
         `/api/coding-tests/${testId}/student-results`,
         "GET",
-        undefined,
-        userId,
       );
       setResults(data);
     } catch (error: any) {
