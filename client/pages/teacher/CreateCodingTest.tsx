@@ -287,8 +287,6 @@ export default function CreateCodingTest() {
       await callAPI(
         `/api/problems/${deleteProblem.id}`,
         "DELETE",
-        undefined,
-        userId,
       );
       setProblems(problems.filter((p) => p.id !== deleteProblem.id));
       setDeleteProblem(null);
