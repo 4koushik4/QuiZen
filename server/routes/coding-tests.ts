@@ -2,10 +2,17 @@ import { RequestHandler } from "express";
 import { createClient } from "@supabase/supabase-js";
 
 // Service role client for admin operations (no auth)
-const supabaseAdmin = createClient(
-  process.env.VITE_SUPABASE_URL || "",
-  process.env.SUPABASE_SERVICE_KEY || "",
-);
+const supabaseUrl = process.env.VITE_SUPABASE_URL || "";
+const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY || "";
+
+if (!supabaseUrl || !serviceRoleKey) {
+  console.warn("⚠️  Missing Supabase credentials for admin client:", {
+    hasUrl: !!supabaseUrl,
+    hasServiceKey: !!serviceRoleKey,
+  });
+}
+
+const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey);
 
 // Get authenticated client from request headers
 function getAuthenticatedClient(req: any) {
