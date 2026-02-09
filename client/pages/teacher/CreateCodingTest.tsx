@@ -122,9 +122,21 @@ export default function CreateCodingTest() {
       // Allow saving test even without problems (for now)
       const totalMarks = problems.reduce((sum, p) => sum + p.marks, 0);
 
+      // Convert datetime-local strings to ISO format
+      const startTime = new Date(data.start_time).toISOString();
+      const endTime = new Date(data.end_time).toISOString();
+
       const testData = {
-        ...data,
+        title: data.title,
+        description: data.description,
+        duration_minutes: data.duration_minutes,
         total_marks: totalMarks,
+        start_time: startTime,
+        end_time: endTime,
+        attempt_limit: data.attempt_limit,
+        copy_paste_restricted: data.copy_paste_restricted,
+        tab_switch_detection: data.tab_switch_detection,
+        lock_after_start: data.lock_after_start,
       };
 
       let currentTestId = testId;
