@@ -119,20 +119,34 @@ export const createCodingTest: RequestHandler = async (req, res) => {
     };
 
     // 6. Use service role client to bypass RLS (backend already authenticated the user via Supabase)
+    console.log("Attempting to insert test:", {
+      title: testPayload.title,
+      creator_id: testPayload.creator_id,
+      supabaseUrl: !!supabaseUrl,
+      hasServiceKey: !!serviceRoleKey,
+    });
+
     const { data, error } = await supabaseAdmin
       .from("coding_tests")
       .insert([testPayload])
       .select();
 
     if (error) {
-      console.error("Insert error:", error);
+      console.error("Insert error:", {
+        message: error.message,
+        code: error.code,
+        details: error.details,
+        hint: error.hint,
+      });
       return res.status(400).json({ error: error.message });
     }
 
     if (!data || data.length === 0) {
+      console.error("No data returned from insert");
       return res.status(400).json({ error: "Failed to create test" });
     }
 
+    console.log("Test created successfully:", data[0].id);
     res.json(data[0]);
   } catch (error: any) {
     res.status(500).json({ error: error.message });
