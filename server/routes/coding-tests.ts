@@ -86,29 +86,38 @@ export const createCodingTest: RequestHandler = async (req, res) => {
       attempts++;
     }
 
+    // Prepare test data
+    const testPayload = {
+      title,
+      description: description || "",
+      creator_id: userId, // Use auth UUID
+      duration_minutes: typeof duration_minutes === "string" ? parseInt(duration_minutes) : duration_minutes,
+      total_marks: typeof total_marks === "string" ? parseInt(total_marks) : (total_marks || 0),
+      start_time: new Date(start_time).toISOString(),
+      end_time: new Date(end_time).toISOString(),
+      attempt_limit: typeof attempt_limit === "string" ? parseInt(attempt_limit) : (attempt_limit || 1),
+      join_code: joinCode,
+      status: "draft",
+      copy_paste_restricted: copy_paste_restricted === true,
+      tab_switch_detection: tab_switch_detection !== false,
+      lock_after_start: lock_after_start !== false,
+    };
+
     // Use authenticated client with RLS
     const { data, error } = await supabase
       .from("coding_tests")
-      .insert([
-        {
-          title,
-          description,
-          creator_id: userId, // Use auth UUID
-          duration_minutes: parseInt(duration_minutes),
-          total_marks: parseInt(total_marks) || 0,
-          start_time,
-          end_time,
-          attempt_limit: parseInt(attempt_limit) || 1,
-          join_code: joinCode,
-          status: "draft",
-          copy_paste_restricted: copy_paste_restricted || false,
-          tab_switch_detection: tab_switch_detection !== false,
-          lock_after_start: lock_after_start !== false,
-        },
-      ])
+      .insert([testPayload])
       .select();
 
-    if (error) return res.status(400).json({ error: error.message });
+    if (error) {
+      console.error("Insert error:", error);
+      return res.status(400).json({ error: error.message });
+    }
+
+    if (!data || data.length === 0) {
+      return res.status(400).json({ error: "Failed to create test" });
+    }
+
     res.json(data[0]);
   } catch (error: any) {
     res.status(500).json({ error: error.message });
