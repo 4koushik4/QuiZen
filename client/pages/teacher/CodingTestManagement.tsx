@@ -82,7 +82,7 @@ export default function CodingTestManagement() {
     try {
       setLoading(true);
       const data = await callAPI("/api/coding-tests", "GET");
-      setTests(data || []);
+      setTests(Array.isArray(data) ? data : []);
     } catch (error: any) {
       toast.error(error.message || "Failed to load tests");
     } finally {
@@ -199,7 +199,7 @@ export default function CodingTestManagement() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {tests.map((test) => (
+                  {(Array.isArray(tests) ? tests : []).map((test) => (
                     <TableRow key={test.id}>
                       <TableCell>
                         <div>
