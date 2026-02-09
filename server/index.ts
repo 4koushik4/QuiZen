@@ -85,8 +85,8 @@ export async function createServer() {
   // Tests CRUD
   app.post("/api/coding-tests", createCodingTest);
   app.get("/api/coding-tests", getCodingTests);
-  app.get("/api/coding-tests/:testId", getCodingTest);
   app.get("/api/coding-tests/code/:joinCode", getCodingTestByCode);
+  app.get("/api/coding-tests/:testId", getCodingTest);
   app.put("/api/coding-tests/:testId", updateCodingTest);
   app.patch("/api/coding-tests/:testId/status", updateTestStatus);
   app.delete("/api/coding-tests/:testId", deleteCodingTest);
