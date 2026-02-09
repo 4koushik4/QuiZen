@@ -184,9 +184,7 @@ export const getCodingTests: RequestHandler = async (req, res) => {
     }
 
     // RLS policy will automatically filter by creator_id = auth.uid()
-    const { data, error } = await supabase
-      .from("coding_tests")
-      .select("*");
+    const { data, error } = await supabase.from("coding_tests").select("*");
 
     if (error) {
       res.json([]);
