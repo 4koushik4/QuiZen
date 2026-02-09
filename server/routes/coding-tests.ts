@@ -184,13 +184,14 @@ export const getCodingTests: RequestHandler = async (req, res) => {
     }
 
     // RLS policy will automatically filter by creator_id = auth.uid()
-    const { data, error } = await supabase
-      .from("coding_tests")
-      .select("*")
-      .order("created_at", { ascending: false });
+    const { data, error } = await supabase.from("coding_tests").select("*");
 
-    if (error) return res.status(400).json({ error: error.message });
-    res.json(data || []);
+    if (error) {
+      res.json([]);
+      return;
+    }
+
+    res.json(data ?? []);
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
