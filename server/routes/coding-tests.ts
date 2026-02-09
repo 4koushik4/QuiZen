@@ -38,22 +38,31 @@ function generateJoinCode(): string {
 // Create coding test
 export const createCodingTest: RequestHandler = async (req, res) => {
   try {
-    // Get authenticated user from Supabase session
-    const supabase = getAuthenticatedClient(req);
-    if (!supabase) {
+    // 1. Get authorization header
+    const authHeader = req.headers.authorization;
+    if (!authHeader) {
       return res.status(401).json({ error: "Unauthorized - no auth token" });
     }
 
+    const token = authHeader.replace("Bearer ", "");
+    if (!token) {
+      return res.status(401).json({ error: "Unauthorized - invalid token format" });
+    }
+
+    // 2. Get authenticated user from Supabase using token
     const {
       data: { user },
       error: authError,
-    } = await supabase.auth.getUser();
+    } = await supabaseAdmin.auth.getUser(token);
+
     if (authError || !user) {
+      console.error("Auth error:", authError);
       return res.status(401).json({ error: "Unauthorized - invalid token" });
     }
 
-    const userId = user.id; // This is the UUID from Supabase auth
+    const userId = user.id; // UUID from Supabase
 
+    // 3. Extract and validate request body
     const {
       title,
       description,
@@ -67,12 +76,11 @@ export const createCodingTest: RequestHandler = async (req, res) => {
       lock_after_start,
     } = req.body;
 
-    // Validate required fields
     if (!title || !duration_minutes || !start_time || !end_time) {
       return res.status(400).json({ error: "Missing required fields" });
     }
 
-    // Generate unique join code
+    // 4. Generate unique join code
     let joinCode = generateJoinCode();
     let attempts = 0;
     while (attempts < 5) {
@@ -86,11 +94,11 @@ export const createCodingTest: RequestHandler = async (req, res) => {
       attempts++;
     }
 
-    // Prepare test data
+    // 5. Build insert payload
     const testPayload = {
       title,
       description: description || "",
-      creator_id: userId, // Use auth UUID
+      creator_id: userId,
       duration_minutes: typeof duration_minutes === "string" ? parseInt(duration_minutes) : duration_minutes,
       total_marks: typeof total_marks === "string" ? parseInt(total_marks) : (total_marks || 0),
       start_time: new Date(start_time).toISOString(),
@@ -103,8 +111,8 @@ export const createCodingTest: RequestHandler = async (req, res) => {
       lock_after_start: lock_after_start !== false,
     };
 
-    // Use authenticated client with RLS
-    const { data, error } = await supabase
+    // 6. Insert using service role (bypass RLS for now, creator_id is set internally)
+    const { data, error } = await supabaseAdmin
       .from("coding_tests")
       .insert([testPayload])
       .select();
