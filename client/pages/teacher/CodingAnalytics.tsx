@@ -69,7 +69,6 @@ export default function CodingAnalytics() {
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
   const [rankings, setRankings] = useState<Participant[]>([]);
   const [testData, setTestData] = useState<any>(null);
-  const userId = user?.id || "";
 
   useEffect(() => {
     if (!user || !testId) {
@@ -86,16 +85,12 @@ export default function CodingAnalytics() {
         callAPI(
           `/api/coding-tests/${testId}/analytics`,
           "GET",
-          undefined,
-          userId,
         ),
         callAPI(
           `/api/coding-tests/${testId}/rankings`,
           "GET",
-          undefined,
-          userId,
         ),
-        callAPI(`/api/coding-tests/${testId}`, "GET", undefined, userId),
+        callAPI(`/api/coding-tests/${testId}`, "GET"),
       ]);
 
       setAnalytics(analyticsData);
@@ -112,13 +107,22 @@ export default function CodingAnalytics() {
   const handleExportCSV = async () => {
     try {
       setIsExporting(true);
+      // Import Supabase to get auth token
+      const { supabase } = await import("@/lib/supabase");
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      const headers: HeadersInit = {};
+      if (session?.access_token) {
+        headers.Authorization = `Bearer ${session.access_token}`;
+      }
+
       const response = await fetch(
-        `/api/coding-tests/${testId}/export-csv?userId=${userId}`,
+        `/api/coding-tests/${testId}/export-csv`,
         {
           method: "GET",
-          headers: {
-            "x-user-id": userId || "",
-          },
+          headers,
         },
       );
 

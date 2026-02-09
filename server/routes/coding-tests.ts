@@ -2,10 +2,20 @@ import { RequestHandler } from "express";
 import { createClient } from "@supabase/supabase-js";
 
 // Service role client for admin operations (no auth)
-const supabaseAdmin = createClient(
-  process.env.VITE_SUPABASE_URL || "",
-  process.env.SUPABASE_SERVICE_KEY || "",
-);
+const supabaseUrl = process.env.VITE_SUPABASE_URL || "";
+const serviceRoleKey =
+  process.env.SUPABASE_SERVICE_ROLE_KEY ||
+  process.env.SUPABASE_SERVICE_KEY ||
+  "";
+
+if (!supabaseUrl || !serviceRoleKey) {
+  console.warn("⚠️  Missing Supabase credentials for admin client:", {
+    hasUrl: !!supabaseUrl,
+    hasServiceKey: !!serviceRoleKey,
+  });
+}
+
+const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey);
 
 // Get authenticated client from request headers
 function getAuthenticatedClient(req: any) {
@@ -38,22 +48,33 @@ function generateJoinCode(): string {
 // Create coding test
 export const createCodingTest: RequestHandler = async (req, res) => {
   try {
-    // Get authenticated user from Supabase session
-    const supabase = getAuthenticatedClient(req);
-    if (!supabase) {
+    // 1. Get authorization header
+    const authHeader = req.headers.authorization;
+    if (!authHeader) {
       return res.status(401).json({ error: "Unauthorized - no auth token" });
     }
 
+    const token = authHeader.replace("Bearer ", "");
+    if (!token) {
+      return res
+        .status(401)
+        .json({ error: "Unauthorized - invalid token format" });
+    }
+
+    // 2. Get authenticated user from Supabase using token
     const {
       data: { user },
       error: authError,
-    } = await supabase.auth.getUser();
+    } = await supabaseAdmin.auth.getUser(token);
+
     if (authError || !user) {
+      console.error("Auth error:", authError);
       return res.status(401).json({ error: "Unauthorized - invalid token" });
     }
 
-    const userId = user.id; // This is the UUID from Supabase auth
+    const userId = user.id; // UUID from Supabase
 
+    // 3. Extract and validate request body
     const {
       title,
       description,
@@ -67,12 +88,11 @@ export const createCodingTest: RequestHandler = async (req, res) => {
       lock_after_start,
     } = req.body;
 
-    // Validate required fields
     if (!title || !duration_minutes || !start_time || !end_time) {
       return res.status(400).json({ error: "Missing required fields" });
     }
 
-    // Generate unique join code
+    // 4. Generate unique join code
     let joinCode = generateJoinCode();
     let attempts = 0;
     while (attempts < 5) {
@@ -86,29 +106,61 @@ export const createCodingTest: RequestHandler = async (req, res) => {
       attempts++;
     }
 
-    // Use authenticated client with RLS
-    const { data, error } = await supabase
+    // 5. Build insert payload
+    const testPayload = {
+      title,
+      description: description || "",
+      creator_id: userId,
+      duration_minutes:
+        typeof duration_minutes === "string"
+          ? parseInt(duration_minutes)
+          : duration_minutes,
+      total_marks:
+        typeof total_marks === "string"
+          ? parseInt(total_marks)
+          : total_marks || 0,
+      start_time: new Date(start_time).toISOString(),
+      end_time: new Date(end_time).toISOString(),
+      attempt_limit:
+        typeof attempt_limit === "string"
+          ? parseInt(attempt_limit)
+          : attempt_limit || 1,
+      join_code: joinCode,
+      status: "draft",
+      copy_paste_restricted: copy_paste_restricted === true,
+      tab_switch_detection: tab_switch_detection !== false,
+      lock_after_start: lock_after_start !== false,
+    };
+
+    // 6. Use service role client to bypass RLS (backend already authenticated the user via Supabase)
+    console.log("Attempting to insert test:", {
+      title: testPayload.title,
+      creator_id: testPayload.creator_id,
+      supabaseUrl: !!supabaseUrl,
+      hasServiceKey: !!serviceRoleKey,
+    });
+
+    const { data, error } = await supabaseAdmin
       .from("coding_tests")
-      .insert([
-        {
-          title,
-          description,
-          creator_id: userId, // Use auth UUID
-          duration_minutes: parseInt(duration_minutes),
-          total_marks: parseInt(total_marks) || 0,
-          start_time,
-          end_time,
-          attempt_limit: parseInt(attempt_limit) || 1,
-          join_code: joinCode,
-          status: "draft",
-          copy_paste_restricted: copy_paste_restricted || false,
-          tab_switch_detection: tab_switch_detection !== false,
-          lock_after_start: lock_after_start !== false,
-        },
-      ])
+      .insert([testPayload])
       .select();
 
-    if (error) return res.status(400).json({ error: error.message });
+    if (error) {
+      console.error("Insert error:", {
+        message: error.message,
+        code: error.code,
+        details: error.details,
+        hint: error.hint,
+      });
+      return res.status(400).json({ error: error.message });
+    }
+
+    if (!data || data.length === 0) {
+      console.error("No data returned from insert");
+      return res.status(400).json({ error: "Failed to create test" });
+    }
+
+    console.log("Test created successfully:", data[0].id);
     res.json(data[0]);
   } catch (error: any) {
     res.status(500).json({ error: error.message });
@@ -178,11 +230,13 @@ export const getCodingTest: RequestHandler = async (req, res) => {
 };
 
 // Get test by join code (for students)
+// This endpoint allows unauthenticated access since students need to see test details before joining
 export const getCodingTestByCode: RequestHandler = async (req, res) => {
   try {
     const { joinCode } = req.params;
 
-    const { data, error } = await supabase
+    // Use admin client for public test lookup (no auth required for join code)
+    const { data, error } = await supabaseAdmin
       .from("coding_tests")
       .select("id, title, description, status, duration_minutes, total_marks")
       .eq("join_code", joinCode.toUpperCase())

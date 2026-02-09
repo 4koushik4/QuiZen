@@ -273,6 +273,8 @@ export function detectCopyPaste(): void {
 }
 
 // API call function with Supabase auth
+// NOTE: This function automatically includes the Supabase auth token from the session.
+// DO NOT pass userId or user credentials - authentication is handled via Supabase.
 export async function callAPI(
   endpoint: string,
   method: "GET" | "POST" | "PUT" | "DELETE" | "PATCH" = "GET",
@@ -282,7 +284,7 @@ export async function callAPI(
     // Import Supabase client to get auth token
     const { supabase } = await import("@/lib/supabase");
 
-    // Get current session
+    // Get current session - Supabase is the single source of truth for identity
     const {
       data: { session },
     } = await supabase.auth.getSession();
@@ -291,7 +293,7 @@ export async function callAPI(
       "Content-Type": "application/json",
     };
 
-    // Add auth token if available
+    // Add auth token if available - this provides authentication to the API
     if (session?.access_token) {
       headers.Authorization = `Bearer ${session.access_token}`;
     }

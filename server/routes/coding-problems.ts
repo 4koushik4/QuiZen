@@ -1,25 +1,57 @@
 import { RequestHandler } from "express";
 import { createClient } from "@supabase/supabase-js";
 
-const supabase = createClient(
+// Service role client for admin operations
+const supabaseAdmin = createClient(
   process.env.VITE_SUPABASE_URL || "",
-  process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "",
+  process.env.SUPABASE_SERVICE_KEY || "",
 );
+
+// Get authenticated client from request headers
+function getAuthenticatedClient(req: any) {
+  const token = req.headers.authorization?.replace("Bearer ", "");
+  if (!token) return null;
+
+  return createClient(
+    process.env.VITE_SUPABASE_URL || "",
+    process.env.VITE_SUPABASE_ANON_KEY || "",
+    {
+      global: {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      },
+    },
+  );
+}
 
 // Create problem
 export const createProblem: RequestHandler = async (req, res) => {
   try {
     const { testId } = req.params;
-    const userId = req.headers["x-user-id"] as string;
 
-    // Verify test ownership
+    // Get authenticated user from Supabase session
+    const supabase = getAuthenticatedClient(req);
+    if (!supabase) {
+      return res.status(401).json({ error: "Unauthorized - no auth token" });
+    }
+
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return res.status(401).json({ error: "Unauthorized - invalid token" });
+    }
+
+    // Verify test ownership using RLS-aware query
     const { data: test } = await supabase
       .from("coding_tests")
       .select("creator_id")
       .eq("id", testId)
       .single();
 
-    if (!test || test.creator_id !== userId)
+    if (!test || test.creator_id !== user.id)
       return res.status(403).json({ error: "Unauthorized" });
 
     const {
@@ -36,7 +68,7 @@ export const createProblem: RequestHandler = async (req, res) => {
     } = req.body;
 
     // Get max problem order
-    const { data: problems } = await supabase
+    const { data: problems } = await supabaseAdmin
       .from("coding_problems")
       .select("problem_order")
       .eq("test_id", testId)
@@ -45,7 +77,7 @@ export const createProblem: RequestHandler = async (req, res) => {
 
     const problem_order = (problems?.[0]?.problem_order ?? -1) + 1;
 
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
       .from("coding_problems")
       .insert([
         {
@@ -83,7 +115,8 @@ export const getProblems: RequestHandler = async (req, res) => {
   try {
     const { testId } = req.params;
 
-    const { data, error } = await supabase
+    // Use admin client for reading (no auth required, problems are public within a test)
+    const { data, error } = await supabaseAdmin
       .from("coding_problems")
       .select("*")
       .eq("test_id", testId)
@@ -100,9 +133,22 @@ export const getProblems: RequestHandler = async (req, res) => {
 export const getProblem: RequestHandler = async (req, res) => {
   try {
     const { problemId } = req.params;
-    const userId = req.headers["x-user-id"] as string;
 
-    const { data: problem } = await supabase
+    // Get authenticated client for ownership check
+    const supabase = getAuthenticatedClient(req);
+    if (!supabase) {
+      return res.status(401).json({ error: "Unauthorized - no auth token" });
+    }
+
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return res.status(401).json({ error: "Unauthorized - invalid token" });
+    }
+
+    const { data: problem } = await supabaseAdmin
       .from("coding_problems")
       .select("*")
       .eq("id", problemId)
@@ -111,22 +157,22 @@ export const getProblem: RequestHandler = async (req, res) => {
     if (!problem) return res.status(404).json({ error: "Problem not found" });
 
     // Get public test cases
-    const { data: publicTestCases } = await supabase
+    const { data: publicTestCases } = await supabaseAdmin
       .from("public_test_cases")
       .select("*")
       .eq("problem_id", problemId)
       .order("test_case_order", { ascending: true });
 
-    // Get hidden test cases if teacher
-    const { data: test } = await supabase
+    // Get hidden test cases if teacher (the one who created the test)
+    const { data: test } = await supabaseAdmin
       .from("coding_tests")
       .select("creator_id")
       .eq("id", problem.test_id)
       .single();
 
     let hiddenTestCases = [];
-    if (test?.creator_id === userId) {
-      const { data: hidden } = await supabase
+    if (test?.creator_id === user.id) {
+      const { data: hidden } = await supabaseAdmin
         .from("hidden_test_cases")
         .select("*")
         .eq("problem_id", problemId)
@@ -148,10 +194,22 @@ export const getProblem: RequestHandler = async (req, res) => {
 export const updateProblem: RequestHandler = async (req, res) => {
   try {
     const { problemId } = req.params;
-    const userId = req.headers["x-user-id"] as string;
+
+    const supabase = getAuthenticatedClient(req);
+    if (!supabase) {
+      return res.status(401).json({ error: "Unauthorized - no auth token" });
+    }
+
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return res.status(401).json({ error: "Unauthorized - invalid token" });
+    }
 
     // Verify ownership
-    const { data: problem } = await supabase
+    const { data: problem } = await supabaseAdmin
       .from("coding_problems")
       .select("test_id")
       .eq("id", problemId)
@@ -159,13 +217,13 @@ export const updateProblem: RequestHandler = async (req, res) => {
 
     if (!problem) return res.status(404).json({ error: "Problem not found" });
 
-    const { data: test } = await supabase
+    const { data: test } = await supabaseAdmin
       .from("coding_tests")
       .select("creator_id, status")
       .eq("id", problem.test_id)
       .single();
 
-    if (!test || test.creator_id !== userId)
+    if (!test || test.creator_id !== user.id)
       return res.status(403).json({ error: "Unauthorized" });
 
     if (test.status !== "draft" && test.status !== "scheduled") {
@@ -174,7 +232,7 @@ export const updateProblem: RequestHandler = async (req, res) => {
         .json({ error: "Cannot edit problem after test has started" });
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
       .from("coding_problems")
       .update(req.body)
       .eq("id", problemId)
@@ -191,9 +249,21 @@ export const updateProblem: RequestHandler = async (req, res) => {
 export const deleteProblem: RequestHandler = async (req, res) => {
   try {
     const { problemId } = req.params;
-    const userId = req.headers["x-user-id"] as string;
 
-    const { data: problem } = await supabase
+    const supabase = getAuthenticatedClient(req);
+    if (!supabase) {
+      return res.status(401).json({ error: "Unauthorized - no auth token" });
+    }
+
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return res.status(401).json({ error: "Unauthorized - invalid token" });
+    }
+
+    const { data: problem } = await supabaseAdmin
       .from("coding_problems")
       .select("test_id")
       .eq("id", problemId)
@@ -201,16 +271,16 @@ export const deleteProblem: RequestHandler = async (req, res) => {
 
     if (!problem) return res.status(404).json({ error: "Problem not found" });
 
-    const { data: test } = await supabase
+    const { data: test } = await supabaseAdmin
       .from("coding_tests")
       .select("creator_id")
       .eq("id", problem.test_id)
       .single();
 
-    if (!test || test.creator_id !== userId)
+    if (!test || test.creator_id !== user.id)
       return res.status(403).json({ error: "Unauthorized" });
 
-    const { error } = await supabase
+    const { error } = await supabaseAdmin
       .from("coding_problems")
       .delete()
       .eq("id", problemId);
@@ -226,28 +296,40 @@ export const deleteProblem: RequestHandler = async (req, res) => {
 export const createPublicTestCase: RequestHandler = async (req, res) => {
   try {
     const { problemId } = req.params;
-    const userId = req.headers["x-user-id"] as string;
+
+    const supabase = getAuthenticatedClient(req);
+    if (!supabase) {
+      return res.status(401).json({ error: "Unauthorized - no auth token" });
+    }
+
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return res.status(401).json({ error: "Unauthorized - invalid token" });
+    }
 
     // Verify ownership
-    const { data: problem } = await supabase
+    const { data: problem } = await supabaseAdmin
       .from("coding_problems")
       .select("test_id")
       .eq("id", problemId)
       .single();
 
-    const { data: test } = await supabase
+    const { data: test } = await supabaseAdmin
       .from("coding_tests")
       .select("creator_id")
       .eq("id", problem.test_id)
       .single();
 
-    if (!test || test.creator_id !== userId)
+    if (!test || test.creator_id !== user.id)
       return res.status(403).json({ error: "Unauthorized" });
 
     const { input, expected_output, time_limit_ms, memory_limit_mb } = req.body;
 
     // Get max order
-    const { data: testCases } = await supabase
+    const { data: testCases } = await supabaseAdmin
       .from("public_test_cases")
       .select("test_case_order")
       .eq("problem_id", problemId)
@@ -256,7 +338,7 @@ export const createPublicTestCase: RequestHandler = async (req, res) => {
 
     const test_case_order = (testCases?.[0]?.test_case_order ?? -1) + 1;
 
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
       .from("public_test_cases")
       .insert([
         {
@@ -281,26 +363,38 @@ export const createPublicTestCase: RequestHandler = async (req, res) => {
 export const createHiddenTestCase: RequestHandler = async (req, res) => {
   try {
     const { problemId } = req.params;
-    const userId = req.headers["x-user-id"] as string;
 
-    const { data: problem } = await supabase
+    const supabase = getAuthenticatedClient(req);
+    if (!supabase) {
+      return res.status(401).json({ error: "Unauthorized - no auth token" });
+    }
+
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return res.status(401).json({ error: "Unauthorized - invalid token" });
+    }
+
+    const { data: problem } = await supabaseAdmin
       .from("coding_problems")
       .select("test_id")
       .eq("id", problemId)
       .single();
 
-    const { data: test } = await supabase
+    const { data: test } = await supabaseAdmin
       .from("coding_tests")
       .select("creator_id")
       .eq("id", problem.test_id)
       .single();
 
-    if (!test || test.creator_id !== userId)
+    if (!test || test.creator_id !== user.id)
       return res.status(403).json({ error: "Unauthorized" });
 
     const { input, expected_output, time_limit_ms, memory_limit_mb } = req.body;
 
-    const { data: testCases } = await supabase
+    const { data: testCases } = await supabaseAdmin
       .from("hidden_test_cases")
       .select("test_case_order")
       .eq("problem_id", problemId)
@@ -309,7 +403,7 @@ export const createHiddenTestCase: RequestHandler = async (req, res) => {
 
     const test_case_order = (testCases?.[0]?.test_case_order ?? -1) + 1;
 
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
       .from("hidden_test_cases")
       .insert([
         {
@@ -334,12 +428,24 @@ export const createHiddenTestCase: RequestHandler = async (req, res) => {
 export const deleteTestCase: RequestHandler = async (req, res) => {
   try {
     const { testCaseId, caseType } = req.params;
-    const userId = req.headers["x-user-id"] as string;
+
+    const supabase = getAuthenticatedClient(req);
+    if (!supabase) {
+      return res.status(401).json({ error: "Unauthorized - no auth token" });
+    }
+
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return res.status(401).json({ error: "Unauthorized - invalid token" });
+    }
 
     const table =
       caseType === "public" ? "public_test_cases" : "hidden_test_cases";
 
-    const { data: testCase } = await supabase
+    const { data: testCase } = await supabaseAdmin
       .from(table)
       .select("problem_id")
       .eq("id", testCaseId)
@@ -348,22 +454,22 @@ export const deleteTestCase: RequestHandler = async (req, res) => {
     if (!testCase)
       return res.status(404).json({ error: "Test case not found" });
 
-    const { data: problem } = await supabase
+    const { data: problem } = await supabaseAdmin
       .from("coding_problems")
       .select("test_id")
       .eq("id", testCase.problem_id)
       .single();
 
-    const { data: test } = await supabase
+    const { data: test } = await supabaseAdmin
       .from("coding_tests")
       .select("creator_id")
       .eq("id", problem.test_id)
       .single();
 
-    if (!test || test.creator_id !== userId)
+    if (!test || test.creator_id !== user.id)
       return res.status(403).json({ error: "Unauthorized" });
 
-    const { error } = await supabase.from(table).delete().eq("id", testCaseId);
+    const { error } = await supabaseAdmin.from(table).delete().eq("id", testCaseId);
 
     if (error) return res.status(400).json({ error: error.message });
     res.json({ success: true });

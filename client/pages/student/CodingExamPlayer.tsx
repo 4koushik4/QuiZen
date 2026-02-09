@@ -76,16 +76,15 @@ export default function CodingExamPlayer() {
     Record<string, SubmissionResult>
   >({});
   const [showSubmitAll, setShowSubmitAll] = useState(false);
-  const userId = user?.id || "";
   const autoSaveRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
-    if (!user || !joinCode || !userId) {
+    if (!user || !joinCode) {
       navigate("/join-coding-test");
       return;
     }
     loadTest();
-  }, [user, joinCode, userId, navigate]);
+  }, [user, joinCode, navigate]);
 
   // Auto-save functionality
   useEffect(() => {
@@ -119,23 +118,17 @@ export default function CodingExamPlayer() {
       const test = await callAPI(
         `/api/coding-tests/code/${joinCode}`,
         "GET",
-        undefined,
-        userId,
       );
 
       // Fetch full test with problems
       const fullTest = await callAPI(
         `/api/coding-tests/${test.id}`,
         "GET",
-        undefined,
-        userId,
       );
 
       const problems = await callAPI(
         `/api/coding-tests/${test.id}/problems`,
         "GET",
-        undefined,
-        userId,
       );
 
       setTestData({
@@ -181,7 +174,6 @@ export default function CodingExamPlayer() {
           code: codes[currentProblem.id],
           language: languages[currentProblem.id],
         },
-        userId,
       );
 
       setTestResults({
@@ -212,7 +204,6 @@ export default function CodingExamPlayer() {
               code: codes[problem.id],
               language: languages[problem.id],
             },
-            userId,
           );
         }
       }

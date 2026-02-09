@@ -49,33 +49,6 @@ import {
   getStudentResults,
 } from "./routes/analytics";
 
-// Middleware to extract user ID from header or query params
-const getUserIdMiddleware = (
-  req: express.Request,
-  _res: express.Response,
-  next: express.NextFunction,
-) => {
-  // Extract from x-user-id header (set by frontend)
-  const userIdFromHeader = req.headers["x-user-id"];
-  if (userIdFromHeader) {
-    // Header already set, keep it
-    next();
-    return;
-  }
-
-  // Extract from query params
-  const userIdFromQuery = req.query.userId as string;
-  if (userIdFromQuery) {
-    req.headers["x-user-id"] = userIdFromQuery;
-    next();
-    return;
-  }
-
-  // Fallback to test user for development
-  req.headers["x-user-id"] = "test-user";
-  next();
-};
-
 export async function createServer() {
   // Load dotenv at runtime to avoid bundlers pulling it into ESM build step
   try {
@@ -96,7 +69,6 @@ export async function createServer() {
   app.use(cors());
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
-  app.use(getUserIdMiddleware);
 
   // Example API routes
   app.get("/api/ping", (_req, res) => {
