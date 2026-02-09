@@ -3,7 +3,10 @@ import { createClient } from "@supabase/supabase-js";
 
 // Service role client for admin operations (no auth)
 const supabaseUrl = process.env.VITE_SUPABASE_URL || "";
-const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY || "";
+const serviceRoleKey =
+  process.env.SUPABASE_SERVICE_ROLE_KEY ||
+  process.env.SUPABASE_SERVICE_KEY ||
+  "";
 
 if (!supabaseUrl || !serviceRoleKey) {
   console.warn("⚠️  Missing Supabase credentials for admin client:", {
@@ -53,7 +56,9 @@ export const createCodingTest: RequestHandler = async (req, res) => {
 
     const token = authHeader.replace("Bearer ", "");
     if (!token) {
-      return res.status(401).json({ error: "Unauthorized - invalid token format" });
+      return res
+        .status(401)
+        .json({ error: "Unauthorized - invalid token format" });
     }
 
     // 2. Get authenticated user from Supabase using token
@@ -106,11 +111,20 @@ export const createCodingTest: RequestHandler = async (req, res) => {
       title,
       description: description || "",
       creator_id: userId,
-      duration_minutes: typeof duration_minutes === "string" ? parseInt(duration_minutes) : duration_minutes,
-      total_marks: typeof total_marks === "string" ? parseInt(total_marks) : (total_marks || 0),
+      duration_minutes:
+        typeof duration_minutes === "string"
+          ? parseInt(duration_minutes)
+          : duration_minutes,
+      total_marks:
+        typeof total_marks === "string"
+          ? parseInt(total_marks)
+          : total_marks || 0,
       start_time: new Date(start_time).toISOString(),
       end_time: new Date(end_time).toISOString(),
-      attempt_limit: typeof attempt_limit === "string" ? parseInt(attempt_limit) : (attempt_limit || 1),
+      attempt_limit:
+        typeof attempt_limit === "string"
+          ? parseInt(attempt_limit)
+          : attempt_limit || 1,
       join_code: joinCode,
       status: "draft",
       copy_paste_restricted: copy_paste_restricted === true,
