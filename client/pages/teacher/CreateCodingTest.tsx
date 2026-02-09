@@ -126,6 +126,8 @@ export default function CreateCodingTest() {
       const startTime = new Date(data.start_time).toISOString();
       const endTime = new Date(data.end_time).toISOString();
 
+      // Build payload with ONLY the required fields
+      // DO NOT include userId, creator_id, or any custom IDs
       const testData = {
         title: data.title,
         description: data.description,
@@ -146,7 +148,7 @@ export default function CreateCodingTest() {
         await callAPI(`/api/coding-tests/${testId}`, "PUT", testData);
         toast.success("Test updated successfully");
       } else {
-        // Create new test
+        // Create new test - callAPI automatically adds Bearer token from session
         const response = await callAPI("/api/coding-tests", "POST", testData);
         currentTestId = response.id;
         toast.success("Test created successfully");
