@@ -111,20 +111,8 @@ export const createCodingTest: RequestHandler = async (req, res) => {
       lock_after_start: lock_after_start !== false,
     };
 
-    // 6. Create authenticated client with token and insert
-    const authenticatedClient = createClient(
-      process.env.VITE_SUPABASE_URL || "",
-      process.env.VITE_SUPABASE_ANON_KEY || "",
-      {
-        global: {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        },
-      },
-    );
-
-    const { data, error } = await authenticatedClient
+    // 6. Use service role client to bypass RLS (backend already authenticated the user via Supabase)
+    const { data, error } = await supabaseAdmin
       .from("coding_tests")
       .insert([testPayload])
       .select();
