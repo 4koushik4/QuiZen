@@ -95,8 +95,8 @@ export default function CreateDefinitionTest() {
     try {
       setIsSaving(true);
 
-      if (questions.length === 0) {
-        toast.error("Please add at least one question");
+      if (questions.length !== 10) {
+        toast.error("Exam must contain exactly 10 questions");
         return;
       }
 
