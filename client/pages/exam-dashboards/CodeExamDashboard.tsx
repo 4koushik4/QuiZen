@@ -54,9 +54,9 @@ export default function CodeExamDashboard() {
     try {
       setIsLoading(true);
       const { data, error } = await supabase
-        .from("quizzes")
+        .from("coding_tests")
         .select(
-          "id,title,description,type,mode,code,is_published,is_global,is_active,creator_id,created_at",
+          "id,title,description,code,is_published,is_global,is_active,creator_id,created_at",
         )
         .eq("creator_id", user?.id)
         .order("created_at", { ascending: false });
