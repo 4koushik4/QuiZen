@@ -26,6 +26,7 @@ export default function DefinitionExamPlayer() {
   const [exam, setExam] = useState<Quiz | null>(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [responses, setResponses] = useState<Record<string, string>>({});
+  const [similarityScores, setSimilarityScores] = useState<SimilarityScores>({});
   const [timeLeft, setTimeLeft] = useState<number | null>(null);
   const [isFinished, setIsFinished] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
