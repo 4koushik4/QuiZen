@@ -19,7 +19,7 @@ export function Header() {
         <div className="flex items-center gap-2">
           <Link to="/" className="flex items-center gap-2">
             <div>
-              <img src="/logo.png" alt="QuiZen Logo" className="h-20 w-auto" />
+              <img src="/logo.png" alt="QuiZen Logo" className="h-12 w-auto" />
             </div>
             <span className="text-xl font-bold tracking-tight hidden sm:inline-block">
               Qui<span className="text-primary">Zen</span>
