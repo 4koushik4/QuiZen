@@ -226,21 +226,13 @@ export default function DefinitionExamPlayer() {
               )}
             </CardHeader>
             <CardContent className="space-y-6">
-              {/* Hint about keyword matching */}
+              {/* Hint about evaluation */}
               <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-900">
-                <p className="font-semibold mb-1">💡 Hint:</p>
+                <p className="font-semibold mb-1">💡 Note:</p>
                 <p>
-                  Your answer will be evaluated based on key concepts and
-                  terminology.
+                  Your answer will be evaluated based on accuracy and
+                  resemblance to the model answer.
                 </p>
-                {currentQuestion.keywords &&
-                  currentQuestion.keywords.length > 0 && (
-                    <div className="mt-2">
-                      <p className="text-xs opacity-75">
-                        Expected keywords: {currentQuestion.keywords.join(", ")}
-                      </p>
-                    </div>
-                  )}
               </div>
 
               {/* Answer textarea */}
