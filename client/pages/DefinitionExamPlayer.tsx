@@ -244,18 +244,31 @@ export default function DefinitionExamPlayer() {
               {/* Answer textarea */}
               <div className="space-y-2">
                 <Label htmlFor={`answer-${currentQuestion.id}`}>
-                  Your Answer (Points: {currentQuestion.points})
+                  Your Answer (Points: 0.5)
                 </Label>
                 <Textarea
                   id={`answer-${currentQuestion.id}`}
                   placeholder="Type your answer here..."
                   value={responses[currentQuestion.id] || ""}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    const newAnswer = e.target.value;
                     setResponses({
                       ...responses,
-                      [currentQuestion.id]: e.target.value,
-                    })
-                  }
+                      [currentQuestion.id]: newAnswer,
+                    });
+                    // Calculate resemblance in real-time
+                    if (newAnswer.trim() && currentQuestion.modelAnswer) {
+                      const similarity = calculateSimilarity(
+                        newAnswer,
+                        currentQuestion.modelAnswer,
+                        currentQuestion.keywords
+                      );
+                      setSimilarityScores({
+                        ...similarityScores,
+                        [currentQuestion.id]: similarity,
+                      });
+                    }
+                  }}
                   className="min-h-32 text-base"
                   disabled={isFinished || isSubmitting}
                 />
@@ -263,6 +276,17 @@ export default function DefinitionExamPlayer() {
                   {(responses[currentQuestion.id] || "").length} characters
                 </p>
               </div>
+
+              {/* Resemblance bar - shown when student has typed something */}
+              {responses[currentQuestion.id] && (
+                <div className="mt-4">
+                  <ResemblanceBar
+                    similarity={similarityScores[currentQuestion.id] || 0}
+                    threshold={17}
+                    showLabel={true}
+                  />
+                </div>
+              )}
 
               {/* Model answer for reference (shown after submission) */}
               {currentQuestion.modelAnswer && (
