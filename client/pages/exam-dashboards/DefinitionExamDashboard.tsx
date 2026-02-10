@@ -193,7 +193,7 @@ export default function DefinitionExamDashboard() {
               className="pl-10"
             />
           </div>
-          <Button onClick={() => navigate("/create?type=definition")}>
+          <Button onClick={() => navigate("/create-definition-test")}>
             <Plus className="mr-2 h-4 w-4" />
             Create Exam
           </Button>

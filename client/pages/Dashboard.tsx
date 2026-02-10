@@ -149,14 +149,16 @@ export default function Dashboard() {
           >
             <CardHeader className="text-center">
               <div className="flex justify-center mb-4">{exam.icon}</div>
-              <CardTitle className="text-xl">{exam.title}</CardTitle>
+              <CardTitle className="text-xl text-black">{exam.title}</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-muted-foreground mb-4 text-center">
+              <p className="text-sm text-black mb-4 text-center">
                 {exam.description}
               </p>
               <div className="flex items-center justify-between">
-                <span className="text-2xl font-bold">{exam.count}</span>
+                <span className="text-2xl font-bold text-black">
+                  {exam.count}
+                </span>
                 <Button size="sm" variant="outline">
                   {isTeacher ? "Manage" : "Browse"}
                 </Button>

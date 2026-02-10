@@ -27,7 +27,7 @@ export default function QuizPlayer() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const isGuest = !user;
-  const guestName = sessionStorage.getItem("guest_name");
+  const [guestName, setGuestName] = useState<string | null>(null);
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [responses, setResponses] = useState<Record<string, any>>({});
@@ -144,6 +144,11 @@ export default function QuizPlayer() {
 
     fetchQuiz();
   }, [id, navigate]);
+
+  // Load guest name from sessionStorage after mount to prevent hydration mismatch
+  useEffect(() => {
+    setGuestName(sessionStorage.getItem("guest_name"));
+  }, []);
 
   const currentQuestion = quiz?.questions[currentQuestionIndex];
 

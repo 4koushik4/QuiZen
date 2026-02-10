@@ -25,6 +25,7 @@ import QuizExamDashboard from "@/pages/exam-dashboards/QuizExamDashboard";
 import CodeExamDashboard from "@/pages/exam-dashboards/CodeExamDashboard";
 import DefinitionExamDashboard from "@/pages/exam-dashboards/DefinitionExamDashboard";
 import MultipleTestExamDashboard from "@/pages/exam-dashboards/MultipleTestExamDashboard";
+import CreateDefinitionTest from "@/pages/CreateDefinitionTest";
 import JoinExamPage from "@/pages/JoinExamPage";
 import DefinitionExamPlayer from "@/pages/DefinitionExamPlayer";
 import CodingTestManagement from "@/pages/teacher/CodingTestManagement";
@@ -74,6 +75,14 @@ function App() {
                 <Route
                   path="/exam-dashboard/definition"
                   element={<DefinitionExamDashboard />}
+                />
+                <Route
+                  path="/create-definition-test"
+                  element={<CreateDefinitionTest />}
+                />
+                <Route
+                  path="/create-definition-test/:id"
+                  element={<CreateDefinitionTest />}
                 />
                 <Route
                   path="/exam-dashboard/multiple"

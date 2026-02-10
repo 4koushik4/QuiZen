@@ -12,6 +12,12 @@ import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import { Quiz, DefinitionQuestion } from "@shared/api";
 import { supabase } from "@/lib/supabase";
+import { calculateSimilarity, meetsThreshold } from "@/lib/text-similarity";
+import { ResemblanceBar } from "@/components/definition/ResemblanceBar";
+
+interface SimilarityScores {
+  [questionId: string]: number;
+}
 
 export default function DefinitionExamPlayer() {
   const { id } = useParams();
@@ -20,6 +26,9 @@ export default function DefinitionExamPlayer() {
   const [exam, setExam] = useState<Quiz | null>(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [responses, setResponses] = useState<Record<string, string>>({});
+  const [similarityScores, setSimilarityScores] = useState<SimilarityScores>(
+    {},
+  );
   const [timeLeft, setTimeLeft] = useState<number | null>(null);
   const [isFinished, setIsFinished] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -91,46 +100,39 @@ export default function DefinitionExamPlayer() {
 
     setIsSubmitting(true);
     try {
-      // Calculate score based on keyword matching
+      // Calculate score based on text similarity (resemblance)
       let score = 0;
       exam.definitionQuestions?.forEach((q) => {
         const studentAnswer = responses[q.id] || "";
-        const keywords = q.keywords || [];
         const modelAnswer = q.modelAnswer || "";
+        const keywords = q.keywords || [];
 
-        if (studentAnswer.trim()) {
-          // Simple keyword matching: count how many keywords are present
-          const matchedKeywords = keywords.filter((kw) =>
-            studentAnswer.toLowerCase().includes(kw.toLowerCase()),
-          ).length;
+        if (studentAnswer.trim() && modelAnswer.trim()) {
+          // Calculate similarity using the new algorithm
+          const similarity = calculateSimilarity(
+            studentAnswer,
+            modelAnswer,
+            keywords,
+          );
 
-          const matchPercentage =
-            keywords.length > 0 ? (matchedKeywords / keywords.length) * 100 : 0;
-
-          // Award points based on keyword match percentage
-          if (matchPercentage >= 50) {
-            score += (q.points || 1) * 0.5; // 50% of points for partial match
-          }
-          if (matchPercentage === 100) {
-            score += (q.points || 1) * 0.5; // Full 100% of points for complete match
+          // Award 0.5 marks if similarity >= 17%
+          if (meetsThreshold(similarity, 17)) {
+            score += 0.5; // Each question is 0.5 marks
           }
         }
       });
 
-      const totalPoints =
-        exam.definitionQuestions?.reduce(
-          (acc, q) => acc + (q.points || 1),
-          0,
-        ) || 0;
+      const totalPoints = (exam.definitionQuestions?.length || 0) * 0.5; // 10 questions * 0.5 = 5 marks
 
       const attemptData = {
         quiz_id: exam.id,
         user_id: user.id,
         user_name: user.name,
-        score: Math.round(score),
+        score: Math.round(score * 100) / 100, // Keep decimal for accuracy
         total_points: totalPoints,
         time_taken: Math.floor((Date.now() - startTime) / 1000),
         responses,
+        similarity_scores: similarityScores, // Store similarity scores for reference
         exam_format: "definition_terminology",
       };
 
@@ -151,7 +153,7 @@ export default function DefinitionExamPlayer() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [exam, user, responses, startTime, navigate]);
+  }, [exam, user, responses, similarityScores, startTime, navigate]);
 
   if (!exam) {
     return (
@@ -244,18 +246,31 @@ export default function DefinitionExamPlayer() {
               {/* Answer textarea */}
               <div className="space-y-2">
                 <Label htmlFor={`answer-${currentQuestion.id}`}>
-                  Your Answer (Points: {currentQuestion.points})
+                  Your Answer (Points: 0.5)
                 </Label>
                 <Textarea
                   id={`answer-${currentQuestion.id}`}
                   placeholder="Type your answer here..."
                   value={responses[currentQuestion.id] || ""}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    const newAnswer = e.target.value;
                     setResponses({
                       ...responses,
-                      [currentQuestion.id]: e.target.value,
-                    })
-                  }
+                      [currentQuestion.id]: newAnswer,
+                    });
+                    // Calculate resemblance in real-time
+                    if (newAnswer.trim() && currentQuestion.modelAnswer) {
+                      const similarity = calculateSimilarity(
+                        newAnswer,
+                        currentQuestion.modelAnswer,
+                        currentQuestion.keywords,
+                      );
+                      setSimilarityScores({
+                        ...similarityScores,
+                        [currentQuestion.id]: similarity,
+                      });
+                    }
+                  }}
                   className="min-h-32 text-base"
                   disabled={isFinished || isSubmitting}
                 />
@@ -263,6 +278,17 @@ export default function DefinitionExamPlayer() {
                   {(responses[currentQuestion.id] || "").length} characters
                 </p>
               </div>
+
+              {/* Resemblance bar - shown when student has typed something */}
+              {responses[currentQuestion.id] && (
+                <div className="mt-4">
+                  <ResemblanceBar
+                    similarity={similarityScores[currentQuestion.id] || 0}
+                    threshold={17}
+                    showLabel={true}
+                  />
+                </div>
+              )}
 
               {/* Model answer for reference (shown after submission) */}
               {currentQuestion.modelAnswer && (
