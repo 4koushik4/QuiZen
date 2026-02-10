@@ -293,7 +293,7 @@ export default function MultipleTestExamDashboard() {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => navigate(`/exam/${exam.id}/analytics`)}
+                      onClick={() => navigate(`/reports`)}
                     >
                       Analytics
                     </Button>
@@ -306,9 +306,7 @@ export default function MultipleTestExamDashboard() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem
-                          onClick={() =>
-                            navigate(`/edit-exam/${exam.id}?type=multiple`)
-                          }
+                          onClick={() => navigate(`/edit/${exam.id}`)}
                         >
                           <Edit2 className="mr-2 h-4 w-4" />
                           Edit
