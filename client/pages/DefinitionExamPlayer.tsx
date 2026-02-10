@@ -98,37 +98,29 @@ export default function DefinitionExamPlayer() {
 
     setIsSubmitting(true);
     try {
-      // Calculate score based on keyword matching
+      // Calculate score based on text similarity (resemblance)
       let score = 0;
       exam.definitionQuestions?.forEach((q) => {
         const studentAnswer = responses[q.id] || "";
-        const keywords = q.keywords || [];
         const modelAnswer = q.modelAnswer || "";
+        const keywords = q.keywords || [];
 
-        if (studentAnswer.trim()) {
-          // Simple keyword matching: count how many keywords are present
-          const matchedKeywords = keywords.filter((kw) =>
-            studentAnswer.toLowerCase().includes(kw.toLowerCase()),
-          ).length;
+        if (studentAnswer.trim() && modelAnswer.trim()) {
+          // Calculate similarity using the new algorithm
+          const similarity = calculateSimilarity(
+            studentAnswer,
+            modelAnswer,
+            keywords
+          );
 
-          const matchPercentage =
-            keywords.length > 0 ? (matchedKeywords / keywords.length) * 100 : 0;
-
-          // Award points based on keyword match percentage
-          if (matchPercentage >= 50) {
-            score += (q.points || 1) * 0.5; // 50% of points for partial match
-          }
-          if (matchPercentage === 100) {
-            score += (q.points || 1) * 0.5; // Full 100% of points for complete match
+          // Award 0.5 marks if similarity >= 17%
+          if (meetsThreshold(similarity, 17)) {
+            score += 0.5; // Each question is 0.5 marks
           }
         }
       });
 
-      const totalPoints =
-        exam.definitionQuestions?.reduce(
-          (acc, q) => acc + (q.points || 1),
-          0,
-        ) || 0;
+      const totalPoints = (exam.definitionQuestions?.length || 0) * 0.5; // 10 questions * 0.5 = 5 marks
 
       const attemptData = {
         quiz_id: exam.id,
