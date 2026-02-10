@@ -137,9 +137,10 @@ export default function DefinitionExamDashboard() {
   const handleToggleActive = async (exam: Quiz) => {
     try {
       const { error } = await supabase
-        .from("definition_tests")
+        .from("quizzes")
         .update({ is_active: !exam.isActive })
-        .eq("id", exam.id);
+        .eq("id", exam.id)
+        .eq("exam_format", "definition_terminology");
 
       if (error) throw error;
 
