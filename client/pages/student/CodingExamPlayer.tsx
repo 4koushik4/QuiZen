@@ -80,7 +80,7 @@ export default function CodingExamPlayer() {
 
   useEffect(() => {
     if (!user || !joinCode) {
-      navigate("/join-coding-test");
+      navigate("/coding-tests");
       return;
     }
     loadTest();
