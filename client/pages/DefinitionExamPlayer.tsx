@@ -126,10 +126,11 @@ export default function DefinitionExamPlayer() {
         quiz_id: exam.id,
         user_id: user.id,
         user_name: user.name,
-        score: Math.round(score),
+        score: Math.round(score * 100) / 100, // Keep decimal for accuracy
         total_points: totalPoints,
         time_taken: Math.floor((Date.now() - startTime) / 1000),
         responses,
+        similarity_scores: similarityScores, // Store similarity scores for reference
         exam_format: "definition_terminology",
       };
 
