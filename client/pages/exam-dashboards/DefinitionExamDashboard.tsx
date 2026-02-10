@@ -54,11 +54,12 @@ export default function DefinitionExamDashboard() {
     try {
       setIsLoading(true);
       const { data, error } = await supabase
-        .from("definition_tests_summary")
+        .from("quizzes")
         .select(
-          "id,title,description,code,is_published,is_global,is_active,creator_id,created_at,question_count",
+          "id,title,description,code,is_published,is_global,is_active,creator_id,created_at,definition_questions",
         )
         .eq("creator_id", user?.id)
+        .eq("exam_format", "definition_terminology")
         .order("created_at", { ascending: false });
 
       if (error) {
@@ -77,7 +78,7 @@ export default function DefinitionExamDashboard() {
             createdAt: q.created_at,
             joinCode: q.code,
             examFormat: "definition_terminology",
-            questionCount: q.question_count || 0,
+            questionCount: q.definition_questions?.length || 0,
           })),
         );
       }
