@@ -257,7 +257,6 @@ export default function CodeExamDashboard() {
 
                     {/* Stats */}
                     <div className="flex gap-4 text-sm text-muted-foreground">
-                      <span>{exam.questions?.length || 0} problems</span>
                       <span>
                         Created {new Date(exam.createdAt).toLocaleDateString()}
                       </span>
