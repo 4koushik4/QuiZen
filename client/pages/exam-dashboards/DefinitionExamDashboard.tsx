@@ -54,9 +54,9 @@ export default function DefinitionExamDashboard() {
     try {
       setIsLoading(true);
       const { data, error } = await supabase
-        .from("definition_tests")
+        .from("definition_tests_summary")
         .select(
-          "id,title,description,code,is_published,is_global,is_active,creator_id,created_at,questions",
+          "id,title,description,code,is_published,is_global,is_active,creator_id,created_at,question_count",
         )
         .eq("creator_id", user?.id)
         .order("created_at", { ascending: false });
@@ -77,7 +77,7 @@ export default function DefinitionExamDashboard() {
             createdAt: q.created_at,
             joinCode: q.code,
             examFormat: "definition_terminology",
-            definitionQuestions: q.questions || [],
+            definitionQuestions: Array(q.question_count).fill({}),
           })),
         );
       }
