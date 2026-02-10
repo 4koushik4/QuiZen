@@ -286,7 +286,7 @@ export default function DefinitionExamDashboard() {
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem
                           onClick={() =>
-                            navigate(`/edit-exam/${exam.id}?type=definition`)
+                            navigate(`/create-definition-test/${exam.id}`)
                           }
                         >
                           <Edit2 className="mr-2 h-4 w-4" />
