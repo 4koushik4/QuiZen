@@ -285,9 +285,18 @@ export default function CreateDefinitionTest() {
                   >
                     Cancel
                   </Button>
-                  <Button disabled={isSaving} className="gap-2">
+                  <Button
+                    disabled={isSaving || questions.length !== 10}
+                    className="gap-2"
+                    title={
+                      questions.length !== 10
+                        ? `Exactly 10 questions required (${questions.length}/10)`
+                        : ""
+                    }
+                  >
                     {isSaving && <Loader2 className="h-4 w-4 animate-spin" />}
-                    {testId ? "Update Test" : "Create Test"}
+                    {testId ? "Update Test" : "Create Test"} ({questions.length}
+                    /10)
                   </Button>
                 </div>
               </form>
