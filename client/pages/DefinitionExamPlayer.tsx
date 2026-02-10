@@ -151,7 +151,7 @@ export default function DefinitionExamPlayer() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [exam, user, responses, startTime, navigate]);
+  }, [exam, user, responses, similarityScores, startTime, navigate]);
 
   if (!exam) {
     return (
