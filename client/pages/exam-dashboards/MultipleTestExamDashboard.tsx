@@ -96,7 +96,7 @@ export default function MultipleTestExamDashboard() {
 
     try {
       const { error } = await supabase
-        .from("quizzes")
+        .from("multiple_tests")
         .delete()
         .eq("id", examId);
 
@@ -113,7 +113,7 @@ export default function MultipleTestExamDashboard() {
   const handleToggleGlobal = async (exam: Quiz) => {
     try {
       const { error } = await supabase
-        .from("quizzes")
+        .from("multiple_tests")
         .update({ is_global: !exam.isGlobal })
         .eq("id", exam.id);
 
@@ -134,7 +134,7 @@ export default function MultipleTestExamDashboard() {
   const handleToggleActive = async (exam: Quiz) => {
     try {
       const { error } = await supabase
-        .from("quizzes")
+        .from("multiple_tests")
         .update({ is_active: !exam.isActive })
         .eq("id", exam.id);
 
