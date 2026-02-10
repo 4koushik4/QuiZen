@@ -96,7 +96,7 @@ export default function DefinitionExamDashboard() {
 
     try {
       const { error } = await supabase
-        .from("quizzes")
+        .from("definition_tests")
         .delete()
         .eq("id", examId);
 
