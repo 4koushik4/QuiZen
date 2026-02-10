@@ -214,7 +214,7 @@ export default function DefinitionExamDashboard() {
             <p className="text-muted-foreground mb-4">
               No definition exams created yet
             </p>
-            <Button onClick={() => navigate("/create?type=definition")}>
+            <Button onClick={() => navigate("/create-definition-test")}>
               Create Your First Exam
             </Button>
           </CardContent>
