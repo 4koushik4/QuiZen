@@ -27,7 +27,7 @@ export default function QuizPlayer() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const isGuest = !user;
-  const guestName = sessionStorage.getItem("guest_name");
+  const [guestName, setGuestName] = useState<string | null>(null);
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [responses, setResponses] = useState<Record<string, any>>({});
