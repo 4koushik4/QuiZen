@@ -89,24 +89,6 @@ function App() {
                   element={<MultipleTestExamDashboard />}
                 />
 
-                {/* Exam Browse Routes (Student/Browsing) */}
-                <Route
-                  path="/exam-browse/quiz"
-                  element={<QuizExamDashboard />}
-                />
-                <Route
-                  path="/exam-browse/code"
-                  element={<CodeExamDashboard />}
-                />
-                <Route
-                  path="/exam-browse/definition"
-                  element={<DefinitionExamDashboard />}
-                />
-                <Route
-                  path="/exam-browse/multiple"
-                  element={<MultipleTestExamDashboard />}
-                />
-
                 {/* Student Join Routes */}
                 <Route path="/join-exam" element={<JoinExamPage />} />
 
