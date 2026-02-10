@@ -31,7 +31,6 @@ import DefinitionExamPlayer from "@/pages/DefinitionExamPlayer";
 import CodingTestManagement from "@/pages/teacher/CodingTestManagement";
 import CreateCodingTest from "@/pages/teacher/CreateCodingTest";
 import CodingAnalytics from "@/pages/teacher/CodingAnalytics";
-import StudentJoinCodingTest from "@/pages/student/StudentJoinCodingTest";
 import CodingExamPlayer from "@/pages/student/CodingExamPlayer";
 import StudentCodingResults from "@/pages/student/StudentCodingResults";
 function App() {
