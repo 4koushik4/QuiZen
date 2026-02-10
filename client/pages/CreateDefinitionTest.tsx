@@ -36,8 +36,10 @@ export default function CreateDefinitionTest() {
   const [isLoading, setIsLoading] = useState(testId ? true : false);
   const [isSaving, setIsSaving] = useState(false);
   const [questions, setQuestions] = useState<DefinitionQuestion[]>([]);
-  const [editingQuestion, setEditingQuestion] = useState<DefinitionQuestion | null>(null);
-  const [deleteQuestion, setDeleteQuestion] = useState<DefinitionQuestion | null>(null);
+  const [editingQuestion, setEditingQuestion] =
+    useState<DefinitionQuestion | null>(null);
+  const [deleteQuestion, setDeleteQuestion] =
+    useState<DefinitionQuestion | null>(null);
 
   const {
     register,
@@ -149,7 +151,11 @@ export default function CreateDefinitionTest() {
       return;
     }
 
-    if (!editingQuestion.modelAnswer || !editingQuestion.keywords || editingQuestion.keywords.length === 0) {
+    if (
+      !editingQuestion.modelAnswer ||
+      !editingQuestion.keywords ||
+      editingQuestion.keywords.length === 0
+    ) {
       toast.error("Please add model answer and at least one keyword");
       return;
     }
@@ -161,7 +167,9 @@ export default function CreateDefinitionTest() {
     } else {
       // Update existing
       setQuestions(
-        questions.map((q) => (q.id === editingQuestion.id ? editingQuestion : q))
+        questions.map((q) =>
+          q.id === editingQuestion.id ? editingQuestion : q,
+        ),
       );
       toast.success("Question updated");
     }
@@ -437,9 +445,7 @@ function QuestionEditor({
             placeholder="What is the definition of...?"
             rows={4}
             value={question.text}
-            onChange={(e) =>
-              onChange({ ...question, text: e.target.value })
-            }
+            onChange={(e) => onChange({ ...question, text: e.target.value })}
           />
         </div>
 
@@ -509,7 +515,7 @@ function QuestionEditor({
                 <button
                   onClick={() => {
                     const newKeywords = question.keywords?.filter(
-                      (_, i) => i !== idx
+                      (_, i) => i !== idx,
                     );
                     onChange({ ...question, keywords: newKeywords });
                   }}

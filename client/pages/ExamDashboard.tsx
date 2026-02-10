@@ -154,11 +154,11 @@ export default function ExamDashboard() {
               <CardTitle className="text-xl text-black">{exam.title}</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-black mb-4">
-                {exam.description}
-              </p>
+              <p className="text-sm text-black mb-4">{exam.description}</p>
               <div className="flex items-center justify-between">
-                <span className="text-2xl font-bold text-black">{exam.count}</span>
+                <span className="text-2xl font-bold text-black">
+                  {exam.count}
+                </span>
                 <Button size="sm" variant="outline">
                   {isTeacher ? "Manage" : "Browse"}
                 </Button>

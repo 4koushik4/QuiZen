@@ -26,7 +26,9 @@ export default function DefinitionExamPlayer() {
   const [exam, setExam] = useState<Quiz | null>(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [responses, setResponses] = useState<Record<string, string>>({});
-  const [similarityScores, setSimilarityScores] = useState<SimilarityScores>({});
+  const [similarityScores, setSimilarityScores] = useState<SimilarityScores>(
+    {},
+  );
   const [timeLeft, setTimeLeft] = useState<number | null>(null);
   const [isFinished, setIsFinished] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -110,7 +112,7 @@ export default function DefinitionExamPlayer() {
           const similarity = calculateSimilarity(
             studentAnswer,
             modelAnswer,
-            keywords
+            keywords,
           );
 
           // Award 0.5 marks if similarity >= 17%
@@ -261,7 +263,7 @@ export default function DefinitionExamPlayer() {
                       const similarity = calculateSimilarity(
                         newAnswer,
                         currentQuestion.modelAnswer,
-                        currentQuestion.keywords
+                        currentQuestion.keywords,
                       );
                       setSimilarityScores({
                         ...similarityScores,

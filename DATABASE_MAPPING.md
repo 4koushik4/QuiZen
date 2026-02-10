@@ -3,13 +3,14 @@
 ## Quick SQL Setup
 
 ### Option 1: Run All at Once
+
 Copy the entire contents of `sql/definition-terminology-schema.sql` and execute in your Supabase SQL editor.
 
 ### Option 2: Minimal Setup (If tables already exist)
 
 ```sql
 -- Step 1: Add columns to existing quizzes table
-ALTER TABLE quizzes 
+ALTER TABLE quizzes
 ADD COLUMN IF NOT EXISTS exam_format VARCHAR(50) DEFAULT 'quiz',
 ADD COLUMN IF NOT EXISTS definition_questions JSONB DEFAULT '[]',
 ADD COLUMN IF NOT EXISTS time_limit INTEGER DEFAULT 3600;
@@ -31,6 +32,7 @@ CREATE INDEX IF NOT EXISTS idx_attempts_exam_format ON attempts(exam_format);
 ### 1. **Creating a Definition Test** (Teacher)
 
 #### TypeScript Data (client/pages/CreateDefinitionTest.tsx):
+
 ```typescript
 interface TestData {
   title: string;
@@ -51,6 +53,7 @@ interface DefinitionQuestion {
 ```
 
 #### Maps to Database Query:
+
 ```sql
 INSERT INTO quizzes (
   title,
@@ -88,6 +91,7 @@ INSERT INTO quizzes (
 ```
 
 #### Frontend Code (from CreateDefinitionTest.tsx):
+
 ```typescript
 const { data: newTest, error } = await supabase
   .from("quizzes")
@@ -96,7 +100,7 @@ const { data: newTest, error } = await supabase
       title: data.title,
       description: data.description,
       exam_format: "definition_terminology",
-      definition_questions: questions,  // Array of DefinitionQuestion
+      definition_questions: questions, // Array of DefinitionQuestion
       time_limit: data.time_limit || 3600,
       creator_id: user?.id,
       type: "test",
@@ -114,6 +118,7 @@ const { data: newTest, error } = await supabase
 ### 2. **Student Taking Definition Test** (Player)
 
 #### TypeScript Data (client/pages/DefinitionExamPlayer.tsx):
+
 ```typescript
 interface SimilarityScores {
   [questionId: string]: number; // e.g., { "q1": 85, "q2": 92 }
@@ -133,6 +138,7 @@ interface AttemptData {
 ```
 
 #### Maps to Database Query:
+
 ```sql
 INSERT INTO attempts (
   quiz_id,
@@ -168,6 +174,7 @@ INSERT INTO attempts (
 ```
 
 #### Frontend Code (from DefinitionExamPlayer.tsx):
+
 ```typescript
 // Calculate similarity for each question
 exam.definitionQuestions?.forEach((q) => {
@@ -175,9 +182,9 @@ exam.definitionQuestions?.forEach((q) => {
   const similarity = calculateSimilarity(
     studentAnswer,
     q.modelAnswer || "",
-    q.keywords
+    q.keywords,
   );
-  
+
   if (meetsThreshold(similarity, 17)) {
     score += 0.5; // Award marks
   }
@@ -186,17 +193,19 @@ exam.definitionQuestions?.forEach((q) => {
 // Save attempt
 const { data, error } = await supabase
   .from("attempts")
-  .insert([{
-    quiz_id: exam.id,
-    user_id: user.id,
-    user_name: user.name,
-    score: Math.round(score * 100) / 100,
-    total_points: totalPoints,
-    time_taken: Math.floor((Date.now() - startTime) / 1000),
-    responses,
-    similarity_scores: similarityScores,
-    exam_format: "definition_terminology",
-  }])
+  .insert([
+    {
+      quiz_id: exam.id,
+      user_id: user.id,
+      user_name: user.name,
+      score: Math.round(score * 100) / 100,
+      total_points: totalPoints,
+      time_taken: Math.floor((Date.now() - startTime) / 1000),
+      responses,
+      similarity_scores: similarityScores,
+      exam_format: "definition_terminology",
+    },
+  ])
   .select("id")
   .single();
 ```
@@ -206,6 +215,7 @@ const { data, error } = await supabase
 ### 3. **Fetching Test Data** (Teacher Dashboard)
 
 #### SQL Query:
+
 ```sql
 SELECT
   id,
@@ -225,6 +235,7 @@ ORDER BY created_at DESC;
 ```
 
 #### Frontend Code (from DefinitionExamDashboard.tsx):
+
 ```typescript
 const { data, error } = await supabase
   .from("quizzes")
@@ -248,6 +259,7 @@ const mappedExam: Quiz = {
 ### 4. **Student Results** (Results Page)
 
 #### SQL Query:
+
 ```sql
 SELECT
   id,
@@ -267,6 +279,7 @@ WHERE id = 'attempt-uuid'
 ```
 
 #### Frontend Code:
+
 ```typescript
 const { data: attemptData } = await supabase
   .from("attempts")
@@ -287,6 +300,7 @@ attemptData.similarity_scores.forEach((score, questionId) => {
 ### 5. **Analytics View** (Teacher Analytics)
 
 #### SQL Query (Using View):
+
 ```sql
 -- View: definition_exam_analytics
 SELECT * FROM definition_exam_analytics
@@ -299,6 +313,7 @@ ORDER BY created_at DESC;
 ```
 
 #### Or Raw Query:
+
 ```sql
 SELECT
   q.id,
@@ -309,7 +324,7 @@ SELECT
   MAX(a.score) as max_score,
   ROUND(AVG(EXTRACT(EPOCH FROM (a.completed_at - a.created_at)))) as avg_time_seconds
 FROM quizzes q
-LEFT JOIN attempts a ON q.id = a.quiz_id 
+LEFT JOIN attempts a ON q.id = a.quiz_id
   AND a.exam_format = 'definition_terminology'
 WHERE q.exam_format = 'definition_terminology'
   AND q.creator_id = 'teacher-uuid'
@@ -361,26 +376,29 @@ GROUP BY q.id, q.title;
 ## Key Query Examples
 
 ### Get All Definition Exams for a Teacher
+
 ```sql
-SELECT * FROM quizzes 
-WHERE creator_id = $1 
+SELECT * FROM quizzes
+WHERE creator_id = $1
   AND exam_format = 'definition_terminology'
 ORDER BY created_at DESC;
 ```
 
 ### Get Student's Definition Test Attempts
+
 ```sql
 SELECT a.*, q.title, q.definition_questions
 FROM attempts a
 JOIN quizzes q ON a.quiz_id = q.id
-WHERE a.user_id = $1 
+WHERE a.user_id = $1
   AND a.exam_format = 'definition_terminology'
 ORDER BY a.completed_at DESC;
 ```
 
 ### Get Average Similarity Score for a Question
+
 ```sql
-SELECT 
+SELECT
   (similarity_scores->>'q1')::NUMERIC as q1_avg_similarity
 FROM attempts
 WHERE quiz_id = $1 AND exam_format = 'definition_terminology'
@@ -388,10 +406,11 @@ GROUP BY quiz_id;
 ```
 
 ### Find Students Who Passed (Score ≥ 17%)
+
 ```sql
 SELECT COUNT(DISTINCT user_id) as passed_students
 FROM attempts
-WHERE quiz_id = $1 
+WHERE quiz_id = $1
   AND exam_format = 'definition_terminology'
   AND score >= (total_points * 0.17);
 ```

@@ -24,7 +24,9 @@ export function ResemblanceBar({
             Answer Resemblance
           </span>
           <div className="flex items-center gap-2">
-            <span className={`text-lg font-bold ${meetsThreshold ? "text-green-600" : "text-yellow-600"}`}>
+            <span
+              className={`text-lg font-bold ${meetsThreshold ? "text-green-600" : "text-yellow-600"}`}
+            >
               {similarity}%
             </span>
             {meetsThreshold && (

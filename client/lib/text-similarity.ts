@@ -29,7 +29,7 @@ function levenshteinDistance(str1: string, str2: string): number {
       track[j][i] = Math.min(
         track[j][i - 1] + 1, // deletion
         track[j - 1][i] + 1, // insertion
-        track[j - 1][i - 1] + indicator // substitution
+        track[j - 1][i - 1] + indicator, // substitution
       );
     }
   }
@@ -57,7 +57,10 @@ function getWordVector(text: string): Map<string, number> {
 /**
  * Calculate cosine similarity between two word vectors
  */
-function cosineSimilarity(vec1: Map<string, number>, vec2: Map<string, number>): number {
+function cosineSimilarity(
+  vec1: Map<string, number>,
+  vec2: Map<string, number>,
+): number {
   let dotProduct = 0;
   let magnitude1 = 0;
   let magnitude2 = 0;
@@ -89,13 +92,13 @@ function cosineSimilarity(vec1: Map<string, number>, vec2: Map<string, number>):
  */
 function keywordMatchPercentage(
   studentAnswer: string,
-  keywords: string[]
+  keywords: string[],
 ): number {
   if (keywords.length === 0) return 0;
 
   const answerLower = studentAnswer.toLowerCase();
   const matchedCount = keywords.filter((kw) =>
-    answerLower.includes(kw.toLowerCase())
+    answerLower.includes(kw.toLowerCase()),
   ).length;
 
   return (matchedCount / keywords.length) * 100;
@@ -111,7 +114,7 @@ function keywordMatchPercentage(
 export function calculateSimilarity(
   studentAnswer: string,
   modelAnswer: string,
-  keywords?: string[]
+  keywords?: string[],
 ): number {
   if (!studentAnswer || !modelAnswer) {
     return 0;
@@ -162,6 +165,9 @@ export function calculateSimilarity(
  * @param threshold - Threshold percentage (default 17%)
  * @returns true if similarity >= threshold
  */
-export function meetsThreshold(similarity: number, threshold: number = 17): boolean {
+export function meetsThreshold(
+  similarity: number,
+  threshold: number = 17,
+): boolean {
   return similarity >= threshold;
 }

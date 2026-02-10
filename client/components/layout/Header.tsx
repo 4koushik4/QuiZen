@@ -28,9 +28,6 @@ export function Header() {
         </div>
 
         <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
-          
-            
-
           <Link to="/join" className="transition-colors hover:text-primary">
             Join Quiz
           </Link>
