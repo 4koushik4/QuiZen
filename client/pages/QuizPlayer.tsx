@@ -145,6 +145,11 @@ export default function QuizPlayer() {
     fetchQuiz();
   }, [id, navigate]);
 
+  // Load guest name from sessionStorage after mount to prevent hydration mismatch
+  useEffect(() => {
+    setGuestName(sessionStorage.getItem("guest_name"));
+  }, []);
+
   const currentQuestion = quiz?.questions[currentQuestionIndex];
 
   const handleFinish = useCallback(async () => {
