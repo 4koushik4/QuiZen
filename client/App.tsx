@@ -116,11 +116,7 @@ function App() {
                   element={<CodingAnalytics />}
                 />
 
-                {/* Student Advanced Coding Routes */}
-                <Route
-                  path="/join-coding-test"
-                  element={<StudentJoinCodingTest />}
-                />
+                {/* Coding Exam Player Routes */}
                 <Route
                   path="/coding-exam/:code"
                   element={<CodingExamPlayer />}
