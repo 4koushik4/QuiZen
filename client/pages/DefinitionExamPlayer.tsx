@@ -287,50 +287,61 @@ export default function DefinitionExamPlayer() {
         </motion.div>
       </AnimatePresence>
 
-      <div className="flex justify-end gap-4">
-        <Button
-          variant="outline"
-          onClick={() => {
-            if (currentQuestionIndex > 0) {
-              setCurrentQuestionIndex(currentQuestionIndex - 1);
-            }
-          }}
-          disabled={currentQuestionIndex === 0 || isSubmitting}
-        >
-          ← Previous
-        </Button>
-        <Button
-          onClick={() => {
-            if (
-              currentQuestionIndex <
-              (exam.definitionQuestions?.length || 0) - 1
-            ) {
-              setCurrentQuestionIndex(currentQuestionIndex + 1);
-            } else {
-              handleFinish();
-            }
-          }}
-          disabled={isSubmitting}
-          className="h-12 px-8 text-lg"
-        >
-          {isSubmitting ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Submitting...
-            </>
-          ) : currentQuestionIndex ===
-            (exam.definitionQuestions?.length || 0) - 1 ? (
-            <>
-              <CheckCircle2 className="mr-2 h-4 w-4" />
-              Submit Exam
-            </>
-          ) : (
-            <>
-              Next Question
-              <ArrowRight className="ml-2 h-4 w-4" />
-            </>
-          )}
-        </Button>
+      <div className="space-y-4">
+        {currentQuestionIndex === (exam.definitionQuestions?.length || 0) - 1 && (
+          <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-900">
+            <p className="font-semibold mb-1">⚠️ Before Submitting:</p>
+            <p>
+              Make sure you've answered all {exam.definitionQuestions?.length} questions.
+              You won't be able to retake this exam unless the teacher resets it.
+            </p>
+          </div>
+        )}
+        <div className="flex justify-end gap-4">
+          <Button
+            variant="outline"
+            onClick={() => {
+              if (currentQuestionIndex > 0) {
+                setCurrentQuestionIndex(currentQuestionIndex - 1);
+              }
+            }}
+            disabled={currentQuestionIndex === 0 || isSubmitting}
+          >
+            ← Previous
+          </Button>
+          <Button
+            onClick={() => {
+              if (
+                currentQuestionIndex <
+                (exam.definitionQuestions?.length || 0) - 1
+              ) {
+                setCurrentQuestionIndex(currentQuestionIndex + 1);
+              } else {
+                handleFinish();
+              }
+            }}
+            disabled={isSubmitting}
+            className="h-12 px-8 text-lg"
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Submitting...
+              </>
+            ) : currentQuestionIndex ===
+              (exam.definitionQuestions?.length || 0) - 1 ? (
+              <>
+                <CheckCircle2 className="mr-2 h-4 w-4" />
+                Submit Exam
+              </>
+            ) : (
+              <>
+                Next Question
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </>
+            )}
+          </Button>
+        </div>
       </div>
     </div>
   );
