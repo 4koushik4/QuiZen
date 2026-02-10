@@ -315,7 +315,7 @@ export default function CreateDefinitionTest() {
             />
           ) : (
             <>
-              {questions.length < 10 && (
+              {questions.length < 10 ? (
                 <Button
                   onClick={() =>
                     setEditingQuestion({
@@ -333,6 +333,14 @@ export default function CreateDefinitionTest() {
                   <Plus className="h-4 w-4" />
                   Add Question ({questions.length}/10)
                 </Button>
+              ) : (
+                <Card className="border-green-200 bg-green-50">
+                  <CardContent className="p-4">
+                    <p className="text-green-900 font-semibold">
+                      ✓ All 10 questions added! Save your exam to continue.
+                    </p>
+                  </CardContent>
+                </Card>
               )}
 
               {questions.length > 0 ? (
