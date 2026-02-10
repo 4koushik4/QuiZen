@@ -257,7 +257,6 @@ export default function QuizExamDashboard() {
 
                     {/* Stats */}
                     <div className="flex gap-4 text-sm text-muted-foreground">
-                      <span>{quiz.questions?.length || 0} questions</span>
                       <span>
                         Created {new Date(quiz.createdAt).toLocaleDateString()}
                       </span>
