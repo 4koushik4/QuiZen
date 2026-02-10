@@ -282,9 +282,7 @@ export default function CodeExamDashboard() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem
-                          onClick={() =>
-                            navigate(`/edit-exam/${exam.id}?type=code`)
-                          }
+                          onClick={() => navigate(`/edit/${exam.id}`)}
                         >
                           <Edit2 className="mr-2 h-4 w-4" />
                           Edit
