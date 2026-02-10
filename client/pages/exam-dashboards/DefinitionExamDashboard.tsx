@@ -77,7 +77,7 @@ export default function DefinitionExamDashboard() {
             createdAt: q.created_at,
             joinCode: q.code,
             examFormat: "definition_terminology",
-            definitionQuestions: Array(q.question_count).fill({}),
+            questionCount: q.question_count || 0,
           })),
         );
       }
