@@ -115,9 +115,10 @@ export default function DefinitionExamDashboard() {
   const handleToggleGlobal = async (exam: Quiz) => {
     try {
       const { error } = await supabase
-        .from("definition_tests")
+        .from("quizzes")
         .update({ is_global: !exam.isGlobal })
-        .eq("id", exam.id);
+        .eq("id", exam.id)
+        .eq("exam_format", "definition_terminology");
 
       if (error) throw error;
 
