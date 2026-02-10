@@ -156,7 +156,7 @@ export default function JoinExamPage() {
             <p className="text-sm text-center text-muted-foreground">
               Don't have a code? Ask your instructor for one or visit{" "}
               <button
-                onClick={() => navigate("/exams")}
+                onClick={() => navigate("/dashboard")}
                 className="text-primary hover:underline"
               >
                 the assessment center
