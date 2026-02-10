@@ -61,7 +61,6 @@ function App() {
                 <Route path="/terms" element={<Terms />} />
 
                 {/* Exam Dashboard Routes */}
-                <Route path="/exams" element={<ExamDashboard />} />
                 <Route
                   path="/exam-dashboard/quiz"
                   element={<QuizExamDashboard />}
