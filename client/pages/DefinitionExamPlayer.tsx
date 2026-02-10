@@ -290,15 +290,6 @@ export default function DefinitionExamPlayer() {
                 </div>
               )}
 
-              {/* Model answer for reference (shown after submission) */}
-              {currentQuestion.modelAnswer && (
-                <div className="p-4 bg-muted rounded-lg">
-                  <p className="text-sm font-semibold mb-2">Model Answer:</p>
-                  <p className="text-sm text-muted-foreground">
-                    {currentQuestion.modelAnswer}
-                  </p>
-                </div>
-              )}
             </CardContent>
           </Card>
         </motion.div>
