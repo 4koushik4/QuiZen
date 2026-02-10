@@ -282,7 +282,7 @@ export default function QuizExamDashboard() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem
-                          onClick={() => navigate(`/edit-quiz/${quiz.id}`)}
+                          onClick={() => navigate(`/edit/${quiz.id}`)}
                         >
                           <Edit2 className="mr-2 h-4 w-4" />
                           Edit
