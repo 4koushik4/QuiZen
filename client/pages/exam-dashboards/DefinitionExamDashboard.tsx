@@ -258,9 +258,7 @@ export default function DefinitionExamDashboard() {
 
                     {/* Stats */}
                     <div className="flex gap-4 text-sm text-muted-foreground">
-                      <span>
-                        {exam.definitionQuestions?.length || 0} questions
-                      </span>
+                      <span>{exam.questionCount || 0} questions</span>
                       <span>
                         Created {new Date(exam.createdAt).toLocaleDateString()}
                       </span>
