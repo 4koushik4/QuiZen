@@ -95,7 +95,7 @@ export default function JoinExamPage() {
       <Button
         variant="outline"
         size="sm"
-        onClick={() => navigate("/exams")}
+        onClick={() => navigate("/dashboard")}
         className="mb-8"
       >
         <ArrowLeft className="mr-2 h-4 w-4" />
