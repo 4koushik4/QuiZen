@@ -12,6 +12,8 @@ import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import { Quiz, DefinitionQuestion } from "@shared/api";
 import { supabase } from "@/lib/supabase";
+import { calculateSimilarity, meetsThreshold } from "@/lib/text-similarity";
+import { ResemblanceBar } from "@/components/definition/ResemblanceBar";
 
 export default function DefinitionExamPlayer() {
   const { id } = useParams();
