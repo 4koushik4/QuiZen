@@ -156,7 +156,7 @@ export default function Dashboard() {
                   {exam.count}
                 </span>
                 <Button size="sm" variant="outline">
-                  {isTeacher ? "Manage" : "Browse"}
+                  Access
                 </Button>
               </div>
             </CardContent>
