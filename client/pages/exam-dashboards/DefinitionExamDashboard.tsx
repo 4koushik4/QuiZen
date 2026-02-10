@@ -272,7 +272,7 @@ export default function DefinitionExamDashboard() {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => navigate(`/exam/${exam.id}/analytics`)}
+                      onClick={() => navigate(`/reports`)}
                     >
                       Analytics
                     </Button>
