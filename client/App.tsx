@@ -77,6 +77,14 @@ function App() {
                   element={<DefinitionExamDashboard />}
                 />
                 <Route
+                  path="/create-definition-test"
+                  element={<CreateDefinitionTest />}
+                />
+                <Route
+                  path="/create-definition-test/:id"
+                  element={<CreateDefinitionTest />}
+                />
+                <Route
                   path="/exam-dashboard/multiple"
                   element={<MultipleTestExamDashboard />}
                 />
