@@ -54,9 +54,9 @@ export default function MultipleTestExamDashboard() {
     try {
       setIsLoading(true);
       const { data, error } = await supabase
-        .from("quizzes")
+        .from("multiple_tests")
         .select(
-          "id,title,description,type,mode,code,is_published,is_global,is_active,creator_id,created_at",
+          "id,title,description,code,is_published,is_global,is_active,creator_id,created_at,test_types",
         )
         .eq("creator_id", user?.id)
         .order("created_at", { ascending: false });
@@ -77,7 +77,7 @@ export default function MultipleTestExamDashboard() {
             createdAt: q.created_at,
             joinCode: q.code,
             examFormat: "multiple_test_exam",
-            multiTestExamTypes: q.multi_test_exam_types || ["quiz"],
+            multiTestExamTypes: q.test_types || ["quiz"],
           })),
         );
       }
