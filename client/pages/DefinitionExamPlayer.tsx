@@ -46,7 +46,7 @@ export default function DefinitionExamPlayer() {
 
         if (error || !data) {
           toast.error("Exam not found");
-          navigate("/exams");
+          navigate("/dashboard");
           return;
         }
 
@@ -63,7 +63,7 @@ export default function DefinitionExamPlayer() {
 
         if (!mappedExam.isActive) {
           toast.error("This exam has been stopped");
-          navigate("/exams");
+          navigate("/dashboard");
           return;
         }
 
@@ -76,7 +76,7 @@ export default function DefinitionExamPlayer() {
       } catch (error) {
         console.error("Error fetching exam:", error);
         toast.error("Failed to load exam");
-        navigate("/exams");
+        navigate("/dashboard");
       }
     };
 
