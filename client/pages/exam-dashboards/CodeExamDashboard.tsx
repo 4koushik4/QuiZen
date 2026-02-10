@@ -269,7 +269,7 @@ export default function CodeExamDashboard() {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => navigate(`/exam/${exam.id}/analytics`)}
+                      onClick={() => navigate(`/coding-tests/${exam.id}/analytics`)}
                     >
                       Analytics
                     </Button>
