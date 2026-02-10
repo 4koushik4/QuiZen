@@ -95,7 +95,7 @@ export default function CodeExamDashboard() {
 
     try {
       const { error } = await supabase
-        .from("quizzes")
+        .from("coding_tests")
         .delete()
         .eq("id", examId);
 
@@ -112,7 +112,7 @@ export default function CodeExamDashboard() {
   const handleToggleGlobal = async (exam: Quiz) => {
     try {
       const { error } = await supabase
-        .from("quizzes")
+        .from("coding_tests")
         .update({ is_global: !exam.isGlobal })
         .eq("id", exam.id);
 
@@ -133,7 +133,7 @@ export default function CodeExamDashboard() {
   const handleToggleActive = async (exam: Quiz) => {
     try {
       const { error } = await supabase
-        .from("quizzes")
+        .from("coding_tests")
         .update({ is_active: !exam.isActive })
         .eq("id", exam.id);
 
