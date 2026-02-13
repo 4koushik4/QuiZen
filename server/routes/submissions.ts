@@ -1,10 +1,27 @@
 import { RequestHandler } from "express";
 import { createClient } from "@supabase/supabase-js";
 
-const supabase = createClient(
-  process.env.VITE_SUPABASE_URL || "",
-  process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "",
-);
+// Lazy-loaded Supabase client
+let supabase: ReturnType<typeof createClient> | null = null;
+
+function getSupabaseClient() {
+  if (!supabase) {
+    const supabaseUrl = process.env.VITE_SUPABASE_URL || "";
+    const supabaseKey =
+      process.env.SUPABASE_SERVICE_KEY ||
+      process.env.VITE_SUPABASE_ANON_KEY ||
+      "";
+
+    if (!supabaseUrl || !supabaseKey) {
+      throw new Error(
+        `Missing Supabase credentials. URL: ${!!supabaseUrl}, Key: ${!!supabaseKey}`
+      );
+    }
+
+    supabase = createClient(supabaseUrl, supabaseKey);
+  }
+  return supabase;
+}
 
 // Submit and execute code
 export const submitCode: RequestHandler = async (req, res) => {
