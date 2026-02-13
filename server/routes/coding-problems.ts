@@ -1,11 +1,24 @@
 import { RequestHandler } from "express";
 import { createClient } from "@supabase/supabase-js";
 
-// Service role client for admin operations
-const supabaseAdmin = createClient(
-  process.env.VITE_SUPABASE_URL || "",
-  process.env.SUPABASE_SERVICE_KEY || "",
-);
+// Lazy-loaded service role client for admin operations (no auth)
+let supabaseAdmin: ReturnType<typeof createClient> | null = null;
+
+function getSupabaseAdmin() {
+  if (!supabaseAdmin) {
+    const supabaseUrl = process.env.VITE_SUPABASE_URL || "";
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_KEY || "";
+
+    if (!supabaseUrl || !serviceRoleKey) {
+      throw new Error(
+        `Missing Supabase credentials. URL: ${!!supabaseUrl}, Key: ${!!serviceRoleKey}`
+      );
+    }
+
+    supabaseAdmin = createClient(supabaseUrl, serviceRoleKey);
+  }
+  return supabaseAdmin;
+}
 
 // Get authenticated client from request headers
 function getAuthenticatedClient(req: any) {
@@ -469,7 +482,7 @@ export const deleteTestCase: RequestHandler = async (req, res) => {
     if (!test || test.creator_id !== user.id)
       return res.status(403).json({ error: "Unauthorized" });
 
-    const { error } = await supabaseAdmin.from(table).delete().eq("id", testCaseId);
+    const { error } = await getSupabaseAdmin().from(table).delete().eq("id", testCaseId);
 
     if (error) return res.status(400).json({ error: error.message });
     res.json({ success: true });

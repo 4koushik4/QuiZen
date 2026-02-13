@@ -95,8 +95,8 @@ export default function CreateDefinitionTest() {
     try {
       setIsSaving(true);
 
-      if (questions.length === 0) {
-        toast.error("Please add at least one question");
+      if (questions.length !== 10) {
+        toast.error("Exam must contain exactly 10 questions");
         return;
       }
 
@@ -285,9 +285,18 @@ export default function CreateDefinitionTest() {
                   >
                     Cancel
                   </Button>
-                  <Button disabled={isSaving} className="gap-2">
+                  <Button
+                    disabled={isSaving || questions.length !== 10}
+                    className="gap-2"
+                    title={
+                      questions.length !== 10
+                        ? `Exactly 10 questions required (${questions.length}/10)`
+                        : ""
+                    }
+                  >
                     {isSaving && <Loader2 className="h-4 w-4 animate-spin" />}
-                    {testId ? "Update Test" : "Create Test"}
+                    {testId ? "Update Test" : "Create Test"} ({questions.length}
+                    /10)
                   </Button>
                 </div>
               </form>
@@ -306,7 +315,7 @@ export default function CreateDefinitionTest() {
             />
           ) : (
             <>
-              {questions.length < 10 && (
+              {questions.length < 10 ? (
                 <Button
                   onClick={() =>
                     setEditingQuestion({
@@ -324,6 +333,14 @@ export default function CreateDefinitionTest() {
                   <Plus className="h-4 w-4" />
                   Add Question ({questions.length}/10)
                 </Button>
+              ) : (
+                <Card className="border-green-200 bg-green-50">
+                  <CardContent className="p-4">
+                    <p className="text-green-900 font-semibold">
+                      ✓ All 10 questions added! Save your exam to continue.
+                    </p>
+                  </CardContent>
+                </Card>
               )}
 
               {questions.length > 0 ? (

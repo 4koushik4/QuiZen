@@ -46,7 +46,7 @@ export default function DefinitionExamPlayer() {
 
         if (error || !data) {
           toast.error("Exam not found");
-          navigate("/exams");
+          navigate("/dashboard");
           return;
         }
 
@@ -63,7 +63,7 @@ export default function DefinitionExamPlayer() {
 
         if (!mappedExam.isActive) {
           toast.error("This exam has been stopped");
-          navigate("/exams");
+          navigate("/dashboard");
           return;
         }
 
@@ -76,7 +76,7 @@ export default function DefinitionExamPlayer() {
       } catch (error) {
         console.error("Error fetching exam:", error);
         toast.error("Failed to load exam");
-        navigate("/exams");
+        navigate("/dashboard");
       }
     };
 
@@ -226,21 +226,13 @@ export default function DefinitionExamPlayer() {
               )}
             </CardHeader>
             <CardContent className="space-y-6">
-              {/* Hint about keyword matching */}
+              {/* Hint about evaluation */}
               <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-900">
-                <p className="font-semibold mb-1">💡 Hint:</p>
+                <p className="font-semibold mb-1">💡 Note:</p>
                 <p>
-                  Your answer will be evaluated based on key concepts and
-                  terminology.
+                  Your answer will be evaluated based on accuracy and
+                  resemblance to the model answer.
                 </p>
-                {currentQuestion.keywords &&
-                  currentQuestion.keywords.length > 0 && (
-                    <div className="mt-2">
-                      <p className="text-xs opacity-75">
-                        Expected keywords: {currentQuestion.keywords.join(", ")}
-                      </p>
-                    </div>
-                  )}
               </div>
 
               {/* Answer textarea */}
@@ -290,64 +282,66 @@ export default function DefinitionExamPlayer() {
                 </div>
               )}
 
-              {/* Model answer for reference (shown after submission) */}
-              {currentQuestion.modelAnswer && (
-                <div className="p-4 bg-muted rounded-lg">
-                  <p className="text-sm font-semibold mb-2">Model Answer:</p>
-                  <p className="text-sm text-muted-foreground">
-                    {currentQuestion.modelAnswer}
-                  </p>
-                </div>
-              )}
             </CardContent>
           </Card>
         </motion.div>
       </AnimatePresence>
 
-      <div className="flex justify-end gap-4">
-        <Button
-          variant="outline"
-          onClick={() => {
-            if (currentQuestionIndex > 0) {
-              setCurrentQuestionIndex(currentQuestionIndex - 1);
-            }
-          }}
-          disabled={currentQuestionIndex === 0 || isSubmitting}
-        >
-          ← Previous
-        </Button>
-        <Button
-          onClick={() => {
-            if (
-              currentQuestionIndex <
-              (exam.definitionQuestions?.length || 0) - 1
-            ) {
-              setCurrentQuestionIndex(currentQuestionIndex + 1);
-            } else {
-              handleFinish();
-            }
-          }}
-          disabled={isSubmitting}
-          className="h-12 px-8 text-lg"
-        >
-          {isSubmitting ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Submitting...
-            </>
-          ) : currentQuestionIndex ===
-            (exam.definitionQuestions?.length || 0) - 1 ? (
-            <>
-              <CheckCircle2 className="mr-2 h-4 w-4" />
-              Submit Exam
-            </>
-          ) : (
-            <>
-              Next Question
-              <ArrowRight className="ml-2 h-4 w-4" />
-            </>
-          )}
-        </Button>
+      <div className="space-y-4">
+        {currentQuestionIndex === (exam.definitionQuestions?.length || 0) - 1 && (
+          <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-900">
+            <p className="font-semibold mb-1">⚠️ Before Submitting:</p>
+            <p>
+              Make sure you've answered all {exam.definitionQuestions?.length} questions.
+              You won't be able to retake this exam unless the teacher resets it.
+            </p>
+          </div>
+        )}
+        <div className="flex justify-end gap-4">
+          <Button
+            variant="outline"
+            onClick={() => {
+              if (currentQuestionIndex > 0) {
+                setCurrentQuestionIndex(currentQuestionIndex - 1);
+              }
+            }}
+            disabled={currentQuestionIndex === 0 || isSubmitting}
+          >
+            ← Previous
+          </Button>
+          <Button
+            onClick={() => {
+              if (
+                currentQuestionIndex <
+                (exam.definitionQuestions?.length || 0) - 1
+              ) {
+                setCurrentQuestionIndex(currentQuestionIndex + 1);
+              } else {
+                handleFinish();
+              }
+            }}
+            disabled={isSubmitting}
+            className="h-12 px-8 text-lg"
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Submitting...
+              </>
+            ) : currentQuestionIndex ===
+              (exam.definitionQuestions?.length || 0) - 1 ? (
+              <>
+                <CheckCircle2 className="mr-2 h-4 w-4" />
+                Submit Exam
+              </>
+            ) : (
+              <>
+                Next Question
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </>
+            )}
+          </Button>
+        </div>
       </div>
     </div>
   );

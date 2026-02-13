@@ -80,7 +80,7 @@ export default function CodingExamPlayer() {
 
   useEffect(() => {
     if (!user || !joinCode) {
-      navigate("/join-coding-test");
+      navigate("/coding-tests");
       return;
     }
     loadTest();
@@ -155,7 +155,7 @@ export default function CodingExamPlayer() {
       setLanguages(initialLangs);
     } catch (error: any) {
       toast.error(error.message || "Failed to load exam");
-      navigate("/join-coding-test");
+      navigate("/coding-tests");
     } finally {
       setIsLoading(false);
     }

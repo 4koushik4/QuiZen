@@ -182,7 +182,7 @@ export function QuestionEditor({
           {question.referenceImages && question.referenceImages.length > 0 && (
             <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
               {question.referenceImages.map((img, i) => (
-                <div key={i} className="relative group">
+                <div key={`ref-img-${i}`} className="relative group">
                   <img
                     src={img}
                     alt={`Reference ${i + 1}`}

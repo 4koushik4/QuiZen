@@ -90,7 +90,7 @@ export default function Dashboard() {
       color: "bg-blue-50 hover:bg-blue-100",
       borderColor: "border-blue-200",
       count: examStats.quiz,
-      navigateTo: isTeacher ? "/exam-dashboard/quiz" : "/exam-browse/quiz",
+      navigateTo: "/exam-dashboard/quiz",
     },
     {
       id: "code",
@@ -100,7 +100,7 @@ export default function Dashboard() {
       color: "bg-green-50 hover:bg-green-100",
       borderColor: "border-green-200",
       count: examStats.code,
-      navigateTo: isTeacher ? "/coding-tests" : "/join-coding-test",
+      navigateTo: "/coding-tests",
     },
     {
       id: "definition_terminology",
@@ -110,9 +110,7 @@ export default function Dashboard() {
       color: "bg-purple-50 hover:bg-purple-100",
       borderColor: "border-purple-200",
       count: examStats.definition_terminology,
-      navigateTo: isTeacher
-        ? "/exam-dashboard/definition"
-        : "/exam-browse/definition",
+      navigateTo: "/exam-dashboard/definition",
     },
     {
       id: "multiple_test_exam",
@@ -122,9 +120,7 @@ export default function Dashboard() {
       color: "bg-orange-50 hover:bg-orange-100",
       borderColor: "border-orange-200",
       count: examStats.multiple_test_exam,
-      navigateTo: isTeacher
-        ? "/exam-dashboard/multiple"
-        : "/exam-browse/multiple",
+      navigateTo: "/exam-dashboard/multiple",
     },
   ];
 
@@ -160,7 +156,7 @@ export default function Dashboard() {
                   {exam.count}
                 </span>
                 <Button size="sm" variant="outline">
-                  {isTeacher ? "Manage" : "Browse"}
+                  Access
                 </Button>
               </div>
             </CardContent>

@@ -95,7 +95,7 @@ export default function JoinExamPage() {
       <Button
         variant="outline"
         size="sm"
-        onClick={() => navigate("/exams")}
+        onClick={() => navigate("/dashboard")}
         className="mb-8"
       >
         <ArrowLeft className="mr-2 h-4 w-4" />
@@ -156,7 +156,7 @@ export default function JoinExamPage() {
             <p className="text-sm text-center text-muted-foreground">
               Don't have a code? Ask your instructor for one or visit{" "}
               <button
-                onClick={() => navigate("/exams")}
+                onClick={() => navigate("/dashboard")}
                 className="text-primary hover:underline"
               >
                 the assessment center

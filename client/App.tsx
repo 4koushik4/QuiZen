@@ -20,7 +20,6 @@ import { Toaster } from "@/components/ui/sonner";
 import Privacy from "@/pages/privacy";
 import Terms from "@/pages/terms";
 import Reports from "@/pages/Reports";
-import ExamDashboard from "@/pages/ExamDashboard";
 import QuizExamDashboard from "@/pages/exam-dashboards/QuizExamDashboard";
 import CodeExamDashboard from "@/pages/exam-dashboards/CodeExamDashboard";
 import DefinitionExamDashboard from "@/pages/exam-dashboards/DefinitionExamDashboard";
@@ -31,7 +30,6 @@ import DefinitionExamPlayer from "@/pages/DefinitionExamPlayer";
 import CodingTestManagement from "@/pages/teacher/CodingTestManagement";
 import CreateCodingTest from "@/pages/teacher/CreateCodingTest";
 import CodingAnalytics from "@/pages/teacher/CodingAnalytics";
-import StudentJoinCodingTest from "@/pages/student/StudentJoinCodingTest";
 import CodingExamPlayer from "@/pages/student/CodingExamPlayer";
 import StudentCodingResults from "@/pages/student/StudentCodingResults";
 function App() {
@@ -63,7 +61,6 @@ function App() {
                 <Route path="/terms" element={<Terms />} />
 
                 {/* Exam Dashboard Routes */}
-                <Route path="/exams" element={<ExamDashboard />} />
                 <Route
                   path="/exam-dashboard/quiz"
                   element={<QuizExamDashboard />}
@@ -86,24 +83,6 @@ function App() {
                 />
                 <Route
                   path="/exam-dashboard/multiple"
-                  element={<MultipleTestExamDashboard />}
-                />
-
-                {/* Exam Browse Routes (Student/Browsing) */}
-                <Route
-                  path="/exam-browse/quiz"
-                  element={<QuizExamDashboard />}
-                />
-                <Route
-                  path="/exam-browse/code"
-                  element={<CodeExamDashboard />}
-                />
-                <Route
-                  path="/exam-browse/definition"
-                  element={<DefinitionExamDashboard />}
-                />
-                <Route
-                  path="/exam-browse/multiple"
                   element={<MultipleTestExamDashboard />}
                 />
 
@@ -134,11 +113,7 @@ function App() {
                   element={<CodingAnalytics />}
                 />
 
-                {/* Student Advanced Coding Routes */}
-                <Route
-                  path="/join-coding-test"
-                  element={<StudentJoinCodingTest />}
-                />
+                {/* Coding Exam Player Routes */}
                 <Route
                   path="/coding-exam/:code"
                   element={<CodingExamPlayer />}

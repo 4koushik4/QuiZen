@@ -58,7 +58,7 @@ export default function QuizExamDashboard() {
       const { data, error } = await supabase
         .from("quizzes")
         .select(
-          "id,title,description,type,mode,code,is_published,is_global,is_active,creator_id,created_at,questions",
+          "id,title,description,type,mode,code,is_published,is_global,is_active,creator_id,created_at",
         )
         .eq("creator_id", user?.id)
         .order("created_at", { ascending: false });
@@ -169,7 +169,7 @@ export default function QuizExamDashboard() {
           <Button
             variant="outline"
             size="icon"
-            onClick={() => navigate("/exams")}
+            onClick={() => navigate("/dashboard")}
           >
             <ArrowLeft className="h-4 w-4" />
           </Button>
@@ -257,7 +257,6 @@ export default function QuizExamDashboard() {
 
                     {/* Stats */}
                     <div className="flex gap-4 text-sm text-muted-foreground">
-                      <span>{quiz.questions?.length || 0} questions</span>
                       <span>
                         Created {new Date(quiz.createdAt).toLocaleDateString()}
                       </span>
@@ -282,7 +281,7 @@ export default function QuizExamDashboard() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem
-                          onClick={() => navigate(`/edit-quiz/${quiz.id}`)}
+                          onClick={() => navigate(`/edit/${quiz.id}`)}
                         >
                           <Edit2 className="mr-2 h-4 w-4" />
                           Edit

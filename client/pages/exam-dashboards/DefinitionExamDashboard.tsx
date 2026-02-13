@@ -56,9 +56,10 @@ export default function DefinitionExamDashboard() {
       const { data, error } = await supabase
         .from("quizzes")
         .select(
-          "id,title,description,type,mode,code,is_published,is_global,is_active,creator_id,created_at,questions",
+          "id,title,description,code,is_published,is_global,is_active,creator_id,created_at,definition_questions",
         )
         .eq("creator_id", user?.id)
+        .eq("exam_format", "definition_terminology")
         .order("created_at", { ascending: false });
 
       if (error) {
@@ -77,7 +78,7 @@ export default function DefinitionExamDashboard() {
             createdAt: q.created_at,
             joinCode: q.code,
             examFormat: "definition_terminology",
-            definitionQuestions: q.definition_questions || [],
+            questionCount: q.definition_questions?.length || 0,
           })),
         );
       }
@@ -98,7 +99,8 @@ export default function DefinitionExamDashboard() {
       const { error } = await supabase
         .from("quizzes")
         .delete()
-        .eq("id", examId);
+        .eq("id", examId)
+        .eq("exam_format", "definition_terminology");
 
       if (error) throw error;
 
@@ -115,7 +117,8 @@ export default function DefinitionExamDashboard() {
       const { error } = await supabase
         .from("quizzes")
         .update({ is_global: !exam.isGlobal })
-        .eq("id", exam.id);
+        .eq("id", exam.id)
+        .eq("exam_format", "definition_terminology");
 
       if (error) throw error;
 
@@ -136,7 +139,8 @@ export default function DefinitionExamDashboard() {
       const { error } = await supabase
         .from("quizzes")
         .update({ is_active: !exam.isActive })
-        .eq("id", exam.id);
+        .eq("id", exam.id)
+        .eq("exam_format", "definition_terminology");
 
       if (error) throw error;
 
@@ -168,7 +172,7 @@ export default function DefinitionExamDashboard() {
           <Button
             variant="outline"
             size="icon"
-            onClick={() => navigate("/exams")}
+            onClick={() => navigate("/dashboard")}
           >
             <ArrowLeft className="h-4 w-4" />
           </Button>
@@ -210,7 +214,7 @@ export default function DefinitionExamDashboard() {
             <p className="text-muted-foreground mb-4">
               No definition exams created yet
             </p>
-            <Button onClick={() => navigate("/create?type=definition")}>
+            <Button onClick={() => navigate("/create-definition-test")}>
               Create Your First Exam
             </Button>
           </CardContent>
@@ -258,9 +262,7 @@ export default function DefinitionExamDashboard() {
 
                     {/* Stats */}
                     <div className="flex gap-4 text-sm text-muted-foreground">
-                      <span>
-                        {exam.definitionQuestions?.length || 0} questions
-                      </span>
+                      <span>{exam.questionCount || 0} questions</span>
                       <span>
                         Created {new Date(exam.createdAt).toLocaleDateString()}
                       </span>
@@ -272,7 +274,7 @@ export default function DefinitionExamDashboard() {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => navigate(`/exam/${exam.id}/analytics`)}
+                      onClick={() => navigate(`/reports`)}
                     >
                       Analytics
                     </Button>
@@ -286,7 +288,7 @@ export default function DefinitionExamDashboard() {
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem
                           onClick={() =>
-                            navigate(`/edit-exam/${exam.id}?type=definition`)
+                            navigate(`/create-definition-test/${exam.id}`)
                           }
                         >
                           <Edit2 className="mr-2 h-4 w-4" />

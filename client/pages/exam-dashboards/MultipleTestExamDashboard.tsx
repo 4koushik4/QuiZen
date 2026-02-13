@@ -54,9 +54,9 @@ export default function MultipleTestExamDashboard() {
     try {
       setIsLoading(true);
       const { data, error } = await supabase
-        .from("quizzes")
+        .from("multiple_tests")
         .select(
-          "id,title,description,type,mode,code,is_published,is_global,is_active,creator_id,created_at,questions",
+          "id,title,description,code,is_published,is_global,is_active,creator_id,created_at,test_types",
         )
         .eq("creator_id", user?.id)
         .order("created_at", { ascending: false });
@@ -77,7 +77,7 @@ export default function MultipleTestExamDashboard() {
             createdAt: q.created_at,
             joinCode: q.code,
             examFormat: "multiple_test_exam",
-            multiTestExamTypes: q.multi_test_exam_types || ["quiz"],
+            multiTestExamTypes: q.test_types || ["quiz"],
           })),
         );
       }
@@ -96,7 +96,7 @@ export default function MultipleTestExamDashboard() {
 
     try {
       const { error } = await supabase
-        .from("quizzes")
+        .from("multiple_tests")
         .delete()
         .eq("id", examId);
 
@@ -113,7 +113,7 @@ export default function MultipleTestExamDashboard() {
   const handleToggleGlobal = async (exam: Quiz) => {
     try {
       const { error } = await supabase
-        .from("quizzes")
+        .from("multiple_tests")
         .update({ is_global: !exam.isGlobal })
         .eq("id", exam.id);
 
@@ -134,7 +134,7 @@ export default function MultipleTestExamDashboard() {
   const handleToggleActive = async (exam: Quiz) => {
     try {
       const { error } = await supabase
-        .from("quizzes")
+        .from("multiple_tests")
         .update({ is_active: !exam.isActive })
         .eq("id", exam.id);
 
@@ -177,7 +177,7 @@ export default function MultipleTestExamDashboard() {
           <Button
             variant="outline"
             size="icon"
-            onClick={() => navigate("/exams")}
+            onClick={() => navigate("/dashboard")}
           >
             <ArrowLeft className="h-4 w-4" />
           </Button>
@@ -293,7 +293,7 @@ export default function MultipleTestExamDashboard() {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => navigate(`/exam/${exam.id}/analytics`)}
+                      onClick={() => navigate(`/reports`)}
                     >
                       Analytics
                     </Button>
@@ -306,9 +306,7 @@ export default function MultipleTestExamDashboard() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem
-                          onClick={() =>
-                            navigate(`/edit-exam/${exam.id}?type=multiple`)
-                          }
+                          onClick={() => navigate(`/edit/${exam.id}`)}
                         >
                           <Edit2 className="mr-2 h-4 w-4" />
                           Edit

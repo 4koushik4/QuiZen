@@ -54,9 +54,9 @@ export default function CodeExamDashboard() {
     try {
       setIsLoading(true);
       const { data, error } = await supabase
-        .from("quizzes")
+        .from("coding_tests")
         .select(
-          "id,title,description,type,mode,code,is_published,is_global,is_active,creator_id,created_at,questions",
+          "id,title,description,code,is_published,is_global,is_active,creator_id,created_at",
         )
         .eq("creator_id", user?.id)
         .order("created_at", { ascending: false });
@@ -95,7 +95,7 @@ export default function CodeExamDashboard() {
 
     try {
       const { error } = await supabase
-        .from("quizzes")
+        .from("coding_tests")
         .delete()
         .eq("id", examId);
 
@@ -112,7 +112,7 @@ export default function CodeExamDashboard() {
   const handleToggleGlobal = async (exam: Quiz) => {
     try {
       const { error } = await supabase
-        .from("quizzes")
+        .from("coding_tests")
         .update({ is_global: !exam.isGlobal })
         .eq("id", exam.id);
 
@@ -133,7 +133,7 @@ export default function CodeExamDashboard() {
   const handleToggleActive = async (exam: Quiz) => {
     try {
       const { error } = await supabase
-        .from("quizzes")
+        .from("coding_tests")
         .update({ is_active: !exam.isActive })
         .eq("id", exam.id);
 
@@ -167,7 +167,7 @@ export default function CodeExamDashboard() {
           <Button
             variant="outline"
             size="icon"
-            onClick={() => navigate("/exams")}
+            onClick={() => navigate("/dashboard")}
           >
             <ArrowLeft className="h-4 w-4" />
           </Button>
@@ -257,7 +257,6 @@ export default function CodeExamDashboard() {
 
                     {/* Stats */}
                     <div className="flex gap-4 text-sm text-muted-foreground">
-                      <span>{exam.questions?.length || 0} problems</span>
                       <span>
                         Created {new Date(exam.createdAt).toLocaleDateString()}
                       </span>
@@ -269,7 +268,7 @@ export default function CodeExamDashboard() {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => navigate(`/exam/${exam.id}/analytics`)}
+                      onClick={() => navigate(`/coding-tests/${exam.id}/analytics`)}
                     >
                       Analytics
                     </Button>
@@ -282,9 +281,7 @@ export default function CodeExamDashboard() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem
-                          onClick={() =>
-                            navigate(`/edit-exam/${exam.id}?type=code`)
-                          }
+                          onClick={() => navigate(`/edit/${exam.id}`)}
                         >
                           <Edit2 className="mr-2 h-4 w-4" />
                           Edit
