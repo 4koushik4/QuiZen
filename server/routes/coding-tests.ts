@@ -1,21 +1,27 @@
 import { RequestHandler } from "express";
 import { createClient } from "@supabase/supabase-js";
 
-// Service role client for admin operations (no auth)
-const supabaseUrl = process.env.VITE_SUPABASE_URL || "";
-const serviceRoleKey =
-  process.env.SUPABASE_SERVICE_ROLE_KEY ||
-  process.env.SUPABASE_SERVICE_KEY ||
-  "";
+// Lazy-loaded service role client for admin operations (no auth)
+let supabaseAdmin: ReturnType<typeof createClient> | null = null;
 
-if (!supabaseUrl || !serviceRoleKey) {
-  console.warn("⚠️  Missing Supabase credentials for admin client:", {
-    hasUrl: !!supabaseUrl,
-    hasServiceKey: !!serviceRoleKey,
-  });
+function getSupabaseAdmin() {
+  if (!supabaseAdmin) {
+    const supabaseUrl = process.env.VITE_SUPABASE_URL || "";
+    const serviceRoleKey =
+      process.env.SUPABASE_SERVICE_ROLE_KEY ||
+      process.env.SUPABASE_SERVICE_KEY ||
+      "";
+
+    if (!supabaseUrl || !serviceRoleKey) {
+      throw new Error(
+        `Missing Supabase credentials. URL: ${!!supabaseUrl}, Key: ${!!serviceRoleKey}`
+      );
+    }
+
+    supabaseAdmin = createClient(supabaseUrl, serviceRoleKey);
+  }
+  return supabaseAdmin;
 }
-
-const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey);
 
 // Get authenticated client from request headers
 function getAuthenticatedClient(req: any) {
@@ -65,7 +71,7 @@ export const createCodingTest: RequestHandler = async (req, res) => {
     const {
       data: { user },
       error: authError,
-    } = await supabaseAdmin.auth.getUser(token);
+    } = await getSupabaseAdmin().auth.getUser(token);
 
     if (authError || !user) {
       console.error("Auth error:", authError);
@@ -96,7 +102,7 @@ export const createCodingTest: RequestHandler = async (req, res) => {
     let joinCode = generateJoinCode();
     let attempts = 0;
     while (attempts < 5) {
-      const { data: existing } = await supabaseAdmin
+      const { data: existing } = await getSupabaseAdmin()
         .from("coding_tests")
         .select("id")
         .eq("join_code", joinCode)
@@ -140,7 +146,7 @@ export const createCodingTest: RequestHandler = async (req, res) => {
       hasServiceKey: !!serviceRoleKey,
     });
 
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await getSupabaseAdmin()
       .from("coding_tests")
       .insert([testPayload])
       .select();
@@ -237,7 +243,7 @@ export const getCodingTestByCode: RequestHandler = async (req, res) => {
     const { joinCode } = req.params;
 
     // Use admin client for public test lookup (no auth required for join code)
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await getSupabaseAdmin()
       .from("coding_tests")
       .select("id, title, description, status, duration_minutes, total_marks")
       .eq("join_code", joinCode.toUpperCase())

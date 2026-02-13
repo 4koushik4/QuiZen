@@ -2,9 +2,13 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { createServer } from "./index";
 import * as express from "express";
+import dotenv from "dotenv";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+// Load environment variables from .env file
+dotenv.config({ path: ".env" });
 
 const port = process.env.PORT || 3000;
 const distPath = path.join(__dirname, "../spa");
