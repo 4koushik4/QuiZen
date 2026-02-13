@@ -67,10 +67,9 @@ export default function CreateDefinitionTest() {
     try {
       setIsLoading(true);
       const { data, error } = await supabase
-        .from("quizzes")
+        .from("definition_terminology_tests")
         .select("*")
         .eq("id", testId)
-        .eq("exam_format", "definition_terminology")
         .single();
 
       if (error || !data) {
@@ -106,7 +105,6 @@ export default function CreateDefinitionTest() {
       const testPayload = {
         title: data.title,
         description: data.description,
-        exam_format: "definition_terminology",
         definition_questions: questions,
         time_limit: data.time_limit || 3600,
         is_published: false,
@@ -116,7 +114,7 @@ export default function CreateDefinitionTest() {
       if (testId) {
         // Update existing test
         const { error } = await supabase
-          .from("quizzes")
+          .from("definition_terminology_tests")
           .update(testPayload)
           .eq("id", testId);
 
@@ -125,13 +123,11 @@ export default function CreateDefinitionTest() {
       } else {
         // Create new test
         const { data: newTest, error } = await supabase
-          .from("quizzes")
+          .from("definition_terminology_tests")
           .insert([
             {
               ...testPayload,
               creator_id: user?.id,
-              type: "test",
-              mode: "live",
             },
           ])
           .select("id")
