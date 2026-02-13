@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import { useForm } from "react-hook-form";
@@ -18,10 +18,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Loader2, Plus, Trash2, Save, X } from "lucide-react";
+import { Loader2, Plus, Trash2, Save, X, Download, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import { DefinitionQuestion } from "@shared/api";
+import { parseExcelQuestions, downloadTemplate } from "@/lib/excel-utils";
 
 interface TestData {
   title: string;
@@ -40,6 +41,8 @@ export default function CreateDefinitionTest() {
     useState<DefinitionQuestion | null>(null);
   const [deleteQuestion, setDeleteQuestion] =
     useState<DefinitionQuestion | null>(null);
+  const [isImporting, setIsImporting] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const {
     register,
@@ -185,6 +188,36 @@ export default function CreateDefinitionTest() {
     toast.success("Question deleted");
   };
 
+  const handleImportExcel = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      setIsImporting(true);
+      const importedQuestions = await parseExcelQuestions(file);
+
+      if (questions.length + importedQuestions.length > 10) {
+        toast.error(
+          `Cannot import ${importedQuestions.length} questions. You already have ${questions.length} question(s). Max is 10 total.`,
+        );
+        return;
+      }
+
+      setQuestions([...questions, ...importedQuestions]);
+      toast.success(
+        `Successfully imported ${importedQuestions.length} question(s)`,
+      );
+    } catch (error: any) {
+      toast.error(error.message || "Failed to import Excel file");
+    } finally {
+      setIsImporting(false);
+      // Reset file input
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    }
+  };
+
   if (!user) {
     return (
       <div className="flex h-[calc(100vh-4rem)] items-center justify-center">
@@ -315,6 +348,52 @@ export default function CreateDefinitionTest() {
             />
           ) : (
             <>
+              {/* Import Section */}
+              <Card className="border-blue-200 bg-blue-50">
+                <CardHeader>
+                  <CardTitle className="text-base">Import from Excel</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <p className="text-sm text-muted-foreground">
+                    Import questions, answers, and keywords from an Excel file. Download the template to see the required format.
+                  </p>
+                  <div className="flex gap-3 flex-wrap">
+                    <Button
+                      variant="outline"
+                      onClick={() => downloadTemplate()}
+                      className="gap-2"
+                    >
+                      <Download className="h-4 w-4" />
+                      Download Template
+                    </Button>
+                    <Button
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={isImporting || questions.length >= 10}
+                      className="gap-2"
+                    >
+                      {isImporting ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Upload className="h-4 w-4" />
+                      )}
+                      Import Excel File
+                    </Button>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept=".xlsx,.xls"
+                      onChange={handleImportExcel}
+                      className="hidden"
+                    />
+                  </div>
+                  {questions.length >= 10 && (
+                    <p className="text-xs text-amber-700">
+                      Maximum 10 questions reached. Delete some questions to import more.
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+
               {questions.length < 10 ? (
                 <Button
                   onClick={() =>
