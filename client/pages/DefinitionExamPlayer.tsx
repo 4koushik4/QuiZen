@@ -38,10 +38,9 @@ export default function DefinitionExamPlayer() {
     const fetchExam = async () => {
       try {
         const { data, error } = await supabase
-          .from("quizzes")
+          .from("definition_terminology_tests")
           .select("*")
           .eq("id", id)
-          .eq("exam_format", "definition_terminology")
           .single();
 
         if (error || !data) {
@@ -55,11 +54,9 @@ export default function DefinitionExamPlayer() {
           creatorId: data.creator_id,
           isPublished: data.is_published,
           isActive: data.is_active ?? true,
-          isGlobal: data.is_global ?? false,
           createdAt: data.created_at,
-          joinCode: data.join_code || data.code,
           definitionQuestions: data.definition_questions || [],
-        };
+        } as Quiz;
 
         if (!mappedExam.isActive) {
           toast.error("This exam has been stopped");
@@ -125,7 +122,7 @@ export default function DefinitionExamPlayer() {
       const totalPoints = (exam.definitionQuestions?.length || 0) * 0.5; // 10 questions * 0.5 = 5 marks
 
       const attemptData = {
-        quiz_id: exam.id,
+        test_id: exam.id,
         user_id: user.id,
         user_name: user.name,
         score: Math.round(score * 100) / 100, // Keep decimal for accuracy
@@ -133,11 +130,11 @@ export default function DefinitionExamPlayer() {
         time_taken: Math.floor((Date.now() - startTime) / 1000),
         responses,
         similarity_scores: similarityScores, // Store similarity scores for reference
-        exam_format: "definition_terminology",
+        completed_at: new Date().toISOString(),
       };
 
       const { data, error } = await supabase
-        .from("attempts")
+        .from("definition_test_attempts")
         .insert([attemptData])
         .select("id")
         .single();

@@ -11,18 +11,16 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
-  ArrowLeft,
-  Plus,
-  Search,
-  Edit2,
-  Trash2,
-  Globe,
-  Copy,
-  Play,
-  Pause,
-  Loader2,
-  BookOpen,
-} from "lucide-react";
+    ArrowLeft,
+    Plus,
+    Search,
+    Edit2,
+    Trash2,
+    Play,
+    Pause,
+    Loader2,
+    BookOpen,
+  } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import {
   DropdownMenu,
@@ -54,12 +52,9 @@ export default function DefinitionExamDashboard() {
     try {
       setIsLoading(true);
       const { data, error } = await supabase
-        .from("quizzes")
-        .select(
-          "id,title,description,code,is_published,is_global,is_active,creator_id,created_at,definition_questions",
-        )
+        .from("definition_terminology_tests")
+        .select("id,title,description,is_published,is_active,creator_id,created_at,definition_questions")
         .eq("creator_id", user?.id)
-        .eq("exam_format", "definition_terminology")
         .order("created_at", { ascending: false });
 
       if (error) {
@@ -68,19 +63,7 @@ export default function DefinitionExamDashboard() {
       }
 
       if (data) {
-        setExams(
-          data.map((q: any) => ({
-            ...q,
-            creatorId: q.creator_id,
-            isPublished: q.is_published,
-            isActive: q.is_active ?? true,
-            isGlobal: q.is_global ?? false,
-            createdAt: q.created_at,
-            joinCode: q.code,
-            examFormat: "definition_terminology",
-            questionCount: q.definition_questions?.length || 0,
-          })),
-        );
+        setExams(data as Quiz[]);
       }
     } catch (error: any) {
       console.error("Error fetching exams:", error?.message || error);
@@ -97,10 +80,9 @@ export default function DefinitionExamDashboard() {
 
     try {
       const { error } = await supabase
-        .from("quizzes")
+        .from("definition_terminology_tests")
         .delete()
-        .eq("id", examId)
-        .eq("exam_format", "definition_terminology");
+        .eq("id", examId);
 
       if (error) throw error;
 
@@ -112,53 +94,25 @@ export default function DefinitionExamDashboard() {
     }
   };
 
-  const handleToggleGlobal = async (exam: Quiz) => {
-    try {
-      const { error } = await supabase
-        .from("quizzes")
-        .update({ is_global: !exam.isGlobal })
-        .eq("id", exam.id)
-        .eq("exam_format", "definition_terminology");
-
-      if (error) throw error;
-
-      setExams(
-        exams.map((q) =>
-          q.id === exam.id ? { ...q, isGlobal: !q.isGlobal } : q,
-        ),
-      );
-      toast.success(`Exam is now ${!exam.isGlobal ? "global" : "private"}`);
-    } catch (error) {
-      console.error("Error toggling global:", error);
-      toast.error("Failed to update exam visibility");
-    }
-  };
-
   const handleToggleActive = async (exam: Quiz) => {
     try {
       const { error } = await supabase
-        .from("quizzes")
-        .update({ is_active: !exam.isActive })
-        .eq("id", exam.id)
-        .eq("exam_format", "definition_terminology");
+        .from("definition_terminology_tests")
+        .update({ is_active: !exam.is_active })
+        .eq("id", exam.id);
 
       if (error) throw error;
 
       setExams(
         exams.map((q) =>
-          q.id === exam.id ? { ...q, isActive: !q.isActive } : q,
+          q.id === exam.id ? { ...q, is_active: !q.is_active } : q,
         ),
       );
-      toast.success(`Exam ${!exam.isActive ? "restarted" : "stopped"}`);
+      toast.success(`Exam ${!exam.is_active ? "restarted" : "stopped"}`);
     } catch (error) {
       console.error("Error toggling active:", error);
       toast.error("Failed to update exam status");
     }
-  };
-
-  const handleCopyCode = (code: string) => {
-    navigator.clipboard.writeText(code);
-    toast.success("Join code copied to clipboard");
   };
 
   const filteredExams = exams.filter((q) =>
@@ -229,13 +183,10 @@ export default function DefinitionExamDashboard() {
                     <div className="flex items-center gap-3 mb-2">
                       <h3 className="text-lg font-semibold">{exam.title}</h3>
                       <div className="flex gap-2">
-                        {exam.isGlobal && (
-                          <Badge variant="secondary">Global</Badge>
-                        )}
-                        {!exam.isActive && (
+                        {!exam.is_active && (
                           <Badge variant="destructive">Stopped</Badge>
                         )}
-                        {exam.isPublished && (
+                        {exam.is_published && (
                           <Badge variant="default">Published</Badge>
                         )}
                       </div>
@@ -244,27 +195,11 @@ export default function DefinitionExamDashboard() {
                       {exam.description}
                     </p>
 
-                    {/* Join Code */}
-                    {exam.joinCode && (
-                      <div className="flex items-center gap-2 p-2 bg-muted rounded mb-3 text-sm">
-                        <code className="font-mono font-bold">
-                          {exam.joinCode}
-                        </code>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => handleCopyCode(exam.joinCode!)}
-                        >
-                          <Copy className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    )}
-
                     {/* Stats */}
                     <div className="flex gap-4 text-sm text-muted-foreground">
-                      <span>{exam.questionCount || 0} questions</span>
+                      <span>{exam.definition_questions?.length || 0} questions</span>
                       <span>
-                        Created {new Date(exam.createdAt).toLocaleDateString()}
+                        Created {new Date(exam.created_at).toLocaleDateString()}
                       </span>
                     </div>
                   </div>
@@ -297,7 +232,7 @@ export default function DefinitionExamDashboard() {
                         <DropdownMenuItem
                           onClick={() => handleToggleActive(exam)}
                         >
-                          {exam.isActive ? (
+                          {exam.is_active ? (
                             <>
                               <Pause className="mr-2 h-4 w-4" />
                               Stop Exam
@@ -308,12 +243,6 @@ export default function DefinitionExamDashboard() {
                               Start Exam
                             </>
                           )}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => handleToggleGlobal(exam)}
-                        >
-                          <Globe className="mr-2 h-4 w-4" />
-                          {exam.isGlobal ? "Make Private" : "Make Global"}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           onClick={() => handleDelete(exam.id)}
