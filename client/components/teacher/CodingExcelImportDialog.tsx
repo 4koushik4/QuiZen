@@ -109,12 +109,12 @@ export default function CodingExcelImportDialog({
           {/* Instructions */}
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm space-y-3">
             <div>
-              <p className="font-semibold text-blue-900 mb-2">Excel File Format:</p>
+              <p className="font-semibold text-blue-900 mb-2">Single Sheet Format:</p>
               <p className="text-blue-800 mb-1">
-                • <strong>Sheet 1 "Test Config":</strong> Single row with test settings (optional)
+                • <strong>Row 1:</strong> Test configuration settings (optional - fill only if you want to set test config)
               </p>
               <p className="text-blue-800">
-                • <strong>Sheet 2 "Problems":</strong> Multiple rows, one per problem (required)
+                • <strong>Rows 3+:</strong> Problems - one problem per row (required)
               </p>
             </div>
             <div>
@@ -122,12 +122,12 @@ export default function CodingExcelImportDialog({
               <p className="text-blue-800 mb-1">
                 Use JSON arrays in "Public Test Cases" and "Hidden Test Cases" columns:
               </p>
-              <code className="block bg-white p-2 rounded border border-blue-200 text-xs overflow-x-auto">
+              <code className="block bg-white p-2 rounded border border-blue-200 text-xs overflow-x-auto text-black">
                 {`[{"input":"val1","expected_output":"out1"}]`}
               </code>
             </div>
             <p className="text-blue-800 text-xs">
-              <strong>Boolean Fields in Test Config:</strong> Use "Yes" or "No" for Lock After Start, Tab Switch Detection, Copy Paste Restricted
+              <strong>Boolean Fields:</strong> Use "Yes" or "No" for Lock After Start, Tab Switch Detection, Copy Paste Restricted
             </p>
           </div>
           {/* Download Template Button */}

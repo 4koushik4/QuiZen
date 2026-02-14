@@ -98,7 +98,7 @@ export function parseTestConfigSheet(data: any[]): { config?: TestConfig; error?
 }
 
 /**
- * Parse Excel file and extract test configuration + coding problems
+ * Parse Excel file and extract test configuration + coding problems from single sheet
  */
 export async function parseExcelCodingProblems(
   file: File,
@@ -123,63 +123,60 @@ export async function parseExcelCodingProblems(
       return { problems: [], error: "Excel file is empty" };
     }
 
-    let testConfig: TestConfig | undefined;
-
-    // Try to parse Test Config sheet if it exists
-    const testConfigSheetIndex = workbook.SheetNames.findIndex(
-      (name) => name.toLowerCase() === "test config"
-    );
-
-    if (testConfigSheetIndex !== -1) {
-      const configSheet = workbook.Sheets[workbook.SheetNames[testConfigSheetIndex]];
-      const configData = XLSX.utils.sheet_to_json(configSheet, { defval: "" });
-      const { config, error: configError } = parseTestConfigSheet(configData);
-
-      if (configError) {
-        return { problems: [], error: configError };
-      }
-
-      if (config) {
-        testConfig = config;
-      }
-    }
-
-    // Parse Problems sheet
-    const problemsSheetIndex = workbook.SheetNames.findIndex(
-      (name) => name.toLowerCase() === "problems"
-    );
-
-    if (problemsSheetIndex === -1) {
-      return {
-        problems: [],
-        error: "No 'Problems' sheet found in Excel file",
-      };
-    }
-
-    const problemsSheet = workbook.Sheets[workbook.SheetNames[problemsSheetIndex]];
-    const data = XLSX.utils.sheet_to_json<CodingExcelRow>(problemsSheet, {
+    // Read the first sheet (should be "Coding Exam" or similar)
+    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+    const data = XLSX.utils.sheet_to_json<CodingExcelRow>(sheet, {
       defval: "",
     });
 
     if (!Array.isArray(data) || data.length === 0) {
-      return { problems: [], error: "No problems found in Problems sheet" };
+      return { problems: [], error: "No data found in Excel sheet" };
     }
 
+    let testConfig: TestConfig | undefined;
     const problems: Problem[] = [];
     const errors: string[] = [];
 
     for (let i = 0; i < data.length; i++) {
       const row = data[i];
+      const rowNumber = i + 2; // +2 because row 1 is header
 
+      // Check if this is the test config row (first row with data)
+      if (
+        i === 0 &&
+        String(row["Problem Title"] || "").includes("TEST CONFIG ROW")
+      ) {
+        // Parse test configuration
+        const { config, error: configError } = parseTestConfigSheet([row]);
+        if (configError) {
+          errors.push(`Test Config Row: ${configError}`);
+        }
+        if (config) {
+          testConfig = config;
+        }
+        continue; // Skip to next row
+      }
+
+      // Skip empty separator row
+      if (!row["Problem Title"] || String(row["Problem Title"]).trim() === "") {
+        continue;
+      }
+
+      // Skip the "PROBLEMS" header row
+      if (String(row["Problem Title"] || "").includes("PROBLEMS")) {
+        continue;
+      }
+
+      // Parse as problem
       try {
-        const parsed = parseCodingExcelRow(row, i + 2); // +2 because row 1 is header
+        const parsed = parseCodingExcelRow(row, rowNumber);
         if (parsed.error) {
-          errors.push(`Row ${i + 2}: ${parsed.error}`);
+          errors.push(`Row ${rowNumber}: ${parsed.error}`);
         } else if (parsed.problem) {
           problems.push(parsed.problem);
         }
       } catch (error: any) {
-        errors.push(`Row ${i + 2}: ${error.message}`);
+        errors.push(`Row ${rowNumber}: ${error.message}`);
       }
     }
 
@@ -318,27 +315,72 @@ export function parseCodingExcelRow(
 }
 
 /**
- * Download an Excel template for coding problems with test configuration
+ * Download an Excel template for coding problems with test configuration in single sheet
  */
 export function downloadCodingTemplate() {
-  // Test Configuration Sheet
-  const testConfigData = [
+  const startTime = new Date(Date.now() + 86400000).toISOString().slice(0, 16);
+  const endTime = new Date(Date.now() + 86400000 + 7200000).toISOString().slice(0, 16);
+
+  const templateData = [
+    // Header section with test configuration
     {
       "Test Title": "Data Structures Assessment",
       "Description": "Comprehensive assessment covering arrays, linked lists, and trees",
       "Duration (minutes)": 120,
-      "Start Time": new Date(Date.now() + 86400000).toISOString().slice(0, 16), // Tomorrow
-      "End Time": new Date(Date.now() + 86400000 + 7200000).toISOString().slice(0, 16), // Tomorrow + 2hrs
+      "Start Time": startTime,
+      "End Time": endTime,
       "Attempt Limit": 1,
       "Lock After Start": "Yes",
       "Tab Switch Detection": "Yes",
       "Copy Paste Restricted": "No",
+      "Problem Title": "TEST CONFIG ROW - Fill this row with your test settings",
+      "Problem Statement": "",
+      "Input Format": "",
+      "Output Format": "",
+      "Constraints": "",
+      "Sample Input": "",
+      "Sample Output": "",
+      "Difficulty": "",
+      "Marks": "",
+      "Allowed Languages": "",
+      "Public Test Cases": "",
+      "Hidden Test Cases": "",
     },
-  ];
-
-  // Problems Sheet
-  const problemsData = [
+    // Empty row for separation
     {
+      "Test Title": "",
+      "Description": "",
+      "Duration (minutes)": "",
+      "Start Time": "",
+      "End Time": "",
+      "Attempt Limit": "",
+      "Lock After Start": "",
+      "Tab Switch Detection": "",
+      "Copy Paste Restricted": "",
+      "Problem Title": "PROBLEMS - Fill from here below",
+      "Problem Statement": "",
+      "Input Format": "",
+      "Output Format": "",
+      "Constraints": "",
+      "Sample Input": "",
+      "Sample Output": "",
+      "Difficulty": "",
+      "Marks": "",
+      "Allowed Languages": "",
+      "Public Test Cases": "",
+      "Hidden Test Cases": "",
+    },
+    // Example Problem 1
+    {
+      "Test Title": "",
+      "Description": "",
+      "Duration (minutes)": "",
+      "Start Time": "",
+      "End Time": "",
+      "Attempt Limit": "",
+      "Lock After Start": "",
+      "Tab Switch Detection": "",
+      "Copy Paste Restricted": "",
       "Problem Title": "Sum of Two Numbers",
       "Problem Statement":
         "Write a program that takes two integers as input and prints their sum.",
@@ -354,7 +396,17 @@ export function downloadCodingTemplate() {
       "Public Test Cases": '[{"input":"10 20","expected_output":"30"},{"input":"100 200","expected_output":"300"}]',
       "Hidden Test Cases": '[{"input":"1 1","expected_output":"2"}]',
     },
+    // Example Problem 2
     {
+      "Test Title": "",
+      "Description": "",
+      "Duration (minutes)": "",
+      "Start Time": "",
+      "End Time": "",
+      "Attempt Limit": "",
+      "Lock After Start": "",
+      "Tab Switch Detection": "",
+      "Copy Paste Restricted": "",
       "Problem Title": "Fibonacci Sequence",
       "Problem Statement":
         "Write a program to find the nth Fibonacci number. The Fibonacci sequence starts with 0, 1 and each subsequent number is the sum of the previous two.",
@@ -370,7 +422,17 @@ export function downloadCodingTemplate() {
       "Public Test Cases": '[{"input":"5","expected_output":"5"},{"input":"7","expected_output":"13"}]',
       "Hidden Test Cases": '[{"input":"10","expected_output":"55"}]',
     },
+    // Example Problem 3
     {
+      "Test Title": "",
+      "Description": "",
+      "Duration (minutes)": "",
+      "Start Time": "",
+      "End Time": "",
+      "Attempt Limit": "",
+      "Lock After Start": "",
+      "Tab Switch Detection": "",
+      "Copy Paste Restricted": "",
       "Problem Title": "Reverse a String",
       "Problem Statement": "Write a program to reverse the given string.",
       "Input Format": "A single string s (1 <= length of s <= 10^5)",
@@ -386,40 +448,35 @@ export function downloadCodingTemplate() {
     },
   ];
 
+  const worksheet = XLSX.utils.json_to_sheet(templateData);
+
+  // Set column widths for better readability
+  worksheet["!cols"] = [
+    { wch: 20 }, // Test Title
+    { wch: 50 }, // Description
+    { wch: 18 }, // Duration
+    { wch: 20 }, // Start Time
+    { wch: 20 }, // End Time
+    { wch: 15 }, // Attempt Limit
+    { wch: 18 }, // Lock After Start
+    { wch: 18 }, // Tab Switch Detection
+    { wch: 20 }, // Copy Paste Restricted
+    { wch: 25 }, // Problem Title
+    { wch: 50 }, // Problem Statement
+    { wch: 40 }, // Input Format
+    { wch: 40 }, // Output Format
+    { wch: 40 }, // Constraints
+    { wch: 25 }, // Sample Input
+    { wch: 25 }, // Sample Output
+    { wch: 12 }, // Difficulty
+    { wch: 8 }, // Marks
+    { wch: 30 }, // Allowed Languages
+    { wch: 60 }, // Public Test Cases
+    { wch: 60 }, // Hidden Test Cases
+  ];
+
   const workbook = XLSX.utils.book_new();
-
-  // Test Configuration Sheet
-  const configSheet = XLSX.utils.json_to_sheet(testConfigData);
-  configSheet["!cols"] = [
-    { wch: 25 },
-    { wch: 50 },
-    { wch: 18 },
-    { wch: 20 },
-    { wch: 20 },
-    { wch: 15 },
-    { wch: 18 },
-    { wch: 18 },
-    { wch: 20 },
-  ];
-  XLSX.utils.book_append_sheet(workbook, configSheet, "Test Config");
-
-  // Problems Sheet
-  const problemsSheet = XLSX.utils.json_to_sheet(problemsData);
-  problemsSheet["!cols"] = [
-    { wch: 25 },
-    { wch: 50 },
-    { wch: 40 },
-    { wch: 40 },
-    { wch: 40 },
-    { wch: 25 },
-    { wch: 25 },
-    { wch: 12 },
-    { wch: 8 },
-    { wch: 30 },
-    { wch: 60 },
-    { wch: 60 },
-  ];
-  XLSX.utils.book_append_sheet(workbook, problemsSheet, "Problems");
+  XLSX.utils.book_append_sheet(workbook, worksheet, "Coding Exam");
 
   XLSX.writeFile(workbook, "coding-exam-template.xlsx");
 }
