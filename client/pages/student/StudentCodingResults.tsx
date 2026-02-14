@@ -13,13 +13,14 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, ArrowLeft, CheckCircle2, XCircle } from "lucide-react";
+import { Loader2, CheckCircle2, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import {
   callAPI,
   getTestResultLabel,
   getTestResultColor,
 } from "@/lib/coding-utils";
+import { BackButton } from "@/components/BackButton";
 
 interface Submission {
   id: string;
@@ -101,14 +102,9 @@ export default function StudentCodingResults() {
     <div className="container py-8">
       {/* Header */}
       <div className="mb-8">
-        <Button
-          variant="ghost"
-          onClick={() => navigate("/dashboard")}
-          className="mb-4 gap-2"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to Dashboard
-        </Button>
+        <div className="mb-4">
+          <BackButton fallbackPath="/coding-tests" />
+        </div>
         <h1 className="text-4xl font-bold">Exam Results</h1>
         <p className="text-muted-foreground mt-2">
           Your submission has been recorded

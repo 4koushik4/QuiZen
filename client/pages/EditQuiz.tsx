@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { BackButton } from "@/components/BackButton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -13,7 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Question, Quiz, QuizType, QuizMode, PowerUpConfig } from "@shared/api";
-import { Plus, Save, Trash2, Clock, ArrowLeft, Loader2 } from "lucide-react";
+import { Plus, Save, Trash2, Clock, Loader2 } from "lucide-react";
 import { QuestionEditor } from "@/components/quiz/QuestionEditor";
 import { PowerUpSelector } from "@/components/quiz/PowerUpSelector";
 import { toast } from "sonner";
@@ -182,11 +183,7 @@ export default function EditQuiz() {
       <div className="mx-auto max-w-4xl">
         <div className="mb-8 flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Button variant="ghost" size="icon" asChild>
-              <Link to={`/quiz/${id}/submissions`}>
-                <ArrowLeft className="h-4 w-4" />
-              </Link>
-            </Button>
+            <BackButton fallbackPath={`/quiz/${id}/submissions`} />
             <h1 className="text-3xl font-bold">Edit Quiz</h1>
           </div>
           <div className="flex gap-2">

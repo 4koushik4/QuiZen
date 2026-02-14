@@ -8,6 +8,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { BackButton } from "@/components/BackButton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -96,12 +97,15 @@ export default function ImportQuiz() {
   return (
     <div className="container py-12">
       <div className="mx-auto max-w-4xl">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Import Quiz Questions</h1>
-          <p className="text-muted-foreground">
-            Upload an Excel file or paste your questions to quickly create a
-            quiz
-          </p>
+        <div className="mb-8 flex items-center gap-4">
+          <BackButton fallbackPath="/create" />
+          <div>
+            <h1 className="text-3xl font-bold mb-2">Import Quiz Questions</h1>
+            <p className="text-muted-foreground">
+              Upload an Excel file or paste your questions to quickly create a
+              quiz
+            </p>
+          </div>
         </div>
 
         <Tabs

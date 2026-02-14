@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, ArrowLeft, AlertCircle } from "lucide-react";
+import { Loader2, AlertCircle } from "lucide-react";
+import { BackButton } from "@/components/BackButton";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 
@@ -92,15 +93,9 @@ export default function JoinExamPage() {
 
   return (
     <div className="container max-w-md py-12">
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => navigate("/dashboard")}
-        className="mb-8"
-      >
-        <ArrowLeft className="mr-2 h-4 w-4" />
-        Back to Assessments
-      </Button>
+      <div className="mb-8">
+        <BackButton fallbackPath="/dashboard" />
+      </div>
 
       <Card>
         <CardHeader>

@@ -21,6 +21,7 @@ import { Loader2, Plus, Trash2, Save, X } from "lucide-react";
 import { toast } from "sonner";
 import { callAPI } from "@/lib/coding-utils";
 import CodingProblemEditor from "@/components/teacher/CodingProblemEditor";
+import { BackButton } from "@/components/BackButton";
 
 interface Problem {
   id?: string;
@@ -318,13 +319,9 @@ export default function CreateCodingTest() {
   return (
     <div className="container py-8 max-w-4xl">
       <div className="mb-8">
-        <Button
-          variant="ghost"
-          onClick={() => navigate("/coding-tests")}
-          className="mb-4"
-        >
-          ← Back to Tests
-        </Button>
+        <div className="mb-4">
+          <BackButton fallbackPath="/coding-tests" />
+        </div>
         <h1 className="text-3xl font-bold">
           {testId ? "Edit" : "Create"} Coding Test
         </h1>

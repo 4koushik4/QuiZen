@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { BackButton } from "@/components/BackButton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -143,9 +144,12 @@ export default function ManualQuizBuilder() {
   return (
     <div className="container py-12">
       <div className="mx-auto max-w-4xl">
-        <div className="mb-8 flex items-center justify-between">
-          <h1 className="text-3xl font-bold">Manual Quiz Builder</h1>
-          <div className="flex gap-2">
+        <div className="mb-8 flex items-center gap-4 justify-between">
+          <div className="flex items-center gap-4">
+            <BackButton fallbackPath="/create" />
+            <h1 className="text-3xl font-bold">Manual Quiz Builder</h1>
+          </div>
+          <div className="flex gap-2 flex-shrink-0">
             <Button
               variant="outline"
               onClick={() => navigate("/create/import")}
