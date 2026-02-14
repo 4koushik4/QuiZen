@@ -14,13 +14,14 @@ import { toast } from "sonner";
 import {
   parseExcelCodingProblems,
   downloadCodingTemplate,
+  TestConfig,
 } from "@/lib/coding-excel-utils";
 import { Problem } from "@/pages/teacher/CreateCodingTest";
 
 interface CodingExcelImportDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onImport: (problems: Problem[]) => void;
+  onImport: (data: { problems: Problem[]; testConfig?: TestConfig }) => void;
 }
 
 export default function CodingExcelImportDialog({
@@ -31,6 +32,7 @@ export default function CodingExcelImportDialog({
   const [file, setFile] = useState<File | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [previewProblems, setPreviewProblems] = useState<Problem[]>([]);
+  const [previewTestConfig, setPreviewTestConfig] = useState<TestConfig | undefined>();
   const [parseError, setParseError] = useState<string>("");
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -42,17 +44,19 @@ export default function CodingExcelImportDialog({
     setFile(selectedFile);
     setParseError("");
     setPreviewProblems([]);
+    setPreviewTestConfig(undefined);
 
     // Parse the file
     setIsLoading(true);
     try {
-      const { problems, error } = await parseExcelCodingProblems(selectedFile);
+      const { problems, testConfig, error } = await parseExcelCodingProblems(selectedFile);
 
       if (error) {
         setParseError(error);
         setFile(null);
       } else {
         setPreviewProblems(problems);
+        setPreviewTestConfig(testConfig);
       }
     } catch (error: any) {
       setParseError(error.message || "Failed to parse Excel file");
@@ -68,8 +72,10 @@ export default function CodingExcelImportDialog({
       return;
     }
 
-    onImport(previewProblems);
-    toast.success(`Imported ${previewProblems.length} problem(s)`);
+    onImport({ problems: previewProblems, testConfig: previewTestConfig });
+    toast.success(
+      `Imported ${previewProblems.length} problem(s)${previewTestConfig ? " + test configuration" : ""}`
+    );
     onOpenChange(false);
     resetDialog();
   };
@@ -78,6 +84,7 @@ export default function CodingExcelImportDialog({
     setFile(null);
     setParseError("");
     setPreviewProblems([]);
+    setPreviewTestConfig(undefined);
   };
 
   const handleClose = (open: boolean) => {
@@ -91,25 +98,36 @@ export default function CodingExcelImportDialog({
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Import Coding Problems from Excel</DialogTitle>
+          <DialogTitle>Import Coding Exam from Excel</DialogTitle>
           <DialogDescription>
-            Upload an Excel file containing coding problems. You can download
-            the template to see the required format with test cases.
+            Upload an Excel file containing test configuration and coding problems.
+            You can download the template to see the required format with test cases.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
           {/* Instructions */}
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm">
-            <p className="font-semibold text-blue-900 mb-2">How to format test cases:</p>
-            <p className="text-blue-800 mb-2">
-              Use JSON arrays in the "Public Test Cases" and "Hidden Test Cases" columns:
-            </p>
-            <code className="block bg-white p-2 rounded border border-blue-200 text-xs overflow-x-auto mb-2">
-              {`[{"input":"value1","expected_output":"output1"},{"input":"value2","expected_output":"output2"}]`}
-            </code>
-            <p className="text-blue-800">
-              Optional fields: <code className="bg-white px-1">time_limit_ms</code> (default 2000), <code className="bg-white px-1">memory_limit_mb</code> (default 256)
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm space-y-3">
+            <div>
+              <p className="font-semibold text-blue-900 mb-2">Excel File Format:</p>
+              <p className="text-blue-800 mb-1">
+                • <strong>Sheet 1 "Test Config":</strong> Single row with test settings (optional)
+              </p>
+              <p className="text-blue-800">
+                • <strong>Sheet 2 "Problems":</strong> Multiple rows, one per problem (required)
+              </p>
+            </div>
+            <div>
+              <p className="font-semibold text-blue-900 mb-2">Test Cases Format (JSON):</p>
+              <p className="text-blue-800 mb-1">
+                Use JSON arrays in "Public Test Cases" and "Hidden Test Cases" columns:
+              </p>
+              <code className="block bg-white p-2 rounded border border-blue-200 text-xs overflow-x-auto">
+                {`[{"input":"val1","expected_output":"out1"}]`}
+              </code>
+            </div>
+            <p className="text-blue-800 text-xs">
+              <strong>Boolean Fields in Test Config:</strong> Use "Yes" or "No" for Lock After Start, Tab Switch Detection, Copy Paste Restricted
             </p>
           </div>
           {/* Download Template Button */}
@@ -167,6 +185,24 @@ export default function CodingExcelImportDialog({
               <AlertCircle className="h-4 w-4" />
               <AlertDescription>{parseError}</AlertDescription>
             </Alert>
+          )}
+
+          {/* Preview Test Configuration */}
+          {previewTestConfig && (
+            <div className="space-y-2 bg-green-50 border border-green-200 rounded-lg p-3">
+              <div className="flex items-center gap-2 text-sm">
+                <CheckCircle2 className="h-4 w-4 text-green-600" />
+                <span className="font-medium text-green-900">Test Configuration Found</span>
+              </div>
+              <div className="grid grid-cols-2 gap-2 text-xs text-green-800 ml-6">
+                <div><strong>Title:</strong> {previewTestConfig.title}</div>
+                <div><strong>Duration:</strong> {previewTestConfig.duration_minutes} min</div>
+                <div><strong>Attempts:</strong> {previewTestConfig.attempt_limit}</div>
+                <div><strong>Lock After Start:</strong> {previewTestConfig.lock_after_start ? "Yes" : "No"}</div>
+                <div><strong>Tab Detection:</strong> {previewTestConfig.tab_switch_detection ? "Yes" : "No"}</div>
+                <div><strong>Copy/Paste:</strong> {previewTestConfig.copy_paste_restricted ? "Restricted" : "Allowed"}</div>
+              </div>
+            </div>
           )}
 
           {/* Preview Problems */}
@@ -230,7 +266,7 @@ export default function CodingExcelImportDialog({
                 Parsing...
               </>
             ) : (
-              `Import ${previewProblems.length} Problem(s)`
+              `Import${previewTestConfig ? " Config +" : ""} ${previewProblems.length} Problem(s)`
             )}
           </Button>
         </DialogFooter>

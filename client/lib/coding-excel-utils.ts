@@ -23,12 +23,86 @@ export interface CodingExcelRow {
   "Hidden Test Cases"?: string; // JSON array of test cases
 }
 
+export interface TestConfig {
+  title: string;
+  description: string;
+  duration_minutes: number;
+  start_time: string;
+  end_time: string;
+  attempt_limit: number;
+  lock_after_start: boolean;
+  tab_switch_detection: boolean;
+  copy_paste_restricted: boolean;
+}
+
+export interface ParsedExcelData {
+  testConfig?: TestConfig;
+  problems: Problem[];
+  error?: string;
+}
+
 /**
- * Parse Excel file and extract coding problems
+ * Parse test configuration from Excel sheet
+ */
+export function parseTestConfigSheet(data: any[]): { config?: TestConfig; error?: string } {
+  if (!data || data.length === 0) {
+    return { error: "Test Configuration sheet is empty" };
+  }
+
+  const row = data[0]; // Should have only one row
+
+  const title = String(row["Test Title"] || "").trim();
+  const description = String(row["Description"] || "").trim();
+  const durationStr = String(row["Duration (minutes)"] || "120").trim();
+  const startTimeStr = String(row["Start Time"] || "").trim();
+  const endTimeStr = String(row["End Time"] || "").trim();
+  const attemptLimitStr = String(row["Attempt Limit"] || "1").trim();
+
+  // Validation
+  if (!title) {
+    return { error: "Test Title is required in Test Config sheet" };
+  }
+
+  const duration = parseInt(durationStr, 10);
+  if (isNaN(duration) || duration <= 0) {
+    return { error: "Duration must be a positive number" };
+  }
+
+  if (!startTimeStr || !endTimeStr) {
+    return { error: "Start Time and End Time are required" };
+  }
+
+  const attemptLimit = parseInt(attemptLimitStr, 10);
+  if (isNaN(attemptLimit) || attemptLimit <= 0) {
+    return { error: "Attempt Limit must be a positive number" };
+  }
+
+  // Parse boolean fields
+  const lockAfterStart = String(row["Lock After Start"] || "No").toLowerCase() === "yes";
+  const tabSwitchDetection = String(row["Tab Switch Detection"] || "Yes").toLowerCase() === "yes";
+  const copyPasteRestricted = String(row["Copy Paste Restricted"] || "No").toLowerCase() === "yes";
+
+  const config: TestConfig = {
+    title,
+    description,
+    duration_minutes: duration,
+    start_time: startTimeStr,
+    end_time: endTimeStr,
+    attempt_limit: attemptLimit,
+    lock_after_start: lockAfterStart,
+    tab_switch_detection: tabSwitchDetection,
+    copy_paste_restricted: copyPasteRestricted,
+  };
+
+  return { config };
+}
+
+/**
+ * Parse Excel file and extract test configuration + coding problems
  */
 export async function parseExcelCodingProblems(
   file: File,
-): Promise<{ problems: Problem[]; error?: string }> {
+): Promise<ParsedExcelData> {
   try {
     // Validate file type
     if (
@@ -49,13 +123,46 @@ export async function parseExcelCodingProblems(
       return { problems: [], error: "Excel file is empty" };
     }
 
-    const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-    const data = XLSX.utils.sheet_to_json<CodingExcelRow>(worksheet, {
+    let testConfig: TestConfig | undefined;
+
+    // Try to parse Test Config sheet if it exists
+    const testConfigSheetIndex = workbook.SheetNames.findIndex(
+      (name) => name.toLowerCase() === "test config"
+    );
+
+    if (testConfigSheetIndex !== -1) {
+      const configSheet = workbook.Sheets[workbook.SheetNames[testConfigSheetIndex]];
+      const configData = XLSX.utils.sheet_to_json(configSheet, { defval: "" });
+      const { config, error: configError } = parseTestConfigSheet(configData);
+
+      if (configError) {
+        return { problems: [], error: configError };
+      }
+
+      if (config) {
+        testConfig = config;
+      }
+    }
+
+    // Parse Problems sheet
+    const problemsSheetIndex = workbook.SheetNames.findIndex(
+      (name) => name.toLowerCase() === "problems"
+    );
+
+    if (problemsSheetIndex === -1) {
+      return {
+        problems: [],
+        error: "No 'Problems' sheet found in Excel file",
+      };
+    }
+
+    const problemsSheet = workbook.Sheets[workbook.SheetNames[problemsSheetIndex]];
+    const data = XLSX.utils.sheet_to_json<CodingExcelRow>(problemsSheet, {
       defval: "",
     });
 
     if (!Array.isArray(data) || data.length === 0) {
-      return { problems: [], error: "No data found in Excel sheet" };
+      return { problems: [], error: "No problems found in Problems sheet" };
     }
 
     const problems: Problem[] = [];
@@ -87,7 +194,7 @@ export async function parseExcelCodingProblems(
       console.warn("Some rows had errors:", errors);
     }
 
-    return { problems };
+    return { testConfig, problems };
   } catch (error: any) {
     return {
       problems: [],
@@ -211,10 +318,26 @@ export function parseCodingExcelRow(
 }
 
 /**
- * Download an Excel template for coding problems
+ * Download an Excel template for coding problems with test configuration
  */
 export function downloadCodingTemplate() {
-  const templateData = [
+  // Test Configuration Sheet
+  const testConfigData = [
+    {
+      "Test Title": "Data Structures Assessment",
+      "Description": "Comprehensive assessment covering arrays, linked lists, and trees",
+      "Duration (minutes)": 120,
+      "Start Time": new Date(Date.now() + 86400000).toISOString().slice(0, 16), // Tomorrow
+      "End Time": new Date(Date.now() + 86400000 + 7200000).toISOString().slice(0, 16), // Tomorrow + 2hrs
+      "Attempt Limit": 1,
+      "Lock After Start": "Yes",
+      "Tab Switch Detection": "Yes",
+      "Copy Paste Restricted": "No",
+    },
+  ];
+
+  // Problems Sheet
+  const problemsData = [
     {
       "Problem Title": "Sum of Two Numbers",
       "Problem Statement":
@@ -263,26 +386,40 @@ export function downloadCodingTemplate() {
     },
   ];
 
-  const worksheet = XLSX.utils.json_to_sheet(templateData);
-
-  // Set column widths for better readability
-  worksheet["!cols"] = [
-    { wch: 25 }, // Problem Title
-    { wch: 50 }, // Problem Statement
-    { wch: 40 }, // Input Format
-    { wch: 40 }, // Output Format
-    { wch: 40 }, // Constraints
-    { wch: 25 }, // Sample Input
-    { wch: 25 }, // Sample Output
-    { wch: 12 }, // Difficulty
-    { wch: 8 }, // Marks
-    { wch: 30 }, // Allowed Languages
-    { wch: 60 }, // Public Test Cases
-    { wch: 60 }, // Hidden Test Cases
-  ];
-
   const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, "Problems");
 
-  XLSX.writeFile(workbook, "coding-problems-template.xlsx");
+  // Test Configuration Sheet
+  const configSheet = XLSX.utils.json_to_sheet(testConfigData);
+  configSheet["!cols"] = [
+    { wch: 25 },
+    { wch: 50 },
+    { wch: 18 },
+    { wch: 20 },
+    { wch: 20 },
+    { wch: 15 },
+    { wch: 18 },
+    { wch: 18 },
+    { wch: 20 },
+  ];
+  XLSX.utils.book_append_sheet(workbook, configSheet, "Test Config");
+
+  // Problems Sheet
+  const problemsSheet = XLSX.utils.json_to_sheet(problemsData);
+  problemsSheet["!cols"] = [
+    { wch: 25 },
+    { wch: 50 },
+    { wch: 40 },
+    { wch: 40 },
+    { wch: 40 },
+    { wch: 25 },
+    { wch: 25 },
+    { wch: 12 },
+    { wch: 8 },
+    { wch: 30 },
+    { wch: 60 },
+    { wch: 60 },
+  ];
+  XLSX.utils.book_append_sheet(workbook, problemsSheet, "Problems");
+
+  XLSX.writeFile(workbook, "coding-exam-template.xlsx");
 }

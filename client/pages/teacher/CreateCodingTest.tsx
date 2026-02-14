@@ -350,8 +350,13 @@ export default function CreateCodingTest() {
     }
   };
 
-  const handleImportProblems = async (importedProblems: Problem[]) => {
+  const handleImportProblems = async (data: {
+    problems: Problem[];
+    testConfig?: any;
+  }) => {
     try {
+      const { problems: importedProblems, testConfig } = data;
+
       // Add imported problems to the list
       // Assign temporary IDs and store test case data
       const newProblems = importedProblems.map((problem, index) => ({
@@ -368,9 +373,27 @@ export default function CreateCodingTest() {
       }));
 
       setProblems(problemsWithTestCases);
-      toast.success(
-        `Successfully imported ${importedProblems.length} problem(s)`,
-      );
+
+      // If test configuration was imported, populate the form
+      if (testConfig) {
+        reset({
+          title: testConfig.title,
+          description: testConfig.description || "",
+          duration_minutes: testConfig.duration_minutes,
+          attempt_limit: testConfig.attempt_limit,
+          copy_paste_restricted: testConfig.copy_paste_restricted,
+          tab_switch_detection: testConfig.tab_switch_detection,
+          lock_after_start: testConfig.lock_after_start,
+          start_time: testConfig.start_time,
+          end_time: testConfig.end_time,
+          total_marks: 0, // Will be calculated from problems
+        });
+        toast.success(
+          `Imported ${importedProblems.length} problem(s) + test configuration`,
+        );
+      } else {
+        toast.success(`Successfully imported ${importedProblems.length} problem(s)`);
+      }
     } catch (error: any) {
       toast.error(error.message || "Failed to import problems");
     }
