@@ -122,7 +122,7 @@ export default function JoinExamPage() {
                 value={joinCode}
                 onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
                 disabled={isLoading}
-                className="text-lg tracking-widest text-center"
+                className="text-lg tracking-widest text-center text-black"
                 maxLength={10}
               />
               <p className="text-xs text-muted-foreground">
