@@ -17,10 +17,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Loader2, Plus, Trash2, Save, X } from "lucide-react";
+import { Loader2, Plus, Trash2, Save, X, FileUp } from "lucide-react";
 import { toast } from "sonner";
 import { callAPI } from "@/lib/coding-utils";
 import CodingProblemEditor from "@/components/teacher/CodingProblemEditor";
+import CodingExcelImportDialog from "@/components/teacher/CodingExcelImportDialog";
 import { BackButton } from "@/components/BackButton";
 
 interface Problem {
@@ -61,6 +62,7 @@ export default function CreateCodingTest() {
   const [problems, setProblems] = useState<Problem[]>([]);
   const [editingProblem, setEditingProblem] = useState<Problem | null>(null);
   const [deleteProblem, setDeleteProblem] = useState<Problem | null>(null);
+  const [importDialogOpen, setImportDialogOpen] = useState(false);
 
   const {
     register,
@@ -300,6 +302,21 @@ export default function CreateCodingTest() {
     }
   };
 
+  const handleImportProblems = (importedProblems: Problem[]) => {
+    // Add imported problems to the list
+    // Assign temporary IDs if they don't have them yet
+    const newProblems = importedProblems.map((problem) => ({
+      ...problem,
+      id: problem.id || `temp_${Date.now()}_${Math.random()}`,
+      problem_order: problems.length + importedProblems.indexOf(problem),
+    }));
+
+    setProblems([...problems, ...newProblems]);
+    toast.success(
+      `Successfully imported ${importedProblems.length} problem(s)`,
+    );
+  };
+
   if (!user) {
     return (
       <div className="flex h-[calc(100vh-4rem)] items-center justify-center">
@@ -497,32 +514,43 @@ export default function CreateCodingTest() {
             />
           ) : (
             <>
-              <Button
-                onClick={() =>
-                  setEditingProblem({
-                    title: "",
-                    problem_statement: "",
-                    input_format: "",
-                    output_format: "",
-                    constraints: "",
-                    sample_input: "",
-                    sample_output: "",
-                    difficulty: "medium",
-                    marks: 10,
-                    allowed_languages: [
-                      "python",
-                      "javascript",
-                      "java",
-                      "c",
-                      "cpp",
-                    ],
-                  })
-                }
-                className="gap-2"
-              >
-                <Plus className="h-4 w-4" />
-                Add Problem
-              </Button>
+              <div className="flex gap-2">
+                <Button
+                  onClick={() =>
+                    setEditingProblem({
+                      title: "",
+                      problem_statement: "",
+                      input_format: "",
+                      output_format: "",
+                      constraints: "",
+                      sample_input: "",
+                      sample_output: "",
+                      difficulty: "medium",
+                      marks: 10,
+                      allowed_languages: [
+                        "python",
+                        "javascript",
+                        "java",
+                        "c",
+                        "cpp",
+                      ],
+                    })
+                  }
+                  className="gap-2"
+                >
+                  <Plus className="h-4 w-4" />
+                  Add Problem
+                </Button>
+
+                <Button
+                  onClick={() => setImportDialogOpen(true)}
+                  variant="outline"
+                  className="gap-2"
+                >
+                  <FileUp className="h-4 w-4" />
+                  Import from Excel
+                </Button>
+              </div>
 
               {problems.length > 0 ? (
                 <div className="space-y-3">
@@ -578,6 +606,13 @@ export default function CreateCodingTest() {
           )}
         </TabsContent>
       </Tabs>
+
+      {/* Excel Import Dialog */}
+      <CodingExcelImportDialog
+        open={importDialogOpen}
+        onOpenChange={setImportDialogOpen}
+        onImport={handleImportProblems}
+      />
 
       {/* Delete Problem Dialog */}
       <AlertDialog
