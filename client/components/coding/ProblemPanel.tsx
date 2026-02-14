@@ -42,7 +42,7 @@ export function ProblemPanel({
 
   return (
     <Card className="h-full overflow-auto">
-      <CardHeader className="sticky top-0 bg-white z-10 border-b">
+      <CardHeader className="sticky top-0 bg-white z-10 border-b text-black">
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1">
             <div className="flex items-center gap-2 mb-2">

@@ -156,7 +156,7 @@ export function CodeEditor({
       <div
         ref={editorRef}
         style={{ height, display: loading ? "none" : "block" }}
-        className="border rounded-md overflow-hidden bg-white dark:bg-gray-900"
+        className="border rounded-md overflow-hidden bg-white dark:bg-gray-900 text-black dark:text-white"
       />
     </div>
   );

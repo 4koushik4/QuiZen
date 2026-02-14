@@ -102,7 +102,7 @@ export default function Reports() {
           await fetchStudentData();
         } else if (user.role === "teacher") {
           await fetchTeacherData();
-        } else if (user.role === "official" || user.role === "admin") {
+        } else if (user.role === "admin") {
           await fetchOfficialData();
         }
       } catch (error) {
@@ -332,7 +332,7 @@ export default function Reports() {
         />
       )}
 
-      {(user.role === "official" || user.role === "admin") && (
+      {user.role === "admin" && (
         <OfficialReports
           stats={platformStats}
           users={allUserStats}
@@ -524,7 +524,7 @@ function TeacherReports({
               placeholder="Search quizzes..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="max-w-xs"
+              className="max-w-xs text-black"
             />
           </div>
         </CardHeader>
@@ -652,7 +652,7 @@ function OfficialReports({
               placeholder="Search users..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="max-w-xs"
+              className="max-w-xs text-black"
             />
           </div>
         </CardHeader>

@@ -259,7 +259,7 @@ export default function CodingExamPlayer() {
   return (
     <div className="h-screen flex flex-col bg-background">
       {/* Header */}
-      <div className="border-b bg-white dark:bg-gray-950 px-6 py-4 flex items-center justify-between">
+      <div className="border-b bg-white dark:bg-gray-950 px-6 py-4 flex items-center justify-between text-black dark:text-white">
         <div className="flex items-center gap-3">
           <BackButton fallbackPath="/coding-tests" />
           <div>
@@ -303,7 +303,7 @@ export default function CodingExamPlayer() {
               className={`p-2 rounded text-left text-xs font-semibold transition ${
                 index === currentProblemIndex
                   ? "bg-primary text-primary-foreground"
-                  : "bg-white dark:bg-gray-900 hover:bg-muted"
+                  : "bg-white dark:bg-gray-900 hover:bg-muted text-black dark:text-white"
               }`}
             >
               <div className="flex items-center gap-1 flex-wrap">

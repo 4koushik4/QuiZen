@@ -17,10 +17,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Loader2, Plus, Trash2, Save, X } from "lucide-react";
+import { Loader2, Plus, Trash2, Save, X, FileUp } from "lucide-react";
 import { toast } from "sonner";
 import { callAPI } from "@/lib/coding-utils";
 import CodingProblemEditor from "@/components/teacher/CodingProblemEditor";
+import CodingExcelImportDialog from "@/components/teacher/CodingExcelImportDialog";
 import { BackButton } from "@/components/BackButton";
 
 interface Problem {
@@ -61,6 +62,7 @@ export default function CreateCodingTest() {
   const [problems, setProblems] = useState<Problem[]>([]);
   const [editingProblem, setEditingProblem] = useState<Problem | null>(null);
   const [deleteProblem, setDeleteProblem] = useState<Problem | null>(null);
+  const [importDialogOpen, setImportDialogOpen] = useState(false);
 
   const {
     register,
@@ -162,16 +164,56 @@ export default function CreateCodingTest() {
           if (problem.id?.startsWith("temp_")) {
             // This is a locally-created problem, save it now
             try {
-              const cleanProblem = { ...problem };
+              const cleanProblem: any = { ...problem };
+              const publicTestCases = cleanProblem.public_test_cases || [];
+              const hiddenTestCases = cleanProblem.hidden_test_cases || [];
+
               delete cleanProblem.id;
               delete cleanProblem.test_id;
               delete cleanProblem.problem_order;
+              delete cleanProblem.public_test_cases;
+              delete cleanProblem.hidden_test_cases;
 
-              await callAPI(
+              const newProblem = await callAPI(
                 `/api/coding-tests/${currentTestId}/problems`,
                 "POST",
                 cleanProblem,
               );
+
+              // Save test cases if any
+              for (const tc of publicTestCases) {
+                try {
+                  await callAPI(
+                    `/api/problems/${newProblem.id}/public-test-cases`,
+                    "POST",
+                    {
+                      input: tc.input,
+                      expected_output: tc.expected_output,
+                      time_limit_ms: tc.time_limit_ms || 2000,
+                      memory_limit_mb: tc.memory_limit_mb || 256,
+                    },
+                  );
+                } catch (err) {
+                  console.error("Failed to save public test case:", err);
+                }
+              }
+
+              for (const tc of hiddenTestCases) {
+                try {
+                  await callAPI(
+                    `/api/problems/${newProblem.id}/hidden-test-cases`,
+                    "POST",
+                    {
+                      input: tc.input,
+                      expected_output: tc.expected_output,
+                      time_limit_ms: tc.time_limit_ms || 2000,
+                      memory_limit_mb: tc.memory_limit_mb || 256,
+                    },
+                  );
+                } catch (err) {
+                  console.error("Failed to save hidden test case:", err);
+                }
+              }
             } catch (err) {
               console.error("Failed to save problem:", err);
             }
@@ -205,7 +247,7 @@ export default function CreateCodingTest() {
         allowed_languages: problemData.allowed_languages,
       };
 
-      if (editingProblem && editingProblem.id) {
+      if (editingProblem && editingProblem.id && !editingProblem.id.startsWith("temp_")) {
         // Update existing problem on server
         await callAPI(
           `/api/problems/${editingProblem.id}`,
@@ -215,7 +257,13 @@ export default function CreateCodingTest() {
         setProblems(
           problems.map((p) =>
             p.id === editingProblem.id
-              ? { ...cleanProblemData, id: p.id, test_id: p.test_id }
+              ? {
+                  ...cleanProblemData,
+                  id: p.id,
+                  test_id: p.test_id,
+                  public_test_cases: publicTestCases,
+                  hidden_test_cases: hiddenTestCases,
+                }
               : p,
           ),
         );
@@ -265,16 +313,18 @@ export default function CreateCodingTest() {
           }
         }
 
-        setProblems([...problems, newProblem]);
+        setProblems([...problems, { ...newProblem, public_test_cases: publicTestCases, hidden_test_cases: hiddenTestCases }]);
         toast.success("Problem added with test cases");
       } else {
         // Test doesn't exist yet - store problem locally with a temporary ID
         const tempId = `temp_${Date.now()}`;
-        const newProblem: Problem = {
+        const newProblem: any = {
           ...cleanProblemData,
           id: tempId,
           test_id: undefined,
           problem_order: problems.length,
+          public_test_cases: publicTestCases,
+          hidden_test_cases: hiddenTestCases,
         };
         setProblems([...problems, newProblem]);
         toast.success("Problem added (will be saved when test is created)");
@@ -297,6 +347,55 @@ export default function CreateCodingTest() {
       toast.success("Problem deleted");
     } catch (error: any) {
       toast.error(error.message || "Failed to delete problem");
+    }
+  };
+
+  const handleImportProblems = async (data: {
+    problems: Problem[];
+    testConfig?: any;
+  }) => {
+    try {
+      const { problems: importedProblems, testConfig } = data;
+
+      // Add imported problems to the list
+      // Assign temporary IDs and store test case data
+      const newProblems = importedProblems.map((problem, index) => ({
+        ...problem,
+        id: problem.id || `temp_${Date.now()}_${index}`,
+        problem_order: problems.length + index,
+      }));
+
+      // Store test case data for later saving
+      const problemsWithTestCases = newProblems.map((problem) => ({
+        ...problem,
+        public_test_cases: (problem as any).public_test_cases || [],
+        hidden_test_cases: (problem as any).hidden_test_cases || [],
+      }));
+
+      setProblems(problemsWithTestCases);
+
+      // If test configuration was imported, populate the form
+      if (testConfig) {
+        reset({
+          title: testConfig.title,
+          description: testConfig.description || "",
+          duration_minutes: testConfig.duration_minutes,
+          attempt_limit: testConfig.attempt_limit,
+          copy_paste_restricted: testConfig.copy_paste_restricted,
+          tab_switch_detection: testConfig.tab_switch_detection,
+          lock_after_start: testConfig.lock_after_start,
+          start_time: testConfig.start_time,
+          end_time: testConfig.end_time,
+          total_marks: 0, // Will be calculated from problems
+        });
+        toast.success(
+          `Imported ${importedProblems.length} problem(s) + test configuration`,
+        );
+      } else {
+        toast.success(`Successfully imported ${importedProblems.length} problem(s)`);
+      }
+    } catch (error: any) {
+      toast.error(error.message || "Failed to import problems");
     }
   };
 
@@ -353,6 +452,7 @@ export default function CreateCodingTest() {
                     <Input
                       id="title"
                       placeholder="e.g., Data Structures Assignment"
+                      className="text-black"
                       {...register("title", {
                         required: "Title is required",
                       })}
@@ -370,6 +470,7 @@ export default function CreateCodingTest() {
                       id="attempt_limit"
                       type="number"
                       min="1"
+                      className="text-black"
                       {...register("attempt_limit", {
                         valueAsNumber: true,
                       })}
@@ -383,6 +484,7 @@ export default function CreateCodingTest() {
                     id="description"
                     placeholder="Describe what students will be testing..."
                     rows={4}
+                    className="text-black"
                     {...register("description")}
                   />
                 </div>
@@ -395,6 +497,7 @@ export default function CreateCodingTest() {
                       id="duration"
                       type="number"
                       min="5"
+                      className="text-black"
                       {...register("duration_minutes", {
                         required: "Duration is required",
                         valueAsNumber: true,
@@ -407,6 +510,7 @@ export default function CreateCodingTest() {
                     <Input
                       id="start_time"
                       type="datetime-local"
+                      className="text-black"
                       {...register("start_time", {
                         required: "Start time is required",
                       })}
@@ -418,6 +522,7 @@ export default function CreateCodingTest() {
                     <Input
                       id="end_time"
                       type="datetime-local"
+                      className="text-black"
                       {...register("end_time", {
                         required: "End time is required",
                       })}
@@ -497,32 +602,43 @@ export default function CreateCodingTest() {
             />
           ) : (
             <>
-              <Button
-                onClick={() =>
-                  setEditingProblem({
-                    title: "",
-                    problem_statement: "",
-                    input_format: "",
-                    output_format: "",
-                    constraints: "",
-                    sample_input: "",
-                    sample_output: "",
-                    difficulty: "medium",
-                    marks: 10,
-                    allowed_languages: [
-                      "python",
-                      "javascript",
-                      "java",
-                      "c",
-                      "cpp",
-                    ],
-                  })
-                }
-                className="gap-2"
-              >
-                <Plus className="h-4 w-4" />
-                Add Problem
-              </Button>
+              <div className="flex gap-2">
+                <Button
+                  onClick={() =>
+                    setEditingProblem({
+                      title: "",
+                      problem_statement: "",
+                      input_format: "",
+                      output_format: "",
+                      constraints: "",
+                      sample_input: "",
+                      sample_output: "",
+                      difficulty: "medium",
+                      marks: 10,
+                      allowed_languages: [
+                        "python",
+                        "javascript",
+                        "java",
+                        "c",
+                        "cpp",
+                      ],
+                    })
+                  }
+                  className="gap-2"
+                >
+                  <Plus className="h-4 w-4" />
+                  Add Problem
+                </Button>
+
+                <Button
+                  onClick={() => setImportDialogOpen(true)}
+                  variant="outline"
+                  className="gap-2"
+                >
+                  <FileUp className="h-4 w-4" />
+                  Import from Excel
+                </Button>
+              </div>
 
               {problems.length > 0 ? (
                 <div className="space-y-3">
@@ -578,6 +694,13 @@ export default function CreateCodingTest() {
           )}
         </TabsContent>
       </Tabs>
+
+      {/* Excel Import Dialog */}
+      <CodingExcelImportDialog
+        open={importDialogOpen}
+        onOpenChange={setImportDialogOpen}
+        onImport={handleImportProblems}
+      />
 
       {/* Delete Problem Dialog */}
       <AlertDialog

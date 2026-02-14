@@ -212,6 +212,7 @@ export default function EditQuiz() {
                 <Input
                   id="title"
                   placeholder="e.g., React Fundamentals"
+                  className="text-black"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                 />
@@ -221,6 +222,7 @@ export default function EditQuiz() {
                 <Textarea
                   id="description"
                   placeholder="What is this quiz about?"
+                  className="text-black"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                 />

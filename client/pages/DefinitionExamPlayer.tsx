@@ -264,7 +264,7 @@ export default function DefinitionExamPlayer() {
                       });
                     }
                   }}
-                  className="min-h-32 text-base"
+                  className="min-h-32 text-base text-black"
                   disabled={isFinished || isSubmitting}
                 />
                 <p className="text-xs text-muted-foreground">

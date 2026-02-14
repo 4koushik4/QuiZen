@@ -2,7 +2,7 @@
 // USER
 // ==============================
 
-export type UserRole = "student" | "teacher" | "official" | "admin";
+export type UserRole = "student" | "teacher" | "admin";
 
 export interface User {
   id: string;

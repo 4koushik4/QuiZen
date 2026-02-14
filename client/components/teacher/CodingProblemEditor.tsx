@@ -175,6 +175,7 @@ export default function CodingProblemEditor({
             <Input
               id="title"
               placeholder="e.g., Find Longest Palindrome"
+              className="text-black"
               {...register("title", { required: "Title is required" })}
             />
             {errors.title && (
@@ -211,6 +212,7 @@ export default function CodingProblemEditor({
                 id="marks"
                 type="number"
                 min="1"
+                className="text-black"
                 {...register("marks", {
                   required: "Marks required",
                   valueAsNumber: true,
@@ -246,6 +248,7 @@ export default function CodingProblemEditor({
               id="problem_statement"
               placeholder="Describe the problem..."
               rows={6}
+              className="text-black"
               {...register("problem_statement", {
                 required: "Problem statement required",
               })}
@@ -260,6 +263,7 @@ export default function CodingProblemEditor({
                 id="input_format"
                 placeholder="Describe input format..."
                 rows={4}
+                className="text-black"
                 {...register("input_format", {
                   required: "Input format required",
                 })}
@@ -271,6 +275,7 @@ export default function CodingProblemEditor({
                 id="output_format"
                 placeholder="Describe output format..."
                 rows={4}
+                className="text-black"
                 {...register("output_format", {
                   required: "Output format required",
                 })}
@@ -285,6 +290,7 @@ export default function CodingProblemEditor({
               id="constraints"
               placeholder="e.g., 1 <= n <= 10^5"
               rows={3}
+              className="text-black"
               {...register("constraints")}
             />
           </div>
@@ -297,6 +303,7 @@ export default function CodingProblemEditor({
                 id="sample_input"
                 placeholder="Sample input..."
                 rows={4}
+                className="text-black"
                 {...register("sample_input", {
                   required: "Sample input required",
                 })}
@@ -308,6 +315,7 @@ export default function CodingProblemEditor({
                 id="sample_output"
                 placeholder="Expected output..."
                 rows={4}
+                className="text-black"
                 {...register("sample_output", {
                   required: "Sample output required",
                 })}
@@ -343,6 +351,7 @@ export default function CodingProblemEditor({
                         }
                         placeholder="Test input..."
                         rows={3}
+                        className="text-black"
                       />
                     </div>
                     <div>
@@ -357,6 +366,7 @@ export default function CodingProblemEditor({
                         }
                         placeholder="Expected output..."
                         rows={3}
+                        className="text-black"
                       />
                     </div>
                     <div className="grid grid-cols-2 gap-4">
@@ -371,6 +381,7 @@ export default function CodingProblemEditor({
                               time_limit_ms: Number(e.target.value),
                             })
                           }
+                          className="text-black"
                         />
                       </div>
                       <div>
@@ -384,6 +395,7 @@ export default function CodingProblemEditor({
                               memory_limit_mb: Number(e.target.value),
                             })
                           }
+                          className="text-black"
                         />
                       </div>
                     </div>
@@ -474,6 +486,7 @@ export default function CodingProblemEditor({
                         }
                         placeholder="Test input..."
                         rows={3}
+                        className="text-black"
                       />
                     </div>
                     <div>
@@ -488,6 +501,7 @@ export default function CodingProblemEditor({
                         }
                         placeholder="Expected output..."
                         rows={3}
+                        className="text-black"
                       />
                     </div>
                     <div className="grid grid-cols-2 gap-4">
@@ -502,6 +516,7 @@ export default function CodingProblemEditor({
                               time_limit_ms: Number(e.target.value),
                             })
                           }
+                          className="text-black"
                         />
                       </div>
                       <div>
@@ -515,6 +530,7 @@ export default function CodingProblemEditor({
                               memory_limit_mb: Number(e.target.value),
                             })
                           }
+                          className="text-black"
                         />
                       </div>
                     </div>

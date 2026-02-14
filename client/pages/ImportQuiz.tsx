@@ -194,7 +194,7 @@ export default function ImportQuiz() {
                         (auto-advance when expired)
                       </li>
                     </ul>
-                    <div className="mt-3 p-2 bg-white rounded border border-blue-200 text-xs space-y-1">
+                    <div className="mt-3 p-2 bg-white rounded border border-blue-200 text-xs space-y-1 text-black">
                       <p>
                         <strong>Question Type Guidelines:</strong>
                       </p>
@@ -234,7 +234,7 @@ export default function ImportQuiz() {
                     value={textInput}
                     onChange={(e) => setTextInput(e.target.value)}
                     rows={10}
-                    className="font-mono text-sm"
+                    className="font-mono text-sm text-black"
                   />
                 </div>
 
@@ -247,7 +247,7 @@ export default function ImportQuiz() {
                         <p className="font-semibold text-xs">
                           Pipe-delimited (MCQ):
                         </p>
-                        <p className="text-xs font-mono bg-white p-2 rounded border mt-1">
+                        <p className="text-xs font-mono bg-white p-2 rounded border mt-1 text-black">
                           What is the capital of
                           France?|London|Paris|Berlin|Madrid|Paris
                         </p>
@@ -256,7 +256,7 @@ export default function ImportQuiz() {
                         <p className="font-semibold text-xs">
                           Pipe-delimited (True/False):
                         </p>
-                        <p className="text-xs font-mono bg-white p-2 rounded border mt-1">
+                        <p className="text-xs font-mono bg-white p-2 rounded border mt-1 text-black">
                           The Earth is round.|True|False|True
                         </p>
                       </div>
@@ -264,7 +264,7 @@ export default function ImportQuiz() {
                         <p className="font-semibold text-xs">
                           Multiline format (MCQ):
                         </p>
-                        <p className="text-xs font-mono bg-white p-2 rounded border mt-1">
+                        <p className="text-xs font-mono bg-white p-2 rounded border mt-1 text-black">
                           What is the capital of France?
                           <br />
                           A) London
@@ -282,7 +282,7 @@ export default function ImportQuiz() {
                         <p className="font-semibold text-xs">
                           Multiline format (Fill in the Blanks):
                         </p>
-                        <p className="text-xs font-mono bg-white p-2 rounded border mt-1">
+                        <p className="text-xs font-mono bg-white p-2 rounded border mt-1 text-black">
                           The process of water changing from liquid to gas is
                           called ___________.
                           <br />
@@ -310,7 +310,7 @@ export default function ImportQuiz() {
             <AlertCircle className="h-4 w-4 text-destructive" />
             <AlertDescription className="text-destructive text-sm ml-2">
               <strong>Errors found:</strong>
-              <pre className="mt-2 text-xs bg-white p-2 rounded border overflow-auto max-h-32">
+              <pre className="mt-2 text-xs bg-white p-2 rounded border overflow-auto max-h-32 text-black">
                 {errors}
               </pre>
             </AlertDescription>

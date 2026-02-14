@@ -31,7 +31,7 @@ export function OptionEditor({
         value={text}
         onChange={(e) => onTextChange(e.target.value)}
         placeholder="Option text..."
-        className="flex-1"
+        className="flex-1 text-black"
       />
       <Button
         variant="ghost"

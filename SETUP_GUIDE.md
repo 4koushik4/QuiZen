@@ -15,7 +15,7 @@
 5. Click **Run**
 
 This will create all necessary tables:
-- `profiles` - User profiles with roles (student, teacher, official, admin)
+- `profiles` - User profiles with roles (student, teacher, admin)
 - `quizzes` - Quiz metadata and details
 - `questions` - Quiz questions
 - `options` - MCQ options
@@ -43,14 +43,14 @@ VITE_SUPABASE_ANON_KEY=your_anon_key_here
 
 ### Authentication System
 - ✅ Fast login/signup with optimized Supabase queries
-- ✅ Support for 4 user roles: Student, Teacher, Official, Admin
+- ✅ Support for 3 user roles: Student, Teacher, Admin
 - ✅ Session persistence with sessionStorage caching
 
 ### Dashboard
 - ✅ Role-specific views:
   - **Student**: See quizzes attempted, average scores, best performance
   - **Teacher**: Create quizzes, track student submissions, view analytics
-  - **Official**: Oversee platform metrics, user management
+  - **Admin**: Oversee platform metrics, user management
 - ✅ Dynamic statistics based on user role
 - ✅ Quick action cards for fast navigation
 
@@ -71,7 +71,7 @@ To test the application:
 
 1. **Create a test account**:
    - Go to `/login` → **Sign Up** tab
-   - Choose a role (Student, Teacher, or Official)
+   - Choose a role (Student or Teacher)
    - Enter email and password
    - Click Sign Up
 
@@ -134,8 +134,7 @@ server/
 ### Roles
 - `student` - Takes quizzes, views results
 - `teacher` - Creates quizzes, reviews student results
-- `official` - Manages platform, approves quizzes
-- `admin` - Full system access
+- `admin` - Full system access, platform management
 
 ### Quiz Types
 - `practice` - Practice quizzes
