@@ -106,7 +106,7 @@ export default function QuizSubmissions() {
           : [];
 
         // Access rules: creators, elevated roles, or users who submitted can view
-        const elevatedRoles = ["teacher", "official", "admin"];
+        const elevatedRoles = ["teacher", "admin"];
         const isCreator = mappedQuiz?.creatorId === user?.id;
         const hasOwnSubmission = mappedSubmissions.some(
           (s: any) => s.user_id === user?.id,

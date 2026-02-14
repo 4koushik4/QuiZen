@@ -18,7 +18,6 @@ import {
   Brain,
   User,
   GraduationCap,
-  Briefcase,
   ArrowRight,
   LogIn,
   UserPlus,
@@ -156,7 +155,7 @@ export default function Login() {
               <div className="space-y-3 mb-4">
                 <Label>Select your role</Label>
                 <div
-                  className="grid grid-cols-3 gap-3 opacity-50"
+                  className="grid grid-cols-2 gap-3"
                   style={{ pointerEvents: isLoading ? "none" : "auto" }}
                 >
                   <RoleButton
@@ -170,12 +169,6 @@ export default function Login() {
                     onClick={() => !isLoading && setRole("teacher")}
                     icon={<User className="h-5 w-5" />}
                     label="Teacher"
-                  />
-                  <RoleButton
-                    active={role === "official"}
-                    onClick={() => !isLoading && setRole("official")}
-                    icon={<Briefcase className="h-5 w-5" />}
-                    label="Official"
                   />
                 </div>
               </div>

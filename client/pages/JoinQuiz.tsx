@@ -101,7 +101,7 @@ export default function JoinQuiz() {
           </div>
           <CardTitle className="text-2xl font-bold">Join a Quiz</CardTitle>
           <CardDescription>
-            Enter the code provided by your teacher or official.
+            Enter the code provided by your teacher.
           </CardDescription>
         </CardHeader>
         <CardContent>

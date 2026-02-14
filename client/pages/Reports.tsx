@@ -102,7 +102,7 @@ export default function Reports() {
           await fetchStudentData();
         } else if (user.role === "teacher") {
           await fetchTeacherData();
-        } else if (user.role === "official" || user.role === "admin") {
+        } else if (user.role === "admin") {
           await fetchOfficialData();
         }
       } catch (error) {
@@ -332,7 +332,7 @@ export default function Reports() {
         />
       )}
 
-      {(user.role === "official" || user.role === "admin") && (
+      {user.role === "admin" && (
         <OfficialReports
           stats={platformStats}
           users={allUserStats}
