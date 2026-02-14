@@ -13,6 +13,7 @@ import {
 import { Brain, ArrowRight, Hash } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
+import { BackButton } from "@/components/BackButton";
 
 import { supabase } from "@/lib/supabase";
 
@@ -86,8 +87,12 @@ export default function JoinQuiz() {
   };
 
   return (
-    <div className="container flex min-h-[calc(100vh-4rem)] items-center justify-center py-12">
-      <Card className="w-full max-w-md">
+    <div className="container py-12">
+      <div className="mb-8">
+        <BackButton fallbackPath="/" />
+      </div>
+      <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center">
+        <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-4">
             <div className="bg-primary/10 p-3 rounded-full">
@@ -139,6 +144,7 @@ export default function JoinQuiz() {
           </form>
         </CardContent>
       </Card>
+      </div>
     </div>
   );
 }

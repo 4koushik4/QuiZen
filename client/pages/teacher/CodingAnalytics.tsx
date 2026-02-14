@@ -31,10 +31,10 @@ import {
   Users,
   TrendingUp,
   Code2,
-  ArrowLeft,
 } from "lucide-react";
 import { toast } from "sonner";
 import { callAPI, formatDateTime } from "@/lib/coding-utils";
+import { BackButton } from "@/components/BackButton";
 
 interface Participant {
   id: string;
@@ -174,14 +174,7 @@ export default function CodingAnalytics() {
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div className="flex items-center gap-4">
-          <Button
-            variant="ghost"
-            onClick={() => navigate("/coding-tests")}
-            className="gap-2"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back
-          </Button>
+          <BackButton fallbackPath="/coding-tests" />
           <div>
             <h1 className="text-3xl font-bold">{testData?.title}</h1>
             <p className="text-muted-foreground">Test Analytics & Results</p>

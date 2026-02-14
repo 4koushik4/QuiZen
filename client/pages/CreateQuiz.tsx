@@ -2,11 +2,16 @@ import { Link } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FileEdit, Brain, ArrowRight, Sparkles, Upload } from "lucide-react";
 import { motion } from "framer-motion";
+import { BackButton } from "@/components/BackButton";
 
 export default function CreateQuiz() {
   return (
     <div className="container py-12 md:py-20">
       <div className="mx-auto max-w-4xl">
+        <div className="mb-8 flex items-center gap-4">
+          <BackButton fallbackPath="/dashboard" />
+          <div className="flex-1" />
+        </div>
         <div className="mb-12 text-center">
           <h1 className="mb-4 text-4xl font-bold tracking-tight">Create a New Quiz</h1>
           <p className="text-lg text-muted-foreground">

@@ -5,10 +5,14 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { BackButton } from "@/components/BackButton";
 
 export default function Privacy() {
   return (
     <div className="container max-w-4xl py-12">
+      <div className="mb-8">
+        <BackButton fallbackPath="/" />
+      </div>
       <Card>
         <CardHeader>
           <CardTitle className="text-3xl font-bold">

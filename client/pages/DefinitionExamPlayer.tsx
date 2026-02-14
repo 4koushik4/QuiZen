@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
+import { BackButton } from "@/components/BackButton";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -187,7 +188,10 @@ export default function DefinitionExamPlayer() {
     <div className="container max-w-4xl py-12">
       <div className="mb-8 space-y-4">
         <div className="flex items-center justify-between">
-          <h1 className="text-xl font-bold">{exam.title}</h1>
+          <div className="flex items-center gap-3">
+            <BackButton fallbackPath="/join-exam" />
+            <h1 className="text-xl font-bold">{exam.title}</h1>
+          </div>
           {timeLeft !== null && (
             <div className="flex items-center gap-2 rounded-full bg-primary/10 px-4 py-1 text-primary font-mono font-bold">
               <Timer className="h-4 w-4" />

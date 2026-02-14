@@ -8,6 +8,7 @@ import {
   CardDescription,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { BackButton } from "@/components/BackButton";
 import { Attempt, Quiz } from "@shared/api";
 import {
   Trophy,
@@ -111,6 +112,9 @@ export default function Results() {
 
   return (
     <div className="container max-w-4xl py-12">
+      <div className="mb-8">
+        <BackButton fallbackPath="/dashboard" />
+      </div>
       <motion.div
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}

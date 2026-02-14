@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { BackButton } from "@/components/BackButton";
 import { Progress } from "@/components/ui/progress";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -572,7 +573,10 @@ export default function QuizPlayer() {
     <div className="container max-w-3xl py-12">
       <div className="mb-8 space-y-4">
         <div className="flex items-center justify-between">
-          <h1 className="text-xl font-bold">{quiz.title}</h1>
+          <div className="flex items-center gap-3">
+            <BackButton fallbackPath="/join" />
+            <h1 className="text-xl font-bold">{quiz.title}</h1>
+          </div>
           <div className="flex items-center gap-2 rounded-full bg-primary/10 px-4 py-1 text-primary font-mono font-bold">
             <Timer className="h-4 w-4" />
             {timeLeft > 0

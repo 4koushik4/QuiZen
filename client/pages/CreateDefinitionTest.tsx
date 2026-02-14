@@ -23,6 +23,7 @@ import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import { DefinitionQuestion } from "@shared/api";
 import { parseExcelQuestions, downloadTemplate } from "@/lib/excel-utils";
+import { BackButton } from "@/components/BackButton";
 
 interface TestData {
   title: string;
@@ -233,13 +234,9 @@ export default function CreateDefinitionTest() {
   return (
     <div className="container py-8 max-w-4xl">
       <div className="mb-8">
-        <Button
-          variant="ghost"
-          onClick={() => navigate("/exam-dashboard/definition")}
-          className="mb-4"
-        >
-          ← Back to Tests
-        </Button>
+        <div className="mb-4">
+          <BackButton fallbackPath="/exam-dashboard/definition" />
+        </div>
         <h1 className="text-3xl font-bold">
           {testId ? "Edit" : "Create"} Definition & Terminology Test
         </h1>

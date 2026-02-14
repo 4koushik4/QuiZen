@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Loader2, Send, CheckCircle2, AlertCircle, Save } from "lucide-react";
 import { toast } from "sonner";
+import { BackButton } from "@/components/BackButton";
 
 import { CodeEditor } from "@/components/coding/CodeEditor";
 import { CountdownTimer } from "@/components/coding/CountdownTimer";
@@ -259,11 +260,14 @@ export default function CodingExamPlayer() {
     <div className="h-screen flex flex-col bg-background">
       {/* Header */}
       <div className="border-b bg-white dark:bg-gray-950 px-6 py-4 flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-bold">{testData.title}</h1>
-          <p className="text-sm text-muted-foreground">
-            Problem {currentProblemIndex + 1} of {testData.problems.length}
-          </p>
+        <div className="flex items-center gap-3">
+          <BackButton fallbackPath="/coding-tests" />
+          <div>
+            <h1 className="text-xl font-bold">{testData.title}</h1>
+            <p className="text-sm text-muted-foreground">
+              Problem {currentProblemIndex + 1} of {testData.problems.length}
+            </p>
+          </div>
         </div>
 
         <CountdownTimer
