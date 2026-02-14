@@ -707,7 +707,7 @@ export default function QuizPlayer() {
                 <div className="space-y-4">
                   <Input
                     placeholder="Type your answer here..."
-                    className="h-14 text-xl"
+                    className="h-14 text-xl text-black"
                     value={responses[currentQuestion.id] || ""}
                     onChange={(e) => handleSelect(e.target.value)}
                   />

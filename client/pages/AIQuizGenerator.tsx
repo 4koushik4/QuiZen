@@ -181,6 +181,7 @@ export default function AIQuizGenerator() {
                 <Input
                   id="topic"
                   placeholder="e.g., React Hooks, Senior Frontend Engineer, World History"
+                  className="text-black"
                   value={topic}
                   onChange={(e) => setTopic(e.target.value)}
                 />
@@ -304,7 +305,7 @@ export default function AIQuizGenerator() {
                       placeholder="Quiz Title"
                       value={title}
                       onChange={(e) => setTitle(e.target.value)}
-                      className="w-full sm:w-[200px]"
+                      className="w-full sm:w-[200px] text-black"
                     />
                   </div>
                 </div>

@@ -524,7 +524,7 @@ function TeacherReports({
               placeholder="Search quizzes..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="max-w-xs"
+              className="max-w-xs text-black"
             />
           </div>
         </CardHeader>
@@ -652,7 +652,7 @@ function OfficialReports({
               placeholder="Search users..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="max-w-xs"
+              className="max-w-xs text-black"
             />
           </div>
         </CardHeader>

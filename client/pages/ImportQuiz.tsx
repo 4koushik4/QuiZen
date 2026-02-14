@@ -234,7 +234,7 @@ export default function ImportQuiz() {
                     value={textInput}
                     onChange={(e) => setTextInput(e.target.value)}
                     rows={10}
-                    className="font-mono text-sm"
+                    className="font-mono text-sm text-black"
                   />
                 </div>
 

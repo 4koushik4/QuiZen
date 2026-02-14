@@ -124,7 +124,7 @@ export default function StudentJoinCodingTest() {
                 value={joinCode}
                 onChange={handleInputChange}
                 maxLength={8}
-                className="text-center text-2xl font-mono tracking-widest"
+                className="text-center text-2xl font-mono tracking-widest text-black"
                 disabled={isLoading}
               />
               <p className="text-xs text-muted-foreground text-center">

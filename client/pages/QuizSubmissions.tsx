@@ -542,7 +542,7 @@ export default function QuizSubmissions() {
               placeholder="Search by student name..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="max-w-xs"
+              className="max-w-xs text-black"
             />
           </div>
         </CardHeader>

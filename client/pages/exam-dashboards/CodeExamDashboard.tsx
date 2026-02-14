@@ -189,7 +189,7 @@ export default function CodeExamDashboard() {
               placeholder="Search exams..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10"
+              className="pl-10 text-black"
             />
           </div>
           <Button onClick={() => navigate("/create?type=code")}>

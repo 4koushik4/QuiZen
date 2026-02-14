@@ -188,7 +188,7 @@ export default function QuizExamDashboard() {
               placeholder="Search quizzes..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10"
+              className="pl-10 text-black"
             />
           </div>
           <Button
