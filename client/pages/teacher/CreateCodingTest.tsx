@@ -164,16 +164,56 @@ export default function CreateCodingTest() {
           if (problem.id?.startsWith("temp_")) {
             // This is a locally-created problem, save it now
             try {
-              const cleanProblem = { ...problem };
+              const cleanProblem: any = { ...problem };
+              const publicTestCases = cleanProblem.public_test_cases || [];
+              const hiddenTestCases = cleanProblem.hidden_test_cases || [];
+
               delete cleanProblem.id;
               delete cleanProblem.test_id;
               delete cleanProblem.problem_order;
+              delete cleanProblem.public_test_cases;
+              delete cleanProblem.hidden_test_cases;
 
-              await callAPI(
+              const newProblem = await callAPI(
                 `/api/coding-tests/${currentTestId}/problems`,
                 "POST",
                 cleanProblem,
               );
+
+              // Save test cases if any
+              for (const tc of publicTestCases) {
+                try {
+                  await callAPI(
+                    `/api/problems/${newProblem.id}/public-test-cases`,
+                    "POST",
+                    {
+                      input: tc.input,
+                      expected_output: tc.expected_output,
+                      time_limit_ms: tc.time_limit_ms || 2000,
+                      memory_limit_mb: tc.memory_limit_mb || 256,
+                    },
+                  );
+                } catch (err) {
+                  console.error("Failed to save public test case:", err);
+                }
+              }
+
+              for (const tc of hiddenTestCases) {
+                try {
+                  await callAPI(
+                    `/api/problems/${newProblem.id}/hidden-test-cases`,
+                    "POST",
+                    {
+                      input: tc.input,
+                      expected_output: tc.expected_output,
+                      time_limit_ms: tc.time_limit_ms || 2000,
+                      memory_limit_mb: tc.memory_limit_mb || 256,
+                    },
+                  );
+                } catch (err) {
+                  console.error("Failed to save hidden test case:", err);
+                }
+              }
             } catch (err) {
               console.error("Failed to save problem:", err);
             }
@@ -207,7 +247,7 @@ export default function CreateCodingTest() {
         allowed_languages: problemData.allowed_languages,
       };
 
-      if (editingProblem && editingProblem.id) {
+      if (editingProblem && editingProblem.id && !editingProblem.id.startsWith("temp_")) {
         // Update existing problem on server
         await callAPI(
           `/api/problems/${editingProblem.id}`,
@@ -217,7 +257,13 @@ export default function CreateCodingTest() {
         setProblems(
           problems.map((p) =>
             p.id === editingProblem.id
-              ? { ...cleanProblemData, id: p.id, test_id: p.test_id }
+              ? {
+                  ...cleanProblemData,
+                  id: p.id,
+                  test_id: p.test_id,
+                  public_test_cases: publicTestCases,
+                  hidden_test_cases: hiddenTestCases,
+                }
               : p,
           ),
         );
@@ -267,16 +313,18 @@ export default function CreateCodingTest() {
           }
         }
 
-        setProblems([...problems, newProblem]);
+        setProblems([...problems, { ...newProblem, public_test_cases: publicTestCases, hidden_test_cases: hiddenTestCases }]);
         toast.success("Problem added with test cases");
       } else {
         // Test doesn't exist yet - store problem locally with a temporary ID
         const tempId = `temp_${Date.now()}`;
-        const newProblem: Problem = {
+        const newProblem: any = {
           ...cleanProblemData,
           id: tempId,
           test_id: undefined,
           problem_order: problems.length,
+          public_test_cases: publicTestCases,
+          hidden_test_cases: hiddenTestCases,
         };
         setProblems([...problems, newProblem]);
         toast.success("Problem added (will be saved when test is created)");
@@ -302,19 +350,30 @@ export default function CreateCodingTest() {
     }
   };
 
-  const handleImportProblems = (importedProblems: Problem[]) => {
-    // Add imported problems to the list
-    // Assign temporary IDs if they don't have them yet
-    const newProblems = importedProblems.map((problem) => ({
-      ...problem,
-      id: problem.id || `temp_${Date.now()}_${Math.random()}`,
-      problem_order: problems.length + importedProblems.indexOf(problem),
-    }));
+  const handleImportProblems = async (importedProblems: Problem[]) => {
+    try {
+      // Add imported problems to the list
+      // Assign temporary IDs and store test case data
+      const newProblems = importedProblems.map((problem, index) => ({
+        ...problem,
+        id: problem.id || `temp_${Date.now()}_${index}`,
+        problem_order: problems.length + index,
+      }));
 
-    setProblems([...problems, ...newProblems]);
-    toast.success(
-      `Successfully imported ${importedProblems.length} problem(s)`,
-    );
+      // Store test case data for later saving
+      const problemsWithTestCases = newProblems.map((problem) => ({
+        ...problem,
+        public_test_cases: (problem as any).public_test_cases || [],
+        hidden_test_cases: (problem as any).hidden_test_cases || [],
+      }));
+
+      setProblems(problemsWithTestCases);
+      toast.success(
+        `Successfully imported ${importedProblems.length} problem(s)`,
+      );
+    } catch (error: any) {
+      toast.error(error.message || "Failed to import problems");
+    }
   };
 
   if (!user) {

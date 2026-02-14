@@ -89,16 +89,29 @@ export default function CodingExcelImportDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Import Coding Problems from Excel</DialogTitle>
           <DialogDescription>
             Upload an Excel file containing coding problems. You can download
-            the template to see the required format.
+            the template to see the required format with test cases.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
+          {/* Instructions */}
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm">
+            <p className="font-semibold text-blue-900 mb-2">How to format test cases:</p>
+            <p className="text-blue-800 mb-2">
+              Use JSON arrays in the "Public Test Cases" and "Hidden Test Cases" columns:
+            </p>
+            <code className="block bg-white p-2 rounded border border-blue-200 text-xs overflow-x-auto mb-2">
+              {`[{"input":"value1","expected_output":"output1"},{"input":"value2","expected_output":"output2"}]`}
+            </code>
+            <p className="text-blue-800">
+              Optional fields: <code className="bg-white px-1">time_limit_ms</code> (default 2000), <code className="bg-white px-1">memory_limit_mb</code> (default 256)
+            </p>
+          </div>
           {/* Download Template Button */}
           <div className="flex gap-2">
             <Button
@@ -167,18 +180,32 @@ export default function CodingExcelImportDialog({
               </div>
 
               <div className="space-y-2 max-h-48 overflow-y-auto">
-                {previewProblems.map((problem, index) => (
-                  <div
-                    key={index}
-                    className="p-3 bg-muted rounded-lg text-sm border"
-                  >
-                    <div className="font-medium">{problem.title}</div>
-                    <div className="text-xs text-muted-foreground mt-1">
-                      <div>Difficulty: {problem.difficulty}</div>
-                      <div>Marks: {problem.marks}</div>
+                {previewProblems.map((problem, index) => {
+                  const publicTestCases = (problem as any).public_test_cases || [];
+                  const hiddenTestCases = (problem as any).hidden_test_cases || [];
+                  return (
+                    <div
+                      key={index}
+                      className="p-3 bg-muted rounded-lg text-sm border"
+                    >
+                      <div className="font-medium">{problem.title}</div>
+                      <div className="text-xs text-muted-foreground mt-1 space-y-1">
+                        <div>Difficulty: {problem.difficulty}</div>
+                        <div>Marks: {problem.marks}</div>
+                        {publicTestCases.length > 0 && (
+                          <div className="text-green-600">
+                            Public Test Cases: {publicTestCases.length}
+                          </div>
+                        )}
+                        {hiddenTestCases.length > 0 && (
+                          <div className="text-orange-600">
+                            Hidden Test Cases: {hiddenTestCases.length}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}

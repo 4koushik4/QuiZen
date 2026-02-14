@@ -1,6 +1,13 @@
 import * as XLSX from "xlsx";
 import { Problem } from "@/pages/teacher/CreateCodingTest";
 
+export interface TestCase {
+  input: string;
+  expected_output: string;
+  time_limit_ms?: number;
+  memory_limit_mb?: number;
+}
+
 export interface CodingExcelRow {
   "Problem Title"?: string;
   "Problem Statement"?: string;
@@ -12,6 +19,8 @@ export interface CodingExcelRow {
   Difficulty?: string;
   Marks?: number | string;
   "Allowed Languages"?: string;
+  "Public Test Cases"?: string; // JSON array of test cases
+  "Hidden Test Cases"?: string; // JSON array of test cases
 }
 
 /**
@@ -88,12 +97,38 @@ export async function parseExcelCodingProblems(
 }
 
 /**
+ * Parse test cases from JSON string
+ */
+export function parseTestCases(jsonStr: string): TestCase[] {
+  if (!jsonStr || !jsonStr.trim()) {
+    return [];
+  }
+
+  try {
+    const parsed = JSON.parse(jsonStr);
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+
+    return parsed.map((tc: any) => ({
+      input: String(tc.input || "").trim(),
+      expected_output: String(tc.expected_output || "").trim(),
+      time_limit_ms: tc.time_limit_ms || 2000,
+      memory_limit_mb: tc.memory_limit_mb || 256,
+    }));
+  } catch (error) {
+    console.error("Failed to parse test cases JSON:", error);
+    return [];
+  }
+}
+
+/**
  * Parse a single row from Excel
  */
 export function parseCodingExcelRow(
   row: CodingExcelRow,
   rowNumber: number,
-): { problem?: Problem; error?: string } {
+): { problem?: Problem & { public_test_cases?: TestCase[]; hidden_test_cases?: TestCase[] }; error?: string } {
   const title = String(row["Problem Title"] || "").trim();
   const problemStatement = String(row["Problem Statement"] || "").trim();
   const inputFormat = String(row["Input Format"] || "").trim();
@@ -147,7 +182,11 @@ export function parseCodingExcelRow(
       .filter((lang) => lang);
   }
 
-  const problem: Problem = {
+  // Parse test cases
+  const publicTestCases = parseTestCases(String(row["Public Test Cases"] || ""));
+  const hiddenTestCases = parseTestCases(String(row["Hidden Test Cases"] || ""));
+
+  const problem: Problem & { public_test_cases?: TestCase[]; hidden_test_cases?: TestCase[] } = {
     title,
     problem_statement: problemStatement,
     input_format: inputFormat,
@@ -159,6 +198,14 @@ export function parseCodingExcelRow(
     marks,
     allowed_languages: allowedLanguages,
   };
+
+  if (publicTestCases.length > 0) {
+    problem.public_test_cases = publicTestCases;
+  }
+
+  if (hiddenTestCases.length > 0) {
+    problem.hidden_test_cases = hiddenTestCases;
+  }
 
   return { problem };
 }
@@ -175,12 +222,14 @@ export function downloadCodingTemplate() {
       "Input Format":
         "Two space-separated integers a and b (1 <= a, b <= 1000)",
       "Output Format": "A single integer representing the sum of a and b",
-      Constraints: "1 <= a, b <= 1000\nTime Limit: 1 second",
+      "Constraints": "1 <= a, b <= 1000\nTime Limit: 1 second",
       "Sample Input": "5 3",
       "Sample Output": "8",
-      Difficulty: "easy",
-      Marks: 5,
+      "Difficulty": "easy",
+      "Marks": 5,
       "Allowed Languages": "python,javascript,java,c,cpp",
+      "Public Test Cases": '[{"input":"10 20","expected_output":"30"},{"input":"100 200","expected_output":"300"}]',
+      "Hidden Test Cases": '[{"input":"1 1","expected_output":"2"}]',
     },
     {
       "Problem Title": "Fibonacci Sequence",
@@ -188,25 +237,29 @@ export function downloadCodingTemplate() {
         "Write a program to find the nth Fibonacci number. The Fibonacci sequence starts with 0, 1 and each subsequent number is the sum of the previous two.",
       "Input Format": "A single integer n (1 <= n <= 50)",
       "Output Format": "The nth Fibonacci number",
-      Constraints:
+      "Constraints":
         "1 <= n <= 50\nTime Limit: 1 second\nMemory Limit: 256 MB",
       "Sample Input": "6",
       "Sample Output": "8",
-      Difficulty: "medium",
-      Marks: 10,
+      "Difficulty": "medium",
+      "Marks": 10,
       "Allowed Languages": "python,javascript,java,cpp",
+      "Public Test Cases": '[{"input":"5","expected_output":"5"},{"input":"7","expected_output":"13"}]',
+      "Hidden Test Cases": '[{"input":"10","expected_output":"55"}]',
     },
     {
       "Problem Title": "Reverse a String",
       "Problem Statement": "Write a program to reverse the given string.",
-      "Input Format": 'A single string s (1 <= length of s <= 10^5)',
+      "Input Format": "A single string s (1 <= length of s <= 10^5)",
       "Output Format": "The reversed string",
-      Constraints: "1 <= length <= 10^5\nNo spaces in the string",
+      "Constraints": "1 <= length <= 10^5\nNo spaces in the string",
       "Sample Input": "hello",
       "Sample Output": "olleh",
-      Difficulty: "easy",
-      Marks: 5,
+      "Difficulty": "easy",
+      "Marks": 5,
       "Allowed Languages": "python,javascript,java",
+      "Public Test Cases": '[{"input":"abc","expected_output":"cba"},{"input":"world","expected_output":"dlrow"}]',
+      "Hidden Test Cases": '[{"input":"test","expected_output":"tset"}]',
     },
   ];
 
@@ -224,6 +277,8 @@ export function downloadCodingTemplate() {
     { wch: 12 }, // Difficulty
     { wch: 8 }, // Marks
     { wch: 30 }, // Allowed Languages
+    { wch: 60 }, // Public Test Cases
+    { wch: 60 }, // Hidden Test Cases
   ];
 
   const workbook = XLSX.utils.book_new();
