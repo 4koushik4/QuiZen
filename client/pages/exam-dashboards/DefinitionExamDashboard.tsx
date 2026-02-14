@@ -59,6 +59,11 @@ export default function DefinitionExamDashboard() {
 
       if (error) {
         console.error("Database error:", error);
+        console.error("Error details:", {
+          message: error.message,
+          code: error.code,
+          details: error.details,
+        });
         throw error;
       }
 
