@@ -164,7 +164,7 @@ export function QuestionEditor({
           <Label>Question Text</Label>
           <Input
             placeholder="Enter your question here..."
-            className="text-black"
+            className="text-white"
             value={question.text}
             onChange={(e) => onUpdate({ ...question, text: e.target.value })}
           />
@@ -285,7 +285,7 @@ export function QuestionEditor({
                     </button>
                     <Input
                       placeholder={`Option ${i + 1}`}
-                      className="text-black"
+                      className="text-white"
                       value={option.text}
                       onChange={(e) => {
                         const newOptions = [
@@ -334,7 +334,7 @@ export function QuestionEditor({
             <Label>Correct Answer</Label>
             <Input
               placeholder="Enter the correct answer..."
-              className="text-black"
+              className="text-white"
               value={question.correctAnswer as string}
               onChange={(e) =>
                 onUpdate({ ...question, correctAnswer: e.target.value })
@@ -378,7 +378,7 @@ export function QuestionEditor({
                 <Input
                   type="number"
                   min="10"
-                  className="text-black"
+                  className="text-white"
                   value={question.codingConfig.timeLimit}
                   onChange={(e) => {
                     const updatedConfig = {
@@ -394,7 +394,7 @@ export function QuestionEditor({
                 <Input
                   type="number"
                   min="32"
-                  className="text-black"
+                  className="text-white"
                   value={question.codingConfig.memoryLimit}
                   onChange={(e) => {
                     const updatedConfig = {
@@ -571,7 +571,7 @@ export function QuestionEditor({
             <Label className="text-xs">Points</Label>
             <Input
               type="number"
-              className="text-black"
+              className="text-white"
               value={question.points}
               onChange={(e) =>
                 onUpdate({ ...question, points: parseInt(e.target.value) || 0 })
@@ -583,7 +583,7 @@ export function QuestionEditor({
               <Label className="text-xs">Negative Marking</Label>
               <Input
                 type="number"
-                className="text-black"
+                className="text-white"
                 value={question.negativeMarking}
                 onChange={(e) =>
                   onUpdate({
@@ -622,7 +622,7 @@ export function QuestionEditor({
                 type="number"
                 min="30"
                 placeholder="30"
-                className="text-black"
+                className="text-white"
                 value={question.timer || ""}
                 onChange={(e) => {
                   const value = parseInt(e.target.value);
