@@ -266,7 +266,7 @@ export default function CreateDefinitionTest() {
                   <Input
                     id="title"
                     placeholder="e.g., Biology Terminology Quiz"
-                    className="text-black"
+                    className="text-white"
                     {...register("title", {
                       required: "Title is required",
                     })}
@@ -284,7 +284,7 @@ export default function CreateDefinitionTest() {
                     id="description"
                     placeholder="Describe the test..."
                     rows={4}
-                    className="text-black"
+                    className="text-white"
                     {...register("description")}
                   />
                 </div>
@@ -296,7 +296,7 @@ export default function CreateDefinitionTest() {
                     type="number"
                     min="5"
                     placeholder="60"
-                    className="text-black"
+                    className="text-white"
                     {...register("time_limit", {
                       valueAsNumber: true,
                     })}
@@ -347,10 +347,10 @@ export default function CreateDefinitionTest() {
               {/* Import Section */}
               <Card className="border-blue-200 bg-blue-50">
                 <CardHeader>
-                  <CardTitle className="text-base">Import from Excel</CardTitle>
+                  <CardTitle className="text-base text-black">Import from Excel</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-sm text-black">
                     Import questions, answers, and keywords from an Excel file. Download the template to see the required format.
                   </p>
                   <div className="flex gap-3 flex-wrap">
@@ -383,7 +383,7 @@ export default function CreateDefinitionTest() {
                     />
                   </div>
                   {questions.length >= 10 && (
-                    <p className="text-xs text-amber-700">
+                    <p className="text-xs text-black">
                       Maximum 10 questions reached. Delete some questions to import more.
                     </p>
                   )}
@@ -536,7 +536,7 @@ function QuestionEditor({
             id="q-text"
             placeholder="What is the definition of...?"
             rows={4}
-            className="text-black"
+            className="text-white"
             value={question.text}
             onChange={(e) => onChange({ ...question, text: e.target.value })}
           />
@@ -548,7 +548,7 @@ function QuestionEditor({
             id="q-answer"
             placeholder="Provide the expected answer..."
             rows={3}
-            className="text-black"
+            className="text-white"
             value={question.modelAnswer || ""}
             onChange={(e) =>
               onChange({ ...question, modelAnswer: e.target.value })
@@ -562,7 +562,7 @@ function QuestionEditor({
             <Input
               id="q-keywords"
               placeholder="Add a keyword and press Add"
-              className="text-black"
+              className="text-white"
               value={keywordInput}
               onChange={(e) => setKeywordInput(e.target.value)}
               onKeyPress={(e) => {
@@ -634,7 +634,7 @@ function QuestionEditor({
                 difficulty: e.target.value as "easy" | "medium" | "hard",
               })
             }
-            className="w-full px-3 py-2 border rounded-md text-black"
+            className="w-full px-3 py-2 border rounded-md text-white"
           >
             <option value="easy">Easy</option>
             <option value="medium">Medium</option>

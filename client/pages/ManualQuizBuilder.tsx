@@ -181,7 +181,7 @@ export default function ManualQuizBuilder() {
                 <Input
                   id="title"
                   placeholder="e.g., React Fundamentals"
-                  className="text-black"
+                  className="text-white"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                 />
@@ -191,7 +191,7 @@ export default function ManualQuizBuilder() {
                 <Textarea
                   id="description"
                   placeholder="What is this quiz about?"
-                  className="text-black"
+                  className="text-white"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                 />

@@ -452,7 +452,7 @@ export default function CreateCodingTest() {
                     <Input
                       id="title"
                       placeholder="e.g., Data Structures Assignment"
-                      className="text-black"
+                      className="text-white"
                       {...register("title", {
                         required: "Title is required",
                       })}
@@ -470,7 +470,7 @@ export default function CreateCodingTest() {
                       id="attempt_limit"
                       type="number"
                       min="1"
-                      className="text-black"
+                      className="text-white"
                       {...register("attempt_limit", {
                         valueAsNumber: true,
                       })}
@@ -484,7 +484,7 @@ export default function CreateCodingTest() {
                     id="description"
                     placeholder="Describe what students will be testing..."
                     rows={4}
-                    className="text-black"
+                    className="text-white"
                     {...register("description")}
                   />
                 </div>
@@ -497,7 +497,7 @@ export default function CreateCodingTest() {
                       id="duration"
                       type="number"
                       min="5"
-                      className="text-black"
+                      className="text-white"
                       {...register("duration_minutes", {
                         required: "Duration is required",
                         valueAsNumber: true,
@@ -510,7 +510,7 @@ export default function CreateCodingTest() {
                     <Input
                       id="start_time"
                       type="datetime-local"
-                      className="text-black"
+                      className="text-white"
                       {...register("start_time", {
                         required: "Start time is required",
                       })}
@@ -522,7 +522,7 @@ export default function CreateCodingTest() {
                     <Input
                       id="end_time"
                       type="datetime-local"
-                      className="text-black"
+                      className="text-white"
                       {...register("end_time", {
                         required: "End time is required",
                       })}
