@@ -1,10 +1,17 @@
 import { RequestHandler } from "express";
 import { createClient } from "@supabase/supabase-js";
 
-const supabase = createClient(
-  process.env.VITE_SUPABASE_URL || "",
-  process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "",
-);
+let supabase: any = null;
+
+function getSupabaseClient() {
+  if (!supabase) {
+    supabase = createClient(
+      process.env.VITE_SUPABASE_URL || "",
+      process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "",
+    );
+  }
+  return supabase;
+}
 
 // Get test analytics
 export const getTestAnalytics: RequestHandler = async (req, res) => {
@@ -13,7 +20,7 @@ export const getTestAnalytics: RequestHandler = async (req, res) => {
     const userId = req.headers["x-user-id"] as string;
 
     // Verify teacher
-    const { data: test } = await supabase
+    const { data: test } = await getSupabaseClient()
       .from("coding_tests")
       .select("creator_id, total_marks, duration_minutes")
       .eq("id", testId)
@@ -23,13 +30,13 @@ export const getTestAnalytics: RequestHandler = async (req, res) => {
       return res.status(403).json({ error: "Unauthorized" });
 
     // Get participants
-    const { data: participants } = await supabase
+    const { data: participants } = await getSupabaseClient()
       .from("test_participants")
       .select("id, total_score")
       .eq("test_id", testId);
 
     // Get submissions
-    const { data: submissions } = await supabase
+    const { data: submissions } = await getSupabaseClient()
       .from("code_submissions")
       .select(
         `
@@ -46,7 +53,7 @@ export const getTestAnalytics: RequestHandler = async (req, res) => {
       );
 
     // Get problems
-    const { data: problems } = await supabase
+    const { data: problems } = await getSupabaseClient()
       .from("coding_problems")
       .select("id, title, marks, difficulty")
       .eq("test_id", testId);
@@ -114,7 +121,7 @@ export const getRankings: RequestHandler = async (req, res) => {
     const userId = req.headers["x-user-id"] as string;
 
     // Verify teacher
-    const { data: test } = await supabase
+    const { data: test } = await getSupabaseClient()
       .from("coding_tests")
       .select("creator_id")
       .eq("id", testId)
@@ -123,7 +130,7 @@ export const getRankings: RequestHandler = async (req, res) => {
     if (!test || test.creator_id !== userId)
       return res.status(403).json({ error: "Unauthorized" });
 
-    const { data: rankings, error } = await supabase
+    const { data: rankings, error } = await getSupabaseClient()
       .from("test_participants")
       .select(
         `
@@ -160,13 +167,13 @@ export const getProblemAnalytics: RequestHandler = async (req, res) => {
     const userId = req.headers["x-user-id"] as string;
 
     // Get problem and verify teacher
-    const { data: problem } = await supabase
+    const { data: problem } = await getSupabaseClient()
       .from("coding_problems")
       .select("test_id")
       .eq("id", problemId)
       .single();
 
-    const { data: test } = await supabase
+    const { data: test } = await getSupabaseClient()
       .from("coding_tests")
       .select("creator_id")
       .eq("id", problem.test_id)
@@ -176,7 +183,7 @@ export const getProblemAnalytics: RequestHandler = async (req, res) => {
       return res.status(403).json({ error: "Unauthorized" });
 
     // Get submissions for this problem
-    const { data: submissions } = await supabase
+    const { data: submissions } = await getSupabaseClient()
       .from("code_submissions")
       .select(
         `
@@ -191,7 +198,7 @@ export const getProblemAnalytics: RequestHandler = async (req, res) => {
       .order("created_at", { ascending: false });
 
     // Get test cases and results
-    const { data: testCaseResults } = await supabase
+    const { data: testCaseResults } = await getSupabaseClient()
       .from("test_case_results")
       .select(
         `
@@ -246,7 +253,7 @@ export const exportResultsCSV: RequestHandler = async (req, res) => {
     const userId = req.headers["x-user-id"] as string;
 
     // Verify teacher
-    const { data: test } = await supabase
+    const { data: test } = await getSupabaseClient()
       .from("coding_tests")
       .select("creator_id, title")
       .eq("id", testId)
@@ -256,7 +263,7 @@ export const exportResultsCSV: RequestHandler = async (req, res) => {
       return res.status(403).json({ error: "Unauthorized" });
 
     // Get participants and their scores
-    const { data: participants } = await supabase
+    const { data: participants } = await getSupabaseClient()
       .from("test_participants")
       .select(
         `
@@ -300,7 +307,7 @@ export const getStudentResults: RequestHandler = async (req, res) => {
     const userId = req.headers["x-user-id"] as string;
 
     // Get participant
-    const { data: participant } = await supabase
+    const { data: participant } = await getSupabaseClient()
       .from("test_participants")
       .select("id, total_score, submission_time, status")
       .eq("test_id", testId)
@@ -311,7 +318,7 @@ export const getStudentResults: RequestHandler = async (req, res) => {
       return res.status(404).json({ error: "Not enrolled in this test" });
 
     // Get submissions
-    const { data: submissions } = await supabase
+    const { data: submissions } = await getSupabaseClient()
       .from("code_submissions")
       .select(
         `
@@ -329,7 +336,7 @@ export const getStudentResults: RequestHandler = async (req, res) => {
     // Get test case results for each submission
     const resultsWithDetails = await Promise.all(
       (submissions || []).map(async (sub) => {
-        const { data: results } = await supabase
+        const { data: results } = await getSupabaseClient()
           .from("test_case_results")
           .select("passed, status")
           .eq("submission_id", sub.id);
