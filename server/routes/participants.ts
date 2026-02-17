@@ -1,10 +1,17 @@
 import { RequestHandler } from "express";
 import { createClient } from "@supabase/supabase-js";
 
-const supabase = createClient(
-  process.env.VITE_SUPABASE_URL || "",
-  process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "",
-);
+let supabase: any = null;
+
+function getSupabaseClient() {
+  if (!supabase) {
+    supabase = createClient(
+      process.env.VITE_SUPABASE_URL || "",
+      process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "",
+    );
+  }
+  return supabase;
+}
 
 // Student joins test by code
 export const joinTest: RequestHandler = async (req, res) => {
@@ -15,7 +22,7 @@ export const joinTest: RequestHandler = async (req, res) => {
     const { joinCode } = req.body;
 
     // Get test by join code
-    const { data: test } = await supabase
+    const { data: test } = await getSupabaseClient()
       .from("coding_tests")
       .select("id, status, join_code")
       .eq("join_code", joinCode.toUpperCase())
@@ -26,7 +33,7 @@ export const joinTest: RequestHandler = async (req, res) => {
       return res.status(403).json({ error: "Test is not currently active" });
 
     // Check if already joined
-    const { data: existing } = await supabase
+    const { data: existing } = await getSupabaseClient()
       .from("test_participants")
       .select("id")
       .eq("test_id", test.id)
@@ -39,13 +46,13 @@ export const joinTest: RequestHandler = async (req, res) => {
         .json({ error: "You have already joined this test" });
 
     // Check attempt limit
-    const { data: previousAttempts } = await supabase
+    const { data: previousAttempts } = await getSupabaseClient()
       .from("test_participants")
       .select("id")
       .eq("test_id", test.id)
       .eq("user_id", userId);
 
-    const { data: testData } = await supabase
+    const { data: testData } = await getSupabaseClient()
       .from("coding_tests")
       .select("attempt_limit")
       .eq("id", test.id)
@@ -61,7 +68,7 @@ export const joinTest: RequestHandler = async (req, res) => {
     }
 
     // Create participant record
-    const { data: participant, error } = await supabase
+    const { data: participant, error } = await getSupabaseClient()
       .from("test_participants")
       .insert([
         {
@@ -76,7 +83,7 @@ export const joinTest: RequestHandler = async (req, res) => {
     if (error) return res.status(400).json({ error: error.message });
 
     // Get test details for student
-    const { data: testDetails } = await supabase
+    const { data: testDetails } = await getSupabaseClient()
       .from("coding_tests")
       .select(
         "id, title, description, duration_minutes, total_marks, start_time, end_time",
@@ -85,7 +92,7 @@ export const joinTest: RequestHandler = async (req, res) => {
       .single();
 
     // Get problems
-    const { data: problems } = await supabase
+    const { data: problems } = await getSupabaseClient()
       .from("coding_problems")
       .select("id, title, marks, difficulty")
       .eq("test_id", test.id)
@@ -108,7 +115,7 @@ export const getParticipants: RequestHandler = async (req, res) => {
     const userId = req.headers["x-user-id"] as string;
 
     // Verify teacher
-    const { data: test } = await supabase
+    const { data: test } = await getSupabaseClient()
       .from("coding_tests")
       .select("creator_id")
       .eq("id", testId)
@@ -117,7 +124,7 @@ export const getParticipants: RequestHandler = async (req, res) => {
     if (!test || test.creator_id !== userId)
       return res.status(403).json({ error: "Unauthorized" });
 
-    const { data: participants, error } = await supabase
+    const { data: participants, error } = await getSupabaseClient()
       .from("test_participants")
       .select(
         `
@@ -146,7 +153,7 @@ export const getParticipantDetails: RequestHandler = async (req, res) => {
     const { participantId } = req.params;
     const userId = req.headers["x-user-id"] as string;
 
-    const { data: participant } = await supabase
+    const { data: participant } = await getSupabaseClient()
       .from("test_participants")
       .select("*")
       .eq("id", participantId)
@@ -156,7 +163,7 @@ export const getParticipantDetails: RequestHandler = async (req, res) => {
       return res.status(404).json({ error: "Participant not found" });
 
     // Verify access
-    const { data: test } = await supabase
+    const { data: test } = await getSupabaseClient()
       .from("coding_tests")
       .select("creator_id")
       .eq("id", participant.test_id)
@@ -167,7 +174,7 @@ export const getParticipantDetails: RequestHandler = async (req, res) => {
     }
 
     // Get submissions
-    const { data: submissions } = await supabase
+    const { data: submissions } = await getSupabaseClient()
       .from("code_submissions")
       .select(
         `
@@ -201,7 +208,7 @@ export const logSessionEvent: RequestHandler = async (req, res) => {
     const { participantId, eventType, eventData } = req.body;
 
     // Verify participant belongs to user
-    const { data: participant } = await supabase
+    const { data: participant } = await getSupabaseClient()
       .from("test_participants")
       .select("user_id")
       .eq("id", participantId)
@@ -211,7 +218,7 @@ export const logSessionEvent: RequestHandler = async (req, res) => {
       return res.status(403).json({ error: "Unauthorized" });
 
     // Check if event already exists (for aggregation)
-    const { data: existing } = await supabase
+    const { data: existing } = await getSupabaseClient()
       .from("session_audit")
       .select("id, event_count")
       .eq("participant_id", participantId)
@@ -223,13 +230,13 @@ export const logSessionEvent: RequestHandler = async (req, res) => {
 
     if (existing) {
       // Update existing event count
-      await supabase
+      await getSupabaseClient()
         .from("session_audit")
         .update({ event_count: existing.event_count + 1 })
         .eq("id", existing.id);
     } else {
       // Create new event
-      await supabase.from("session_audit").insert([
+      await getSupabaseClient().from("session_audit").insert([
         {
           participant_id: participantId,
           event_type: eventType,
@@ -252,14 +259,14 @@ export const getSessionAudit: RequestHandler = async (req, res) => {
     const userId = req.headers["x-user-id"] as string;
 
     // Get participant
-    const { data: participant } = await supabase
+    const { data: participant } = await getSupabaseClient()
       .from("test_participants")
       .select("test_id")
       .eq("id", participantId)
       .single();
 
     // Verify teacher
-    const { data: test } = await supabase
+    const { data: test } = await getSupabaseClient()
       .from("coding_tests")
       .select("creator_id")
       .eq("id", participant.test_id)
@@ -287,14 +294,14 @@ export const updateParticipantScore: RequestHandler = async (req, res) => {
     const userId = req.headers["x-user-id"] as string;
 
     // Get participant
-    const { data: participant } = await supabase
+    const { data: participant } = await getSupabaseClient()
       .from("test_participants")
       .select("test_id")
       .eq("id", participantId)
       .single();
 
     // Verify teacher
-    const { data: test } = await supabase
+    const { data: test } = await getSupabaseClient()
       .from("coding_tests")
       .select("creator_id")
       .eq("id", participant.test_id)
@@ -304,7 +311,7 @@ export const updateParticipantScore: RequestHandler = async (req, res) => {
       return res.status(403).json({ error: "Unauthorized" });
 
     // Calculate total score from all submissions
-    const { data: submissions } = await supabase
+    const { data: submissions } = await getSupabaseClient()
       .from("code_submissions")
       .select("score")
       .eq("participant_id", participantId)
@@ -314,7 +321,7 @@ export const updateParticipantScore: RequestHandler = async (req, res) => {
       (submissions || []).reduce((sum, sub) => sum + (sub.score || 0), 0) || 0;
 
     // Update participant
-    const { data, error } = await supabase
+    const { data, error } = await getSupabaseClient()
       .from("test_participants")
       .update({ total_score: totalScore })
       .eq("id", participantId)
