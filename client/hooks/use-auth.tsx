@@ -67,15 +67,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
   useEffect(() => {
     const init = async () => {
-      const { data } = await supabase.auth.getSession();
-      if (data.session) {
-        // don't await background profile fetch — show UI quickly
-        void loadProfile(data.session);
+      if (!supabase) {
+        console.error('Supabase client not initialized. Check VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY environment variables.');
+        setIsLoading(false);
+        return;
       }
-      setIsLoading(false);
+
+      try {
+        const { data } = await supabase.auth.getSession();
+        if (data.session) {
+          // don't await background profile fetch — show UI quickly
+          void loadProfile(data.session);
+        }
+      } catch (err) {
+        console.error('Error initializing auth:', err);
+      } finally {
+        setIsLoading(false);
+      }
     };
 
     init();
+
+    if (!supabase) {
+      return;
+    }
 
     const { data: listener } = supabase.auth.onAuthStateChange(
       async (_event, session) => {
